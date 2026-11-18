@@ -29,6 +29,12 @@
 | `timetz`                                                 | `OffsetTime`                              |
 | `json`, `jsonb`                                          | объект, массив или скаляр                 |
 | `hstore`                                                 | `Map`                                     |
+| `point`                                                  | `Map` `{x, y}` из `Double`                |
+| `line`                                                   | `Map` `{a, b, c}` из `Double`             |
+| `lseg`                                                   | `List` из двух `Map` `{x, y}`             |
+| `box`                                                    | `Map` `{x1, y1, x2, y2}` из `Double`      |
+| `path`, `polygon`                                        | `List` точек `{x, y}`                     |
+| `circle`                                                 | `Map` `{x, y, radius}` из `Double`        |
 | массивы                                                  | `List`, включая вложенные массивы         |
 | составные типы                                           | `Map`                                     |
 | `bytea`                                                  | `byte[]`; в XML — Base64                  |
@@ -86,6 +92,29 @@ columns:
 </addr>
 ```
 
+### Геометрические типы
+
+Геометрические типы — обычные скаляры, а не массивы. У `point`, `line`, `lseg`, `box`, `path`,
+`polygon` и `circle` в `pg_type` заполнен `typelem` (так PostgreSQL поддерживает индексацию
+координат), но это не массивы, поэтому они не разбираются как массивные литералы.
+
+`point` превращается в `Map` с координатами `Double`:
+
+```xml
+<start_location>
+    <x type="Double">37.6173</x>
+    <y type="Double">55.7558</y>
+</start_location>
+```
+
+Остальные типы: `line` → `{a, b, c}`, `lseg` → `List` из двух точек, `box` → `{x1, y1, x2, y2}`,
+`path` и `polygon` → `List` точек, `circle` → `{x, y, radius}`. Все координаты — `Double`.
+Открытый и закрытый `path` дают одинаковый `List`: признак замкнутости в diff не отображается.
+
+Вложенные поля исключаются через `excludedFields`, например `excludedFields: [x]` для колонки
+`start_location`. Геометрические значения можно загружать из DBUnit-фикстур текстовыми
+литералами — `(3,4)`, `[(1,2),(3,4)]`, `<(1,2),3>`; PostgreSQL разбирает их сам.
+
 ### BYTEA
 
 `bytea` декодируется в `byte[]` и в XML показывается в Base64:
@@ -117,7 +146,7 @@ integration:
         dataSource:
           columns:
             "[public.spi_values.location]":
-              type: it-point
+              type: my-normalizer
             "[public.serde_values.data]":
               type: json
               target-class: com.example.UserData
@@ -128,7 +157,7 @@ integration:
 
 Способы задать источник:
 
-* `type` без точки — имя зарегистрированного провайдера, например `it-point`;
+* `type` без точки — имя зарегистрированного провайдера, например `my-normalizer`;
 * `type` с точкой — полное имя класса;
 * `bean-ref` — имя готового Spring-бина.
 
@@ -155,7 +184,7 @@ public class PointSerdeProvider implements TestSerdeProviderFactory<ByteBuffer, 
     private final Class<PostgresColumnSerdeContext> contextClass = PostgresColumnSerdeContext.class;
     private final Class<PostgresTypeDescriptor> roleClass = PostgresTypeDescriptor.class;
     private final Class<StandardSerdeProperties> propertiesClass = StandardSerdeProperties.class;
-    private final String name = "it-point";
+    private final String name = "my-normalizer";
 
     @Override
     public TestSerdeConverter<ByteBuffer, Object, PostgresColumnSerdeContext> create(

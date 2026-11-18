@@ -4,6 +4,7 @@ import org.dbunit.dataset.datatype.DataType;
 import org.dbunit.dataset.datatype.DataTypeException;
 
 import java.sql.Types;
+import java.util.Set;
 
 /**
  * DBUnit data type factory of the trigger based PostgreSQL storage: extends
@@ -15,8 +16,14 @@ import java.sql.Types;
  */
 public class PostgresFixtureDataTypeFactory extends CustomPostgresDataTypeFactory {
 
+    private static final Set<String> GEOMETRY_TYPES = Set.of(
+            "point", "line", "lseg", "box", "path", "polygon", "circle");
+
     @Override
     public DataType createDataType(int sqlType, String sqlTypeName) throws DataTypeException {
+        if (GEOMETRY_TYPES.contains(sqlTypeName)) {
+            return new GeometryDataType(sqlTypeName);
+        }
         if ("timestamptz".equals(sqlTypeName)) {
             return new TimestamptzDataType();
         }

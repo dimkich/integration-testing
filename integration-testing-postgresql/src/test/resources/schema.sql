@@ -76,6 +76,37 @@ CREATE TABLE IF NOT EXISTS spi_values (
     location POINT
 );
 
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'geo_route') THEN
+        CREATE TYPE geo_route AS (spot POINT, label TEXT);
+    END IF;
+END
+$$;
+
+CREATE TABLE IF NOT EXISTS geometry_values (
+    id INT PRIMARY KEY,
+    start_location POINT,
+    finish_location POINT,
+    excluded_y_point POINT,
+    override_point POINT,
+    loc_line LINE,
+    loc_lseg LSEG,
+    loc_box BOX,
+    loc_path PATH,
+    loc_polygon POLYGON,
+    loc_circle CIRCLE,
+    points POINT[],
+    lsegs LSEG[],
+    route geo_route,
+    route_excluded geo_route
+);
+
+CREATE TABLE IF NOT EXISTS point_exclusions (
+    id INT PRIMARY KEY,
+    start_location POINT
+);
+
 CREATE TABLE IF NOT EXISTS serde_values (
     id INT PRIMARY KEY,
     data JSONB,

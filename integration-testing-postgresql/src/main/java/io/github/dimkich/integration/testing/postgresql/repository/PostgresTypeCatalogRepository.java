@@ -72,13 +72,14 @@ public class PostgresTypeCatalogRepository {
     private Map<Integer, PostgresTypeRow> loadTypeRows() throws SQLException {
         Map<Integer, PostgresTypeRow> rows = new LinkedHashMap<>();
         String typeSql = """
-                SELECT oid, typname, typtype, typelem, typbasetype, typrelid, typdelim
+                SELECT oid, typname, typtype, typcategory, typelem, typbasetype, typrelid, typdelim
                 FROM pg_type
                 """;
         for (PostgresTypeRow row : database.query(typeSql, resultSet -> new PostgresTypeRow(
                 resultSet.getInt("oid"),
                 resultSet.getString("typname"),
                 resultSet.getString("typtype").charAt(0),
+                resultSet.getString("typcategory").charAt(0),
                 resultSet.getInt("typelem"),
                 resultSet.getInt("typbasetype"),
                 resultSet.getInt("typrelid"),

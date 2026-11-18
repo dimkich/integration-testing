@@ -13,6 +13,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.lang.Nullable;
 
 import java.nio.ByteBuffer;
+import java.util.Map;
 
 /**
  * Serde factory for PostgreSQL fields resolved without explicit configuration. The field type
@@ -35,6 +36,14 @@ public class PostgresFieldSerdeFactory
     private static final PostgresDoubleConverter DOUBLE = new PostgresDoubleConverter();
     private static final PostgresBigDecimalConverter BIG_DECIMAL = new PostgresBigDecimalConverter();
     private static final PostgresStringConverter STRING = new PostgresStringConverter();
+    private static final Map<String, PostgresGeometryConverter> GEOMETRY = Map.of(
+            "point", new PostgresGeometryConverter("point"),
+            "lseg", new PostgresGeometryConverter("lseg"),
+            "box", new PostgresGeometryConverter("box"),
+            "line", new PostgresGeometryConverter("line"),
+            "path", new PostgresGeometryConverter("path"),
+            "polygon", new PostgresGeometryConverter("polygon"),
+            "circle", new PostgresGeometryConverter("circle"));
 
     private final Class<ByteBuffer> inputClass = ByteBuffer.class;
     private final Class<Object> outputClass = Object.class;
@@ -74,6 +83,7 @@ public class PostgresFieldSerdeFactory
             case "float4", "real" -> FLOAT;
             case "float8", "double precision" -> DOUBLE;
             case "numeric", "decimal" -> BIG_DECIMAL;
+            case "point", "lseg", "box", "line", "path", "polygon", "circle" -> GEOMETRY.get(key);
             default -> STRING;
         };
     }

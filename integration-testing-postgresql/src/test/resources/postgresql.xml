@@ -2517,7 +2517,7 @@
             <sqlFilePath>schema.sql</sqlFilePath>
             <dbUnitPath>db-data.xml</dbUnitPath>
         </init>
-        <test type="Case" name="Custom point Serde provider">
+        <test type="Case" name="Built-in point converter">
             <init type="SqlStorageInit" name="dataSource">
                 <tablesToClear>spi_values</tablesToClear>
             </init>
@@ -2530,8 +2530,6 @@
                     <location>
                         <x type="Double">3.0</x>
                         <y type="Double">4.0</y>
-                        <table>public.spi_values</table>
-                        <column>location</column>
                     </location>
                 </insert>
             </diff>
@@ -3004,6 +3002,912 @@ next	tab</response>
             <bean>postgresqlFacade</bean>
             <method>getTablesError</method>
             <response>no error</response>
+        </test>
+    </test>
+    <test type="Container" name="Geometry types">
+        <init type="SqlStorageSetup" name="dataSource">
+            <sqlFilePath>schema.sql</sqlFilePath>
+            <dbUnitPath>db-data.xml</dbUnitPath>
+        </init>
+        <test type="Case" name="POINT scalar values">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>geometry_values</tablesToClear>
+            </init>
+            <test type="Part" name="Insert point with integer coordinates">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, start_location) VALUES (10, point(3, 4))</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/10">
+                        <id type="Integer">10</id>
+                        <start_location>
+                            <x type="Double">3.0</x>
+                            <y type="Double">4.0</y>
+                        </start_location>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Insert point with decimal coordinates">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, start_location) VALUES (11, point(37.6173, 55.7558))</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/11">
+                        <id type="Integer">11</id>
+                        <start_location>
+                            <x type="Double">37.6173</x>
+                            <y type="Double">55.7558</y>
+                        </start_location>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Insert row with NULL point">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id) VALUES (12)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/12">
+                        <id type="Integer">12</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Exponent, negative and NaN coordinates">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, start_location) VALUES (13, point('-1.5e-3', 'NaN'))</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/13">
+                        <id type="Integer">13</id>
+                        <start_location>
+                            <x type="Double">-0.0015</x>
+                            <y type="Double">NaN</y>
+                        </start_location>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+        </test>
+        <test type="Case" name="POINT update only x">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>geometry_values</tablesToClear>
+                <tablesToLoad>geometry_values</tablesToLoad>
+            </init>
+            <bean>postgresqlFacade</bean>
+            <method>execute</method>
+            <request>UPDATE geometry_values SET start_location = point(9, 4) WHERE id = 1</request>
+            <diff storage="dataSource">
+                <update key="geometry_values/1">
+                    <start_location>
+                        <x type="Double">9.0</x>
+                    </start_location>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="POINT update only y">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>geometry_values</tablesToClear>
+                <tablesToLoad>geometry_values</tablesToLoad>
+            </init>
+            <bean>postgresqlFacade</bean>
+            <method>execute</method>
+            <request>UPDATE geometry_values SET start_location = point(3, 9) WHERE id = 1</request>
+            <diff storage="dataSource">
+                <update key="geometry_values/1">
+                    <start_location>
+                        <y type="Double">9.0</y>
+                    </start_location>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="POINT update both coordinates">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>geometry_values</tablesToClear>
+                <tablesToLoad>geometry_values</tablesToLoad>
+            </init>
+            <bean>postgresqlFacade</bean>
+            <method>execute</method>
+            <request>UPDATE geometry_values SET start_location = point(9, 9) WHERE id = 1</request>
+            <diff storage="dataSource">
+                <update key="geometry_values/1">
+                    <start_location>
+                        <x type="Double">9.0</x>
+                        <y type="Double">9.0</y>
+                    </start_location>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="POINT update to NULL">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>geometry_values</tablesToClear>
+                <tablesToLoad>geometry_values</tablesToLoad>
+            </init>
+            <bean>postgresqlFacade</bean>
+            <method>execute</method>
+            <request>UPDATE geometry_values SET start_location = NULL WHERE id = 1</request>
+            <diff storage="dataSource">
+                <update key="geometry_values/1">
+                    <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Other geometric scalars">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>geometry_values</tablesToClear>
+            </init>
+            <test type="Part" name="Insert line">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, loc_line) VALUES (20, '{1,2,3}'::line)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/20">
+                        <id type="Integer">20</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line>
+                            <a type="Double">1.0</a>
+                            <b type="Double">2.0</b>
+                            <c type="Double">3.0</c>
+                        </loc_line>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Update one line coefficient">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>geometry_values</tablesToClear>
+                    <tablesToLoad>geometry_values</tablesToLoad>
+                </init>
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET loc_line = '{1,2,9}'::line WHERE id = 1</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/1">
+                        <loc_line>
+                            <c type="Double">9.0</c>
+                        </loc_line>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="Insert lseg">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, loc_lseg) VALUES (21, '[(1,2),(3,4)]'::lseg)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/21">
+                        <id type="Integer">21</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg type="ArrayList">
+                            <loc_lseg>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </loc_lseg>
+                            <loc_lseg>
+                                <x type="Double">3.0</x>
+                                <y type="Double">4.0</y>
+                            </loc_lseg>
+                        </loc_lseg>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Update lseg endpoint">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>geometry_values</tablesToClear>
+                    <tablesToLoad>geometry_values</tablesToLoad>
+                </init>
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET loc_lseg = '[(1,2),(3,9)]'::lseg WHERE id = 1</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/1">
+                        <loc_lseg type="ArrayList">
+                            <loc_lseg>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </loc_lseg>
+                            <loc_lseg>
+                                <x type="Double">3.0</x>
+                                <y type="Double">9.0</y>
+                            </loc_lseg>
+                        </loc_lseg>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="Insert box">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, loc_box) VALUES (22, '(4,5),(1,2)'::box)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/22">
+                        <id type="Integer">22</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box>
+                            <x1 type="Double">4.0</x1>
+                            <y1 type="Double">5.0</y1>
+                            <x2 type="Double">1.0</x2>
+                            <y2 type="Double">2.0</y2>
+                        </loc_box>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Update box coordinate">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>geometry_values</tablesToClear>
+                    <tablesToLoad>geometry_values</tablesToLoad>
+                </init>
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET loc_box = '(9,5),(1,2)'::box WHERE id = 1</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/1">
+                        <loc_box>
+                            <x1 type="Double">9.0</x1>
+                        </loc_box>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="Insert closed path">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, loc_path) VALUES (23, '((1,2),(3,4),(5,6))'::path)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/23">
+                        <id type="Integer">23</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path type="ArrayList">
+                            <loc_path>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </loc_path>
+                            <loc_path>
+                                <x type="Double">3.0</x>
+                                <y type="Double">4.0</y>
+                            </loc_path>
+                            <loc_path>
+                                <x type="Double">5.0</x>
+                                <y type="Double">6.0</y>
+                            </loc_path>
+                        </loc_path>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Insert open path">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, loc_path) VALUES (24, '[(1,2),(3,4)]'::path)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/24">
+                        <id type="Integer">24</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path type="ArrayList">
+                            <loc_path>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </loc_path>
+                            <loc_path>
+                                <x type="Double">3.0</x>
+                                <y type="Double">4.0</y>
+                            </loc_path>
+                        </loc_path>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Update path">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>geometry_values</tablesToClear>
+                    <tablesToLoad>geometry_values</tablesToLoad>
+                </init>
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET loc_path = '((1,2),(3,9),(5,6))'::path WHERE id = 1</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/1">
+                        <loc_path type="ArrayList">
+                            <loc_path>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </loc_path>
+                            <loc_path>
+                                <x type="Double">3.0</x>
+                                <y type="Double">9.0</y>
+                            </loc_path>
+                            <loc_path>
+                                <x type="Double">5.0</x>
+                                <y type="Double">6.0</y>
+                            </loc_path>
+                        </loc_path>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="Insert polygon">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, loc_polygon) VALUES (25, '((0,0),(1,0),(1,1))'::polygon)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/25">
+                        <id type="Integer">25</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon type="ArrayList">
+                            <loc_polygon>
+                                <x type="Double">0.0</x>
+                                <y type="Double">0.0</y>
+                            </loc_polygon>
+                            <loc_polygon>
+                                <x type="Double">1.0</x>
+                                <y type="Double">0.0</y>
+                            </loc_polygon>
+                            <loc_polygon>
+                                <x type="Double">1.0</x>
+                                <y type="Double">1.0</y>
+                            </loc_polygon>
+                        </loc_polygon>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Update polygon">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>geometry_values</tablesToClear>
+                    <tablesToLoad>geometry_values</tablesToLoad>
+                </init>
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET loc_polygon = '((0,0),(9,0),(1,1))'::polygon WHERE id = 1</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/1">
+                        <loc_polygon type="ArrayList">
+                            <loc_polygon>
+                                <x type="Double">0.0</x>
+                                <y type="Double">0.0</y>
+                            </loc_polygon>
+                            <loc_polygon>
+                                <x type="Double">9.0</x>
+                                <y type="Double">0.0</y>
+                            </loc_polygon>
+                            <loc_polygon>
+                                <x type="Double">1.0</x>
+                                <y type="Double">1.0</y>
+                            </loc_polygon>
+                        </loc_polygon>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="Insert circle">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, loc_circle) VALUES (26, '&lt;(1,2),3>'::circle)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/26">
+                        <id type="Integer">26</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle>
+                            <x type="Double">1.0</x>
+                            <y type="Double">2.0</y>
+                            <radius type="Double">3.0</radius>
+                        </loc_circle>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Update only circle radius">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>geometry_values</tablesToClear>
+                    <tablesToLoad>geometry_values</tablesToLoad>
+                </init>
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET loc_circle = '&lt;(1,2),7>'::circle WHERE id = 1</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/1">
+                        <loc_circle>
+                            <radius type="Double">7.0</radius>
+                        </loc_circle>
+                    </update>
+                </diff>
+            </test>
+        </test>
+        <test type="Case" name="Geometric arrays and composites">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>geometry_values</tablesToClear>
+            </init>
+            <test type="Part" name="Insert point array">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, points) VALUES (30, ARRAY[point(1, 2), point(3, 4)])</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/30">
+                        <id type="Integer">30</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points type="ArrayList">
+                            <points>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </points>
+                            <points>
+                                <x type="Double">3.0</x>
+                                <y type="Double">4.0</y>
+                            </points>
+                        </points>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Update point array element">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET points = ARRAY[point(1, 2), point(9, 9)] WHERE id = 30</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/30">
+                        <points type="ArrayList">
+                            <points>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </points>
+                            <points>
+                                <x type="Double">9.0</x>
+                                <y type="Double">9.0</y>
+                            </points>
+                        </points>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="Insert point array with NULL element">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, points) VALUES (31, ARRAY[point(1, 2), NULL]::point[])</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/31">
+                        <id type="Integer">31</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points type="ArrayList">
+                            <points>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </points>
+                            <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        </points>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Insert empty point array">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, points) VALUES (32, '{}'::point[])</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/32">
+                        <id type="Integer">32</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points type="ArrayList"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Insert lseg array">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, lsegs) VALUES (33, ARRAY['[(1,2),(3,4)]'::lseg])</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/33">
+                        <id type="Integer">33</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs type="ArrayList">
+                            <lsegs type="ArrayList">
+                                <lsegs>
+                                    <x type="Double">1.0</x>
+                                    <y type="Double">2.0</y>
+                                </lsegs>
+                                <lsegs>
+                                    <x type="Double">3.0</x>
+                                    <y type="Double">4.0</y>
+                                </lsegs>
+                            </lsegs>
+                        </lsegs>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Insert composite with point">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, route) VALUES (34, ROW(point(1, 2), 'label')::geo_route)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/34">
+                        <id type="Integer">34</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route>
+                            <spot>
+                                <x type="Double">1.0</x>
+                                <y type="Double">2.0</y>
+                            </spot>
+                            <label>label</label>
+                        </route>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Update nested point in composite">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET route = ROW(point(9, 2), 'label')::geo_route WHERE id = 34</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/34">
+                        <route>
+                            <spot>
+                                <x type="Double">9.0</x>
+                            </spot>
+                        </route>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="Composite with NULL point field">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, route) VALUES (35, ROW(NULL, 'label')::geo_route)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/35">
+                        <id type="Integer">35</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route>
+                            <spot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                            <label>label</label>
+                        </route>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+        </test>
+        <test type="Case" name="Geometric fixture values">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>geometry_values</tablesToClear>
+                <tablesToLoad>geometry_values</tablesToLoad>
+            </init>
+            <test type="Part" name="POINT is loaded from DBUnit fixture">
+                <bean>postgresqlFacade</bean>
+                <method>selectValue</method>
+                <request>geometry_values</request>
+                <request>start_location::text</request>
+                <request type="Long">1</request>
+                <response>(3,4)</response>
+            </test>
+            <test type="Part" name="Update y of fixture point">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET start_location = point(3, 8) WHERE id = 1</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/1">
+                        <start_location>
+                            <y type="Double">8.0</y>
+                        </start_location>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="Update other fixture geometries">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>UPDATE geometry_values SET loc_circle = '&lt;(9,9),9>'::circle, loc_lseg = '[(9,9),(8,8)]'::lseg WHERE id = 1</request>
+                <diff storage="dataSource">
+                    <update key="geometry_values/1">
+                        <loc_lseg type="ArrayList">
+                            <loc_lseg>
+                                <x type="Double">9.0</x>
+                                <y type="Double">9.0</y>
+                            </loc_lseg>
+                            <loc_lseg>
+                                <x type="Double">8.0</x>
+                                <y type="Double">8.0</y>
+                            </loc_lseg>
+                        </loc_lseg>
+                        <loc_circle>
+                            <x type="Double">9.0</x>
+                            <y type="Double">9.0</y>
+                            <radius type="Double">9.0</radius>
+                        </loc_circle>
+                    </update>
+                </diff>
+            </test>
+            <test type="Part" name="NULL fixture point is loaded">
+                <bean>postgresqlFacade</bean>
+                <method>selectValue</method>
+                <request>geometry_values</request>
+                <request>coalesce(start_location::text, 'NULL')</request>
+                <request type="Long">2</request>
+                <response>NULL</response>
+            </test>
+        </test>
+        <test type="Case" name="Geometry exclusions and overrides">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>point_exclusions,geometry_values</tablesToClear>
+            </init>
+            <test type="Part" name="excludedFields start_location.x">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO point_exclusions (id, start_location) VALUES (1, point(3, 4))</request>
+                <diff storage="dataSource">
+                    <insert key="point_exclusions/1">
+                        <id type="Integer">1</id>
+                        <start_location>
+                            <y type="Double">4.0</y>
+                        </start_location>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="excludedFields y">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, excluded_y_point) VALUES (40, point(3, 4))</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/40">
+                        <id type="Integer">40</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point>
+                            <x type="Double">3.0</x>
+                        </excluded_y_point>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="Custom string serde overrides built-in point">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, override_point) VALUES (41, point(3, 4))</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/41">
+                        <id type="Integer">41</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point>(3,4)</override_point>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    </insert>
+                </diff>
+            </test>
+            <test type="Part" name="excludedFields inside composite">
+                <bean>postgresqlFacade</bean>
+                <method>execute</method>
+                <request>INSERT INTO geometry_values (id, route_excluded) VALUES (42, ROW(point(1, 2), 'label')::geo_route)</request>
+                <diff storage="dataSource">
+                    <insert key="geometry_values/42">
+                        <id type="Integer">42</id>
+                        <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <finish_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <excluded_y_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <override_point xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_lseg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_box xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_path xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_polygon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <loc_circle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <points xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <lsegs xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                        <route_excluded>
+                            <spot>
+                                <y type="Double">2.0</y>
+                            </spot>
+                            <label>label</label>
+                        </route_excluded>
+                    </insert>
+                </diff>
+            </test>
         </test>
     </test>
 </test>

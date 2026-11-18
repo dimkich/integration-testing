@@ -168,6 +168,30 @@
         <value>$itrow$ and $itrow1$</value>
     </tag_values>
 
+    <!-- Geometric types are bound as typed PGobjects from their textual literals. -->
+    <geometry_values>
+        <id>1</id>
+        <start_location>(3,4)</start_location>
+        <finish_location>(5,6)</finish_location>
+        <loc_line>{1,2,3}</loc_line>
+        <loc_lseg>[(1,2),(3,4)]</loc_lseg>
+        <loc_box>(4,5),(1,2)</loc_box>
+        <loc_path>((1,2),(3,4),(5,6))</loc_path>
+        <loc_polygon>((0,0),(1,0),(1,1))</loc_polygon>
+        <loc_circle>&lt;(1,2),3&gt;</loc_circle>
+    </geometry_values>
+    <geometry_values>
+        <id>2</id>
+        <start_location null="true"/>
+        <finish_location null="true"/>
+        <loc_line null="true"/>
+        <loc_lseg null="true"/>
+        <loc_box null="true"/>
+        <loc_path null="true"/>
+        <loc_polygon null="true"/>
+        <loc_circle null="true"/>
+    </geometry_values>
+
     <typed_fixture_edges>
         <id>1</id>
         <ts_tz>2026-01-01 10:15:30</ts_tz>

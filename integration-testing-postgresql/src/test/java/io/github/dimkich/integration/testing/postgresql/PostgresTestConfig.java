@@ -31,11 +31,6 @@ public class PostgresTestConfig {
     }
 
     @Bean
-    public PostgresPointProvider postgresPointProvider() {
-        return new PostgresPointProvider();
-    }
-
-    @Bean
     public PostgresByteProvider postgresByteProvider() {
         return new PostgresByteProvider();
     }

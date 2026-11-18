@@ -28,6 +28,12 @@ The module converts PostgreSQL values into regular Java/XML values, so they can 
 | `timetz`                                              | `OffsetTime`                              |
 | `json`, `jsonb`                                       | object, array, or scalar                  |
 | `hstore`                                              | `Map`                                     |
+| `point`                                               | `Map` `{x, y}` of `Double`                |
+| `line`                                                | `Map` `{a, b, c}` of `Double`             |
+| `lseg`                                                | `List` of two `{x, y}` maps               |
+| `box`                                                 | `Map` `{x1, y1, x2, y2}` of `Double`      |
+| `path`, `polygon`                                     | `List` of `{x, y}` point maps             |
+| `circle`                                              | `Map` `{x, y, radius}` of `Double`        |
 | arrays                                                | `List`, including nested arrays           |
 | composite types                                       | `Map`                                     |
 | `bytea`                                               | `byte[]`; Base64 in XML                   |
@@ -85,6 +91,30 @@ A composite type becomes a map keyed by field names. `NULL` fields appear as `ni
 </addr>
 ```
 
+### Geometry Types
+
+Geometric types are ordinary scalars, not arrays. In `pg_type`, `point`, `line`, `lseg`, `box`,
+`path`, `polygon` and `circle` have `typelem` filled (PostgreSQL uses it for coordinate
+subscripting), but they are not arrays and are not parsed as array literals.
+
+`point` becomes a `Map` of `Double` coordinates:
+
+```xml
+<start_location>
+    <x type="Double">37.6173</x>
+    <y type="Double">55.7558</y>
+</start_location>
+```
+
+The other types: `line` → `{a, b, c}`, `lseg` → a `List` of two points, `box` →
+`{x1, y1, x2, y2}`, `path` and `polygon` → a `List` of points, `circle` → `{x, y, radius}`.
+All coordinates are `Double`. An open and a closed `path` produce the same `List`: the closed flag
+is not shown in the diff.
+
+Nested fields can be excluded with `excludedFields`, for example `excludedFields: [x]` for the
+`start_location` column. Geometric values can be loaded from DBUnit fixtures as textual literals —
+`(3,4)`, `[(1,2),(3,4)]`, `<(1,2),3>`; PostgreSQL parses them itself.
+
 ### BYTEA
 
 `bytea` is decoded to `byte[]` and shown as Base64 in XML:
@@ -116,7 +146,7 @@ integration:
         dataSource:
           columns:
             "[public.spi_values.location]":
-              type: it-point
+              type: my-normalizer
             "[public.serde_values.data]":
               type: json
               target-class: com.example.UserData
@@ -127,7 +157,7 @@ integration:
 
 Source options:
 
-* `type` without a dot — a registered provider name, for example `it-point`;
+* `type` without a dot — a registered provider name, for example `my-normalizer`;
 * `type` with a dot — a fully qualified class name;
 * `bean-ref` — a ready Spring bean name.
 
@@ -153,7 +183,7 @@ public class PointSerdeProvider implements TestSerdeProviderFactory<ByteBuffer, 
     private final Class<PostgresColumnSerdeContext> contextClass = PostgresColumnSerdeContext.class;
     private final Class<PostgresTypeDescriptor> roleClass = PostgresTypeDescriptor.class;
     private final Class<StandardSerdeProperties> propertiesClass = StandardSerdeProperties.class;
-    private final String name = "it-point";
+    private final String name = "my-normalizer";
 
     @Override
     public TestSerdeConverter<ByteBuffer, Object, PostgresColumnSerdeContext> create(

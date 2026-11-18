@@ -15,8 +15,9 @@ integration:
           user: "${embedded.postgresql.user}"
           password: "${embedded.postgresql.password}"
           columns:
-            "[public.spi_values.location]":
-              type: it-point
+            "[public.point_exclusions.start_location]":
+              excludedFields:
+                - x
             "[public.serde_custom_values.tiny]":
               type: it-byte
             "[public.serde_values.data]":
@@ -39,3 +40,11 @@ integration:
             "[public.excluded_values.payload_hstore]":
               excludedFields:
                 - secret
+            "[public.geometry_values.excluded_y_point]":
+              excludedFields:
+                - y
+            "[public.geometry_values.override_point]":
+              type: string
+            "[public.geometry_values.route_excluded]":
+              excludedFields:
+                - spot.x
