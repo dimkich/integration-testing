@@ -80,17 +80,6 @@ public class BeanPropertyInitSetup implements InitSetup<BeanPropertyInit, BeanPr
     }
 
     /**
-     * The initialization keeps a state, so that the setup receives the previous and the new
-     * states and can restore the values that left the scope.
-     *
-     * @return {@code true}
-     */
-    @Override
-    public boolean saveState() {
-        return true;
-    }
-
-    /**
      * Runs after the date/time initialization and before the storage initializations and
      * {@code BeanInit}, so other initializations see the overridden values.
      *
@@ -235,7 +224,7 @@ public class BeanPropertyInitSetup implements InitSetup<BeanPropertyInit, BeanPr
             if (incompatibleSetter != null) {
                 throw new IllegalArgumentException(String.format(
                         "Value of type %s cannot be set to bean '%s' property '%s' of type %s",
-                        value == null ? "null" : value.getClass().getName(), key.beanName(), key.propertyName(),
+                        typeName(value), key.beanName(), key.propertyName(),
                         incompatibleSetter.getParameterTypes()[0].getName()));
             }
             throw new IllegalStateException(String.format(
@@ -251,8 +240,7 @@ public class BeanPropertyInitSetup implements InitSetup<BeanPropertyInit, BeanPr
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(String.format(
                     "Value of type %s cannot be set to bean '%s' property '%s' of type %s",
-                    value == null ? "null" : value.getClass().getName(), key.beanName(), key.propertyName(),
-                    field.getType().getName()), e);
+                    typeName(value), key.beanName(), key.propertyName(), field.getType().getName()), e);
         }
     }
 
@@ -277,5 +265,9 @@ public class BeanPropertyInitSetup implements InitSetup<BeanPropertyInit, BeanPr
 
     private String accessorName(String prefix, String property) {
         return prefix + Character.toUpperCase(property.charAt(0)) + property.substring(1);
+    }
+
+    private String typeName(Object value) {
+        return value == null ? "null" : value.getClass().getName();
     }
 }

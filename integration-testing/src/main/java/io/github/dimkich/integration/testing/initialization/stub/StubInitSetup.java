@@ -18,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>Converts {@link StubInit} configurations into {@link StubInitState} objects</li>
  *   <li>Resets all {@link StubCall} objects in the test hierarchy when requested</li>
  *   <li>Traverses the test hierarchy from the current test up to the root test</li>
- *   <li>Does not persist state after application ({@link #saveState()} returns {@code false})</li>
  * </ul>
  *
  * <p>When {@code resetAll} is enabled, all stubs in the current test and all parent tests
@@ -77,10 +76,10 @@ public class StubInitSetup implements InitSetup<StubInit, StubInitState> {
      *   <li>Logs debug information when resetting stubs</li>
      * </ul>
      *
-     * <p>The {@code oldState} parameter is ignored as stub resets are executed
-     * independently without considering previous state.
+     * <p>The {@code oldState} parameter is always {@code null} for this stateless setup:
+     * stub resets are actions, not inherited state.
      *
-     * @param oldState the previous state (ignored in this implementation)
+     * @param oldState always {@code null} for a stateless setup
      * @param newState the new state containing the reset all flag
      * @param test     the test to apply the initialization to, starting point for hierarchy traversal
      */
@@ -96,16 +95,13 @@ public class StubInitSetup implements InitSetup<StubInit, StubInitState> {
     }
 
     /**
-     * Indicates whether the state should be persisted after application.
+     * Stub reset is an action, not a state inherited by the following parts:
+     * every part executes only the inits declared for that part.
      *
-     * <p>Returns {@code false} to indicate that stub initialization state should not be saved.
-     * This means stub resets are executed immediately rather than being stored
-     * for later reference.
-     *
-     * @return {@code false} - state is not persisted
+     * @return {@code false}
      */
     @Override
-    public boolean saveState() {
+    public boolean isStateful() {
         return false;
     }
 }

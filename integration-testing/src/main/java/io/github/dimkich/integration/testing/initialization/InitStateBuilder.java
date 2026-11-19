@@ -15,8 +15,8 @@ import java.util.*;
  * applies state changes between tests.
  *
  * <p>{@link AddBuilder} is used when descending into a test and {@link RemoveBuilder} when leaving
- * it. When {@link InitSetup#saveState()} is enabled, every test element gets its own state, so
- * states can be applied incrementally.
+ * it. Every init level gets its own state, tagged with the element that declared it, so states can
+ * be applied incrementally and stay in scope until that element is left.
  *
  * @param <T> init declaration type
  * @param <S> init state type
@@ -85,17 +85,12 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
         }
 
         /**
-         * Adds a single init declaration: an init with {@code applyTo} is deferred in the cursor of
-         * the corresponding level, otherwise it is added directly.
+         * Defers a single init declaration in the cursor of the level it belongs to.
          *
          * @param init init declaration
          */
         public void add(T init) {
-            if (init.getApplyTo() == null) {
-                testInits.add(init);
-                return;
-            }
-            getInits(init.getApplyTo()).push(init);
+            getInits(initSetup.getApplyToOrDefault(init)).push(init);
         }
 
         /**
@@ -120,41 +115,26 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
                     log.debug("init state initialized, current state {}", currentState);
                 }
 
-                if (initSetup.saveState()) {
-                    S state = stateStack.getLast();
-                    if (test.getType() == Test.Type.TestPart && !test.isFirstLeaf()) {
-                        state = currentState;
-                    }
-                    for (int i = 0; i < testInits.getSegmentCount(); i++) {
-                        List<T> inits = testInits.getSegment(i);
-                        if (!inits.isEmpty()) {
-                            state = state.copy();
-                            for (T init : inits) {
-                                state = state.merge(initsToStatesCache.computeIfAbsent(init,
-                                        SneakyFunction.sneaky(initSetup::convert)));
-                            }
+                S state = stateStack.getLast();
+                if (test.getType() == Test.Type.TestPart && !test.isFirstLeaf()) {
+                    state = initSetup.isStateful() ? currentState : initSetup.defaultState();
+                }
+                for (int i = 0; i < testInits.getSegmentCount(); i++) {
+                    List<T> inits = testInits.getSegment(i);
+                    if (!inits.isEmpty()) {
+                        state = state.copy();
+                        for (T init : inits) {
+                            state = state.merge(initsToStatesCache.computeIfAbsent(init,
+                                    SneakyFunction.sneaky(initSetup::convert)));
                         }
-                        if (log.isDebugEnabled()) {
-                            log.debug("init state added");
-                            log.debug("test = {}", testInits.getSegmentData(i).getName());
-                            log.debug("state = {}", state);
-                        }
-                        stateStack.add(state);
-                        testStack.add(testInits.getSegmentData(i));
-                    }
-                } else {
-                    S state = stateStack.getLast().copy();
-                    for (T init : testInits.getElements()) {
-                        state = state.merge(initsToStatesCache.computeIfAbsent(init,
-                                SneakyFunction.sneaky(initSetup::convert)));
                     }
                     if (log.isDebugEnabled()) {
                         log.debug("init state added");
-                        log.debug("test = {}", test.getName());
+                        log.debug("test = {}", testInits.getSegmentData(i).getName());
                         log.debug("state = {}", state);
                     }
                     stateStack.add(state);
-                    testStack.add(test);
+                    testStack.add(testInits.getSegmentData(i));
                 }
                 testInits.clear();
                 testContainerInits.resetCursor();
@@ -166,7 +146,8 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
 
             if (currentState != null && !stateStack.isEmpty() && currentState != stateStack.getLast()) {
                 try {
-                    initSetup.apply(currentState, stateStack.getLast(), test);
+                    initSetup.apply(initSetup.isStateful() ? currentState : null,
+                            stateStack.getLast(), test);
                 } finally {
                     currentState = stateStack.getLast();
                 }
@@ -180,15 +161,12 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
      */
     public class RemoveBuilder {
         /**
-         * Removes an init declaration with {@code applyTo} from the cursor of its level.
+         * Removes an init declaration from the cursor of its level.
          *
          * @param init init declaration to remove
          */
         public void remove(T init) {
-            if (init.getApplyTo() == null) {
-                return;
-            }
-            assert init.equals(getInits(init.getApplyTo()).pop());
+            assert init.equals(getInits(initSetup.getApplyToOrDefault(init)).pop());
         }
 
         /**

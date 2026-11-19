@@ -24,21 +24,13 @@ public class InitializationService {
     }
 
     public void beforeTest(Test test) throws Exception {
-        // Inits of the current element with applyTo must be pushed to their level cursor
-        // before it is read: otherwise they apply to the next element instead of this one.
+        // All inits must be pushed to their level cursors before the cursors are read:
+        // otherwise the declaring element would not see its own init.
         for (TestInit init : test.getInits()) {
-            if (init.getApplyTo() != null) {
-                inits.get(init.getClass()).getAddBuilder().add(init);
-            }
+            inits.get(init.getClass()).getAddBuilder().add(init);
         }
         for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
             builder.getAddBuilder().add(test);
-        }
-        // Inits without applyTo go after inherited ones, as in 0.3.x.
-        for (TestInit init : test.getInits()) {
-            if (init.getApplyTo() == null) {
-                inits.get(init.getClass()).getAddBuilder().add(init);
-            }
         }
         for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
             builder.getAddBuilder().build(test);

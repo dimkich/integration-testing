@@ -39,8 +39,10 @@ public interface InitSetup<T extends TestInit, S extends TestInitState<S>> exten
     /**
      * Applies the state changes to a test.
      * This method is responsible for actually applying the state to the test environment.
+     * A stateful setup receives both the previous and the new state; a stateless setup
+     * receives only the new state and always gets {@code null} as the previous one.
      *
-     * @param oldState the previous state (may be null if no previous state exists)
+     * @param oldState the previous state, or {@code null} for a stateless setup
      * @param newState the new state to apply
      * @param test     the test to apply the state to
      * @throws Exception if applying the state fails
@@ -48,13 +50,32 @@ public interface InitSetup<T extends TestInit, S extends TestInitState<S>> exten
     void apply(S oldState, S newState, Test test) throws Exception;
 
     /**
-     * Determines whether the state should be saved after application.
-     * By default, states are saved.
+     * Whether the accumulated state is inherited by subsequent parts of a case.
+     * A stateful setup receives both the previous and the new state and keeps its
+     * declaring level. A stateless setup receives only the new state and expands
+     * to every case of the enclosing container.
      *
-     * @return true if the state should be saved, false otherwise
+     * @return true if the state is inherited by the following parts
      */
-    default boolean saveState() {
+    default boolean isStateful() {
         return true;
+    }
+
+    /**
+     * Returns the level whose cursor holds the given init. An explicit {@code applyTo}
+     * always wins. Without it, a stateful init keeps the level of its declaring test,
+     * while a stateless init is expanded to cases (or parts when declared in a part).
+     *
+     * @param init init declaration
+     * @return the level that owns the init
+     */
+    default Test.Type getApplyToOrDefault(T init) {
+        if (init.getApplyTo() != null) {
+            return init.getApplyTo();
+        }
+        Test.Type type = init.getTest().getType();
+        return isStateful() ? type
+                : (type == Test.Type.TestPart ? Test.Type.TestPart : Test.Type.TestCase);
     }
 
     /**

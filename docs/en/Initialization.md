@@ -27,7 +27,7 @@ Common Attributes
 | Attribute | Type   | Description                                                                                                                          | Default      |
 |-----------|--------|--------------------------------------------------------------------------------------------------------------------------------------|--------------|
 | `type`    | String | **Required** . Initialization type: `BeanInit`, `DateTimeInit`, `StubInit`, `SqlStorageSetup`, `SqlStorageInit`, `OnTableChangeInit` | ---          |
-| `applyTo` | String | Scope of application: `TestCase`, `TestPart`, or `All`                                                                               | `All`        |
+| `applyTo` | String | Scope of application: `TestContainer`, `TestCase`, or `TestPart`                                                                    | Not set      |
 | `name`    | String | Storage name (for `SqlStorageInit` only)                                                                                             | `dataSource` |
 
 BeanInit
@@ -435,11 +435,12 @@ Inheritance and Scope (`applyTo`)
 Initialization settings are inherited **top-down** through the test hierarchy. The `applyTo` attribute controls which
 test levels receive the initialization:
 
-| `applyTo` Value | Applied to Container | Applied to Case | Applied to Part |
-|-----------------|----------------------|-----------------|-----------------|
-| `All` (default) | ✅                    | ✅               | ✅               |
-| `TestCase`      | ❌                    | ✅               | ❌               |
-| `TestPart`      | ❌                    | ❌               | ✅               |
+| `applyTo` Value | Applied to |
+|-----------------|------------|
+| Not set (default) | The test case, or only the part itself when declared in a part |
+| `TestContainer` | Only containers |
+| `TestCase`      | Only cases |
+| `TestPart`      | Only parts |
 
 ### State Reset Behavior
 
@@ -453,34 +454,34 @@ test levels receive the initialization:
 ```
 xml  
 <test type="Container">  
-    <!-- Applied to all levels -->  
-    <init type="BeanInit" applyTo="All">  
-        <bean name="globalSetup" method="init"/>  
-    </init>  
-    
-    <!-- Applied only to TestCase level -->  
-    <init type="BeanInit" applyTo="TestCase">  
-        <bean name="caseSetup" method="prepare"/>  
-    </init>  
-    
-    <test type="Case" name="multiStep">  
-        <!-- Applied only to TestPart level -->  
-        <init type="BeanInit" applyTo="TestPart">  
-            <bean name="partSetup" method="stepInit"/>  
-        </init>  
-        
-        <test type="Part" name="step1">  
-            <!-- Receives: globalSetup, caseSetup, partSetup -->  
-        </test>  
-        <test type="Part" name="step2">  
-            <!-- Receives: globalSetup, caseSetup, partSetup (state NOT reset) -->  
-        </test>  
-    </test>  
-    
-    <test type="Case" name="independent">  
-        <!-- Receives: globalSetup, caseSetup (state IS reset) -->  
-    </test>  
-</test>  
+    <!-- BeanInit is an action: applied to every case of this container -->
+    <init type="BeanInit">
+        <bean name="globalSetup" method="init"/>
+    </init>
+
+    <!-- Applied only to cases -->
+    <init type="BeanInit" applyTo="TestCase">
+        <bean name="caseSetup" method="prepare"/>
+    </init>
+
+    <test type="Case" name="multiStep">
+        <!-- Applied only to parts -->
+        <init type="BeanInit" applyTo="TestPart">
+            <bean name="partSetup" method="stepInit"/>
+        </init>
+
+        <test type="Part" name="step1">
+            <!-- Receives: partSetup only -->
+        </test>
+        <test type="Part" name="step2">
+            <!-- Receives: partSetup only (state NOT reset between parts) -->
+        </test>
+    </test>
+
+    <test type="Case" name="independent">
+        <!-- Receives: globalSetup, caseSetup (state IS reset) -->
+    </test>
+</test> 
 
 ```
 
@@ -489,7 +490,7 @@ Priority Rules
 
 When multiple `<init>` elements target the same test:
 
-1. **More specific scope wins** : `TestPart` > `TestCase` > `All`
+1. **More specific scope wins** : `TestPart` > `TestCase` > `TestContainer`
 2. **Later declaration wins** within the same scope
 3. **Absolute values are hard resets** : `dateTime` overrides `addDuration` and discards the accumulated shift
 

@@ -16,8 +16,7 @@ import lombok.ToString;
  *
  * <p>The state contains a single boolean flag {@code resetAll} that indicates whether
  * all stubs in the test hierarchy should be reset. When multiple initialization configurations
- * are merged, if any configuration requests resetting all stubs, the final state will
- * have {@code resetAll} set to {@code true}.
+ * are merged, the last declaration wins, as for the other initialization states.
  *
  * <p>This class is typically used in conjunction with {@link StubInit} configurations
  * and processed by {@link StubInitSetup} during test execution.
@@ -38,25 +37,16 @@ public class StubInitState implements TestInitState<StubInitState> {
      * When {@code true}, all {@link StubCall} objects in the test hierarchy will be reset
      * to their initial state during test initialization.
      *
-     * <p>This flag follows a "maximum" merge strategy - if any merged state has this flag
-     * set to {@code true}, the resulting state will also have it set to {@code true}.
+     * <p>This flag follows a "last wins" merge strategy: the value of the last merged
+     * declaration overrides the previous one.
      */
     private boolean resetAll;
 
     /**
      * Merges this state with another {@code StubInitState} instance.
      *
-     * <p>The merge operation follows these rules:
-     * <ul>
-     *   <li>If the provided state has {@code resetAll} set to {@code true}, this state's
-     *       {@code resetAll} flag will be set to {@code true}</li>
-     *   <li>If the provided state has {@code resetAll} set to {@code false}, this state's
-     *       {@code resetAll} flag remains unchanged</li>
-     *   <li>The operation modifies and returns this instance (fluent interface pattern)</li>
-     * </ul>
-     *
-     * <p>This merge strategy ensures that if any initialization configuration in the
-     * test hierarchy requests a full stub reset, the operation will be performed.
+     * <p>The value of the provided state replaces this state's value, so the last
+     * declaration wins. The operation modifies and returns this instance.
      *
      * @param state the state to merge with this state (must not be null)
      * @return this state instance after merging, for method chaining
@@ -64,9 +54,7 @@ public class StubInitState implements TestInitState<StubInitState> {
      */
     @Override
     public StubInitState merge(StubInitState state) {
-        if (state.resetAll) {
-            resetAll = true;
-        }
+        resetAll = state.resetAll;
         return this;
     }
 

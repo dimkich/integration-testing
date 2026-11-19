@@ -23,9 +23,7 @@ import java.util.Map;
  *
  * <p>Runs after {@link SqlStorageInitSetup} (order 3000) and after {@link
  * io.github.dimkich.integration.testing.initialization.bean.BeanInitSetup} (order 10000), so the
- * actions see the data of all storages already applied. State is not persisted: the action is
- * executed every time it is in scope, which is what keeps a stale cache from a previous test
- * getting caught up.
+ * actions see the data of all storages already applied.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -94,8 +92,14 @@ public class OnTableChangeInitSetup implements InitSetup<OnTableChangeInit, OnTa
         ReflectionUtils.invokeMethod(method, target);
     }
 
+    /**
+     * Table-change actions are actions, not a state inherited by the following parts:
+     * every part executes only the inits declared for that part.
+     *
+     * @return {@code false}
+     */
     @Override
-    public boolean saveState() {
+    public boolean isStateful() {
         return false;
     }
 

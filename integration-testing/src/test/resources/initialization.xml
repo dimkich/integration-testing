@@ -14,22 +14,22 @@
                     <bean2 type="Integer">0</bean2>
                 </response>
             </test>
-            <test type="Case" name="{bean1=0, bean2=1}">
+            <test type="Case" name="{bean1=1, bean2=1}">
                 <init type="BeanInit">
                     <bean name="bean2" method="init"/>
                 </init>
                 <bean>beanInitCount</bean>
                 <method>count</method>
                 <response type="LinkedHashMap">
-                    <bean1 type="Integer">0</bean1>
+                    <bean1 type="Integer">1</bean1>
                     <bean2 type="Integer">1</bean2>
                 </response>
             </test>
-            <test type="Case" name="{bean1=0, bean2=0}">
+            <test type="Case" name="{bean1=1, bean2=0}">
                 <bean>beanInitCount</bean>
                 <method>count</method>
                 <response type="LinkedHashMap">
-                    <bean1 type="Integer">0</bean1>
+                    <bean1 type="Integer">1</bean1>
                     <bean2 type="Integer">0</bean2>
                 </response>
             </test>
@@ -282,6 +282,39 @@
         </test>
         <test type="Container" name="reset one stub">
             <init type="StubInit" resetAll="true"/>
+            <test type="Case" name="{stub11=1}">
+                <bean>stubResetCounter</bean>
+                <method>count</method>
+                <response type="LinkedHashMap">
+                    <stub11 type="Integer">1</stub11>
+                </response>
+            </test>
+        </test>
+        <test type="Container" name="later init overrides resetAll">
+            <init type="StubInit" resetAll="true"/>
+            <test type="Case" name="{stub11=1}">
+                <bean>stubResetCounter</bean>
+                <method>count</method>
+                <response type="LinkedHashMap">
+                    <stub11 type="Integer">1</stub11>
+                </response>
+            </test>
+            <test type="Case" name="{}">
+                <init type="StubInit" resetAll="false"/>
+                <bean>stubResetCounter</bean>
+                <method>count</method>
+                <response type="LinkedHashMap"></response>
+            </test>
+        </test>
+        <test type="Container" name="stateless init in container applies to every case">
+            <init type="StubInit" resetAll="true"/>
+            <test type="Case" name="{stub11=1}">
+                <bean>stubResetCounter</bean>
+                <method>count</method>
+                <response type="LinkedHashMap">
+                    <stub11 type="Integer">1</stub11>
+                </response>
+            </test>
             <test type="Case" name="{stub11=1}">
                 <bean>stubResetCounter</bean>
                 <method>count</method>

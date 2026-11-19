@@ -88,8 +88,8 @@ public class BeanPropertyInit extends TestInit {
      * <p>
      * Note: the class must stay deserializable through the default constructor. Lombok is
      * configured with {@code anyConstructor.addConstructorProperties=true}, so an all-args
-     * constructor gets {@link java.beans.ConstructorProperties} and Jackson starts using it
-     * as a property-based creator. Jackson does not support an unwrapped property in a
+     * constructor gets a {@code java.beans.ConstructorProperties} annotation and Jackson starts
+     * using it as a property-based creator. Jackson does not support an unwrapped property in a
      * creator, so the all-args constructor must not be generated here.
      */
     @Data

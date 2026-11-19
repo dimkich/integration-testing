@@ -389,7 +389,8 @@ public class TestExecutor {
 
     /**
      * Aligns actual messages to the order defined in expected messages using multiset matching.
-     * Unmatched actual messages are appended at the end in a deterministic (canonical) order.
+     * Every message is serialized exactly once; unmatched actual messages are appended at the
+     * end in a deterministic (canonical) order.
      *
      * @param expectedMessages expected messages in the order they are defined in the test file
      * @param actualMessages   captured messages in their arrival order
@@ -398,48 +399,57 @@ public class TestExecutor {
      */
     private List<AbstractMessage> alignActualToExpected(List<AbstractMessage> expectedMessages,
                                                         List<AbstractMessage> actualMessages) throws Exception {
-        if (expectedMessages == null || expectedMessages.isEmpty()) {
-            return canonicalSort(actualMessages);
+        if (actualMessages == null || actualMessages.isEmpty()) {
+            return actualMessages;
         }
-        List<AbstractMessage> aligned = new ArrayList<>();
-        List<AbstractMessage> remainingActual = new LinkedList<>(actualMessages);
+        Map<String, ArrayDeque<AbstractMessage>> actualByKey = groupActualByKey(actualMessages);
+        if (expectedMessages == null || expectedMessages.isEmpty()) {
+            return sortedRemaining(actualByKey);
+        }
+        List<AbstractMessage> aligned = new ArrayList<>(actualMessages.size());
         for (AbstractMessage expected : expectedMessages) {
             String expectedKey = getMessageKey(expected);
-            Iterator<AbstractMessage> iterator = remainingActual.iterator();
-            while (iterator.hasNext()) {
-                AbstractMessage actual = iterator.next();
-                if (expectedKey.equals(getMessageKey(actual))) {
-                    aligned.add(actual);
-                    iterator.remove();
-                    break;
-                }
+            ArrayDeque<AbstractMessage> sameKey = actualByKey.get(expectedKey);
+            if (sameKey == null || sameKey.isEmpty()) {
+                continue;
             }
+            aligned.add(sameKey.pollFirst());
         }
-        aligned.addAll(canonicalSort(remainingActual));
+        aligned.addAll(sortedRemaining(actualByKey));
         return aligned;
     }
 
     /**
-     * Sorts messages by their canonical serialized representation. Keys are computed
-     * beforehand to keep the sorting itself free of checked exceptions and to avoid
-     * repeated serialization of the same message.
+     * Serializes each actual message exactly once and groups messages with equal keys into
+     * a queue, preserving their arrival order.
      *
-     * @param messages messages to sort
-     * @return messages sorted by their canonical representation
+     * @param actualMessages captured messages in their arrival order
+     * @return actual messages grouped by their canonical key
      * @throws Exception if a message cannot be serialized to a canonical form
      */
-    private List<AbstractMessage> canonicalSort(List<AbstractMessage> messages) throws Exception {
-        if (messages == null || messages.isEmpty()) {
-            return messages;
+    private Map<String, ArrayDeque<AbstractMessage>> groupActualByKey(List<AbstractMessage> actualMessages)
+            throws Exception {
+        Map<String, ArrayDeque<AbstractMessage>> messagesByKey = new HashMap<>();
+        for (AbstractMessage actual : actualMessages) {
+            String key = getMessageKey(actual);
+            messagesByKey.computeIfAbsent(key, k -> new ArrayDeque<>()).add(actual);
         }
-        List<Map.Entry<String, AbstractMessage>> keyedMessages = new ArrayList<>(messages.size());
-        for (AbstractMessage message : messages) {
-            keyedMessages.add(new AbstractMap.SimpleEntry<>(getMessageKey(message), message));
-        }
-        keyedMessages.sort(Map.Entry.comparingByKey());
-        List<AbstractMessage> sorted = new ArrayList<>(messages.size());
-        for (Map.Entry<String, AbstractMessage> entry : keyedMessages) {
-            sorted.add(entry.getValue());
+        return messagesByKey;
+    }
+
+    /**
+     * Restores the canonical order of unmatched messages: keys in ascending order and arrival
+     * order inside each key. Equivalent to a stable sort by key of the whole list.
+     *
+     * @param messagesByKey messages grouped by their canonical key
+     * @return messages in canonical order
+     */
+    private List<AbstractMessage> sortedRemaining(Map<String, ArrayDeque<AbstractMessage>> messagesByKey) {
+        List<String> keys = new ArrayList<>(messagesByKey.keySet());
+        keys.sort(Comparator.naturalOrder());
+        List<AbstractMessage> sorted = new ArrayList<>();
+        for (String key : keys) {
+            sorted.addAll(messagesByKey.get(key));
         }
         return sorted;
     }

@@ -457,48 +457,22 @@ public class TestConfig {
 
 ```
 
-StubAnswer Mechanism
---------------------
+How Stubs Work
+--------------
 
-### Interception Lifecycle
+### Call Handling Order
 
 ```
 Method call on stub/spy
-    ↓  
-StubAnswer.answer()
-    ├── enabled = false? → callRealMethod()  
-    ├── methods != null && method not in list? → callRealMethod()  
-    ├── stubCall.disabled = true? → callRealMethod()
-    │  
-    ├── Search StubCall by name/method/args (up the hierarchy)
-    │   ├── Not found + callRealMethodsOnNoData = true → callRealMethod()
-    │   ├── Not found + returnMockOnNoData = true → return deep mock
-    │   └── Not found + both false → error (no expected call)  
-    │  
-    ├── StubCall found
-    │   ├── Record call in test.stubCall (if addStubCall = true)
-    │   ├── callRealMethod = true? → execute real method + record result  
-    │   ├── tryThrowException() → throw exception if specified  
-    │   └── Return result (cloned if cloneArgsAndResult = true)  
-
+    ↓
+Call declared with disabled="true"? → real method is called, arguments are ignored
+    ↓
+Search for the expected call by name/method/args (including parent tests)
+    ├── Found → return configured results in order (or throw the configured exception);
+    │           if real methods are enabled, call it and record the result
+    └── Not found → depending on settings:
+                    call the real method / return a deep stub / fail with "no expected call"
 ```
-
-### Global enabled Flag
-
-Interception is active **only** inside `StubAnswer.enable()`:
-
-```
-java  
-// In TestExecutor.runTest()  
-StubAnswer.enable(() -> {
-    // Interception is active here  
-    test.executeMethod(...);  // Calls on stub will be intercepted
-});  
-// Interception is disabled here  
-
-```
-
-This prevents interception of calls outside the test context.
 
 Common Problems
 ---------------

@@ -23,9 +23,6 @@ import org.springframework.beans.factory.BeanFactory;
  *   <li>Runs with an execution order of 10000, allowing other initializations to occur first</li>
  * </ul>
  *
- * <p>Note: State is not persisted after application ({@link #saveState()} returns {@code false}),
- * meaning bean initializations are executed immediately rather than being stored for later use.
- *
  * @author dimkich
  * @see InitSetup
  * @see BeanInit
@@ -87,10 +84,10 @@ public class BeanInitSetup implements InitSetup<BeanInit, BeanInitState> {
      *   <li>Logs debug information for each bean initialization</li>
      * </ul>
      *
-     * <p>The {@code oldState} parameter is ignored as bean initializations are executed
-     * independently without considering previous state.
+     * <p>The {@code oldState} parameter is always {@code null} for this stateless setup:
+     * bean initializations are actions, not inherited state.
      *
-     * @param oldState the previous state (ignored in this implementation)
+     * @param oldState always {@code null} for a stateless setup
      * @param newState the new state containing bean methods to execute
      * @param test     the test to apply the initialization to
      * @throws Exception        if bean retrieval fails, if the method cannot be found, or if method invocation fails
@@ -108,16 +105,13 @@ public class BeanInitSetup implements InitSetup<BeanInit, BeanInitState> {
     }
 
     /**
-     * Indicates whether the state should be persisted after application.
+     * Bean initialization is an action, not a state inherited by the following parts:
+     * every part executes only the inits declared for that part.
      *
-     * <p>Returns {@code false} to indicate that bean initialization state should not be saved.
-     * This means bean initializations are executed immediately rather than being stored
-     * for later reference.
-     *
-     * @return {@code false} - state is not persisted
+     * @return {@code false}
      */
     @Override
-    public boolean saveState() {
+    public boolean isStateful() {
         return false;
     }
 

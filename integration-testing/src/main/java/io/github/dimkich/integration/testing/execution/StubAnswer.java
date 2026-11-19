@@ -120,12 +120,11 @@ public class StubAnswer implements Answer<Object> {
                 Object result = invocation.callRealMethod();
                 stubCall.addResult(result);
             } catch (Throwable e) {
-                stubCall.addException(e);
+                stubCall.addResult(e);
             } finally {
                 nestedCalls--;
             }
         }
-        stubCall.tryThrowException();
         if (returnMock(stubCallFound)) {
             if (invocation.getMethod().getReturnType().equals(Void.TYPE)) {
                 return null;
@@ -133,7 +132,8 @@ public class StubAnswer implements Answer<Object> {
             stubCall.addResult(Mockito.mock(invocation.getMethod().getReturnType(), Mockito.withSettings()
                     .defaultAnswer(Answers.RETURNS_DEEP_STUBS).stubOnly()));
         }
-        return cloneArgsAndResult ? cloner.clone(stubCall.getCurrentResult()) : stubCall.getCurrentResult();
+        Object result = stubCall.getCurrentResultOrThrow();
+        return cloneArgsAndResult ? cloner.clone(result) : result;
     }
 
     private boolean callRealMethod(boolean stubCallFound) {

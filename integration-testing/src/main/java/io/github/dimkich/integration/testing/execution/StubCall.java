@@ -59,27 +59,16 @@ public class StubCall {
     private boolean used;
 
     /**
-     * Appends a normal return value to the list of results.
+     * Appends a value to the list of results. A {@link Throwable} value is thrown
+     * on invocation, any other value is returned.
      *
-     * @param result value that should be returned on invocation
+     * @param result value that should be returned or thrown on invocation
      */
     public void addResult(Object result) {
         if (this.result == null) {
             this.result = new ArrayList<>();
         }
         this.result.add(result);
-    }
-
-    /**
-     * Appends an exception to the list of results.
-     *
-     * @param e exception that should be thrown on invocation
-     */
-    public void addException(Throwable e) {
-        if (this.result == null) {
-            this.result = new ArrayList<>();
-        }
-        this.result.add(e);
     }
 
     /**
@@ -92,37 +81,23 @@ public class StubCall {
     }
 
     /**
-     * Returns the current configured result value for this invocation and
-     * advances the internal index. If no results are configured, {@code null}
-     * is returned.
+     * Returns the current configured result value for this invocation and advances
+     * the internal index. If the value is a {@link Throwable}, it is thrown instead.
+     * If no results are configured, {@code null} is returned.
      *
      * @return current result value or {@code null} if none
+     * @throws Throwable when the current result is a throwable
      */
     @JsonIgnore
-    public Object getCurrentResult() {
+    public Object getCurrentResultOrThrow() throws Throwable {
         if (this.result == null) {
             return null;
         }
         Object r = result.get(resultIndex % result.size());
         resultIndex++;
-        return r;
-    }
-
-    /**
-     * If the current result is a {@link Throwable}, advances the internal index
-     * and throws it.
-     *
-     * @throws Throwable when the current result is a throwable
-     */
-    @JsonIgnore
-    public void tryThrowException() throws Throwable {
-        if (this.result == null) {
-            return;
-        }
-        Object r = result.get(resultIndex % result.size());
         if (r instanceof Throwable e) {
-            resultIndex++;
             throw e;
         }
+        return r;
     }
 }
