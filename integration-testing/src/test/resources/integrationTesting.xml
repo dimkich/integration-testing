@@ -6,9 +6,7 @@
             <arg type="Integer">1</arg>
             <result>1</result>
             <result>2</result>
-            <result type="HttpClientErrorException.BadRequest">
-                <statusCode>BAD_REQUEST</statusCode>
-                <rawStatusCode>400</rawStatusCode>
+            <result type="IllegalStateException">
                 <message>Not supported yet.</message>
             </result>
             <result>4</result>
@@ -29,9 +27,7 @@
             <bean>converter</bean>
             <method>convertToString</method>
             <request type="Integer">1</request>
-            <response type="HttpClientErrorException.BadRequest">
-                <statusCode>BAD_REQUEST</statusCode>
-                <rawStatusCode>400</rawStatusCode>
+            <response type="IllegalStateException">
                 <message>Not supported yet.</message>
             </response>
         </test>

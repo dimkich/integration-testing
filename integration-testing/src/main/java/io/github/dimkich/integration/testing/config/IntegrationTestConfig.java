@@ -10,11 +10,9 @@ import io.github.dimkich.integration.testing.format.TestFormatConfig;
 import io.github.dimkich.integration.testing.initialization.InitializationConfig;
 import io.github.dimkich.integration.testing.message.AbstractMessage;
 import io.github.dimkich.integration.testing.message.MessageConfig;
-import io.github.dimkich.integration.testing.openapi.OpenApiConfig;
 import io.github.dimkich.integration.testing.serde.SerdeConfig;
 import io.github.dimkich.integration.testing.storage.StorageConfig;
 import io.github.dimkich.integration.testing.wait.completion.WaitCompletionConfig;
-import io.github.dimkich.integration.testing.web.WebConfig;
 import io.github.sugarcubes.cloner.Cloner;
 import io.github.sugarcubes.cloner.Cloners;
 import io.github.sugarcubes.cloner.ReflectionClonerBuilder;
@@ -33,8 +31,8 @@ import java.util.List;
 @Configuration
 @ConditionalOnProperty(value = "integration.testing.enabled", havingValue = "true", matchIfMissing = true)
 @Import({DynamicTestBuilder.class, WaitCompletionConfig.class, StorageConfig.class, DateTimeConfig.class,
-        InitializationConfig.class, StubConfig.class, OpenApiConfig.class, AssertionConfig.class,
-        WebConfig.class, TestFormatConfig.class, PropertyInheritanceMerger.class, SerdeConfig.class,
+        InitializationConfig.class, StubConfig.class, AssertionConfig.class,
+        TestFormatConfig.class, PropertyInheritanceMerger.class, SerdeConfig.class,
         MessageConfig.class, PluginSpringIntegrator.class, ComparisonConfig.class})
 public class IntegrationTestConfig {
     @Bean

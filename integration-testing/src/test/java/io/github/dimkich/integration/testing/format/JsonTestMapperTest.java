@@ -12,6 +12,8 @@ import io.github.dimkich.integration.testing.date.time.DateTimeConfig;
 import io.github.dimkich.integration.testing.date.time.PeriodDuration;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapObjectObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapStringObject;
+import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringObject;
+import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringString;
 import io.github.dimkich.integration.testing.format.common.type.synthetic.SyntheticGenericArrayType;
 import io.github.dimkich.integration.testing.format.common.type.synthetic.SyntheticParameterizedType;
 import io.github.dimkich.integration.testing.format.common.type.synthetic.SyntheticWildcardType;
@@ -22,9 +24,6 @@ import io.github.dimkich.integration.testing.format.json.JsonTestMapper;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import io.github.dimkich.integration.testing.initialization.bean.property.BeanPropertyInit;
 import io.github.dimkich.integration.testing.message.AbstractMessage;
-import io.github.dimkich.integration.testing.web.WebConfig;
-import io.github.dimkich.integration.testing.web.jackson.LinkedMultiValueMapStringObject;
-import io.github.dimkich.integration.testing.web.jackson.LinkedMultiValueMapStringString;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,15 +32,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.RequestEntity;
-import org.springframework.web.client.HttpClientErrorException;
 
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
-import java.net.URI;
 import java.security.SecureRandom;
 import java.time.ZoneId;
 import java.util.*;
@@ -50,7 +43,7 @@ import static io.github.dimkich.integration.testing.format.FormatTestUtils.compC
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@SpringBootTest(classes = {JsonConfig.class, WebConfig.class, JsonTestMapperTest.Config.class, DateTimeConfig.class})
+@SpringBootTest(classes = {JsonConfig.class, JsonTestMapperTest.Config.class, DateTimeConfig.class})
 class JsonTestMapperTest {
     private final JsonMapper jsonMapper;
 
@@ -85,12 +78,10 @@ class JsonTestMapperTest {
                 {new Value(new byte[]{1, 2, 3}), "{\"value\":[\"byte[]\",\"AQID\"]}"},
                 {new Value(new ByteArrayResource(new byte[]{3, 2, 1})), "{\"value\":[\"Resource\",\"AwIB\"]}"},
                 {new Value(new SecureRandom()), "{\"value\":[\"SecureRandom\",\"\"]}"},
-                {new Value(HttpMethod.GET), "{\"value\":[\"HttpMethod\",\"GET\"]}"},
                 {new Value(new LinkedMultiValueMapStringString(Map.of("k1", List.of("v1")))),
                         "{\"value\":{\"type\":\"LinkedMultiValueMapStringString\",\"k1\":[\"v1\"]}}"},
                 {new Value(new LinkedMultiValueMapStringObject(Map.of("k1", List.of(1.2f)))),
                         "{\"value\":{\"type\":\"LinkedMultiValueMapStringObject\",\"k1\":[[\"Float\",1.2]]}}"},
-                {new Value(FormatTestUtils.sr2(new byte[]{1, 2, 3})), "{\"value\":[\"Resource\",\"AQID\"]}"},
                 {new Value(Arrays.asList(null, List.of(), List.of(List.of(1L, 2), Arrays.asList("s", null, false, null)),
                         List.of(List.of(5.0, 6.0f), Arrays.asList(null, 7, 8)))),
                         "{\"value\":[\"ArrayList\",[null,[\"ArrayList\",[]],[\"ArrayList\",[[\"ArrayList\",[[\"Long\",1],2]],[\"ArrayList\",[\"s\",null,false,null]]]],[\"ArrayList\",[[\"ArrayList\",[5.0,[\"Float\",6.0]]],[\"ArrayList\",[null,7,8]]]]]]}"},
@@ -111,16 +102,6 @@ class JsonTestMapperTest {
                 {new ListOfListOfObject(List.of(List.of(""))), "{\"data\":[[\"\"]]}"},
                 {new ListOfListOfObject(List.of(List.of(" "))), "{\"data\":[[\" \"]]}"},
                 {new ListOfListOfObject(List.of(List.of())), "{\"data\":[[]]}"},
-                {HttpClientErrorException.create(HttpStatus.BAD_REQUEST, "Bad Request",
-                        FormatTestUtils.httpHeaders("Expires", List.of("0"), "Custom", List.of("c", "a")),
-                        new byte[]{}, null),
-                        "{\"statusCode\":\"BAD_REQUEST\",\"rawStatusCode\":400,\"responseHeaders\":{\"Expires\":[\"0\"]," +
-                                "\"Custom\":[\"c\",\"a\"]},\"message\":\"400 Bad Request\"}"},
-                {new RequestEntity<>("str", FormatTestUtils.httpHeaders("Expires", List.of("0"), "Custom", List.of("c", "a")),
-                        HttpMethod.POST, URI.create("/api")), "{\"url\":\"/api\",\"method\":\"POST\"," +
-                        "\"headers\":{\"Expires\":[\"0\"],\"Custom\":[\"c\",\"a\"]},\"body\":\"str\"}"},
-                {new RequestEntity<>(FormatTestUtils.sr2(new byte[]{1}), new HttpHeaders(), HttpMethod.POST,
-                        URI.create("/api")), "{\"url\":\"/api\",\"method\":\"POST\",\"body\":[\"Resource\",\"AQ==\"]}"},
                 {new LinkedMultiValueMapStringString(FormatTestUtils.map("k1", List.of("v1"), "k2", List.of("v2"))),
                         "{\"k1\":[\"v1\"],\"k2\":[\"v2\"]}"},
                 {new LinkedMultiValueMapStringObject(Map.of("k", List.of(1L, true))), "{\"k\":[[\"Long\",1],true]}"},

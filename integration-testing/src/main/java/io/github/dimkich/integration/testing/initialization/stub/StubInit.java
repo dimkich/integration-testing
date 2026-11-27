@@ -35,7 +35,8 @@ public class StubInit extends TestInit {
     /**
      * Whether to reset all stubs in the current test and all parent tests.
      * When set to {@code true}, all {@link io.github.dimkich.integration.testing.execution.StubCall}
-     * objects in the test hierarchy are reset to their initial state.
+     * and {@link io.github.dimkich.integration.testing.web.stub.WebStubCall} objects in the test
+     * hierarchy are reset to their initial state.
      * <p>
      * XML Example:
      * <pre>{@code

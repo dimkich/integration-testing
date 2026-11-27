@@ -265,6 +265,23 @@
                 <response type="ZonedDateTime">2025-01-01T00:10:00Z</response>
             </test>
         </test>
+        <test type="Container" name="apply once per declaring container">
+            <init type="DateTimeInit" dateTime="2025-01-01T00:00:00Z"/>
+            <test type="Container" name="first">
+                <test type="Case" name="2025-01-02T00:00Z">
+                    <bean>dateTimeMutator</bean>
+                    <method>shiftOneDay</method>
+                    <response type="ZonedDateTime">2025-01-02T00:00:00Z</response>
+                </test>
+            </test>
+            <test type="Container" name="second">
+                <test type="Case" name="2025-01-02T00:00Z[UTC]">
+                    <bean>dateTime</bean>
+                    <method>getDateTime</method>
+                    <response type="ZonedDateTime">2025-01-02T00:00:00Z</response>
+                </test>
+            </test>
+        </test>
     </test>
     <test type="Container" name="stubInit">
         <stubCall name="stub11" method="name"/>

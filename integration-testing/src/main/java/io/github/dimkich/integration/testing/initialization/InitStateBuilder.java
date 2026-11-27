@@ -11,8 +11,9 @@ import java.util.*;
 
 /**
  * Builds the stack of init states while a test tree is being executed: collects {@code init}
- * declarations by {@code applyTo} level, converts and merges them into {@link TestInitState}s and
- * applies state changes between tests.
+ * declarations by expansion level, attaches stateful inits without an explicit {@code applyTo} to
+ * their declaring test, converts and merges the declarations into {@link TestInitState}s and applies
+ * state changes between tests.
  *
  * <p>{@link AddBuilder} is used when descending into a test and {@link RemoveBuilder} when leaving
  * it. Every init level gets its own state, tagged with the element that declared it, so states can
@@ -72,6 +73,19 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
     }
 
     /**
+     * Whether the init is kept in a level cursor and expanded to every test of that level.
+     * A stateful init without an explicit {@code applyTo} is attached directly to its declaring
+     * test: its state frame stays in scope until that test is left, so nested containers must not
+     * re-read the declaration.
+     *
+     * @param init init declaration
+     * @return true if the init is routed through a level cursor
+     */
+    boolean isCursorRouted(T init) {
+        return init.getApplyTo() != null || !initSetup.isStateful();
+    }
+
+    /**
      * Collects init declarations while the builder descends into the test tree.
      */
     public class AddBuilder {
@@ -85,12 +99,18 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
         }
 
         /**
-         * Defers a single init declaration in the cursor of the level it belongs to.
+         * Attaches a single init declaration: a stateful init without an explicit {@code applyTo}
+         * is added to the declaring test directly, everything else is deferred in the cursor of
+         * the level it belongs to.
          *
          * @param init init declaration
          */
         public void add(T init) {
-            getInits(initSetup.getApplyToOrDefault(init)).push(init);
+            if (!isCursorRouted(init)) {
+                testInits.add(init);
+                return;
+            }
+            getInits(init.getApplyToOrDefault()).push(init);
         }
 
         /**
@@ -161,12 +181,16 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
      */
     public class RemoveBuilder {
         /**
-         * Removes an init declaration from the cursor of its level.
+         * Removes an init declaration from the cursor of its level. A directly attached init
+         * is not kept in a cursor, so there is nothing to remove.
          *
          * @param init init declaration to remove
          */
         public void remove(T init) {
-            assert init.equals(getInits(initSetup.getApplyToOrDefault(init)).pop());
+            if (!isCursorRouted(init)) {
+                return;
+            }
+            assert init.equals(getInits(init.getApplyToOrDefault()).pop());
         }
 
         /**

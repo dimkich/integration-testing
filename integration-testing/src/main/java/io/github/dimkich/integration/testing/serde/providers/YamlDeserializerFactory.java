@@ -25,4 +25,11 @@ public class YamlDeserializerFactory extends JacksonDeserializerFactory {
     protected Class<? extends ObjectMapper> getMapperClass() {
         return YAMLMapper.class;
     }
+
+    @Override
+    protected ObjectMapper createDefaultMapper() {
+        YAMLMapper mapper = new YAMLMapper();
+        mapper.findAndRegisterModules();
+        return mapper;
+    }
 }

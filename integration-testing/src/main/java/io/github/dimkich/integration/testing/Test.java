@@ -7,6 +7,7 @@ import io.github.dimkich.integration.testing.execution.StubCall;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import io.github.dimkich.integration.testing.message.AbstractMessage;
 import io.github.dimkich.integration.testing.storage.diff.model.StorageDiff;
+import io.github.dimkich.integration.testing.web.stub.WebStubCall;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -51,6 +52,7 @@ import java.util.stream.Stream;
  * @author dimkich
  * @see TestInit
  * @see StubCall
+ * @see WebStubCall
  * @see AbstractMessage
  * @see TestContainer
  * @see TestCase
@@ -60,8 +62,8 @@ import java.util.stream.Stream;
 @Setter
 @FieldNameConstants
 @JsonRootName(value = "test")
-@JsonPropertyOrder({"name", "init", "bean", "method", "request", "inboundMessage", "stubCall", "response",
-        "custom", "diff", "outboundMessages", "test"})
+@JsonPropertyOrder({"name", "init", "bean", "method", "request", "inboundMessage", "stubCall", "webStubCall",
+        "response", "custom", "diff", "outboundMessages", "test"})
 public abstract class Test {
     /**
      * Enumeration of test types in the hierarchical test structure.
@@ -98,6 +100,8 @@ public abstract class Test {
     private AbstractMessage inboundMessage;
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<StubCall> stubCall = new ArrayList<>();
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private List<WebStubCall> webStubCall = new ArrayList<>();
     private Object response;
     @Getter(value = AccessLevel.PACKAGE, onMethod_ = @JsonProperty)
     @Setter(value = AccessLevel.PACKAGE, onMethod_ = @JsonProperty)
@@ -254,6 +258,7 @@ public abstract class Test {
     }
 
     @JsonIgnore
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isFirstLeaf() {
         if (parentTest == null) {
             return true;
@@ -341,7 +346,8 @@ public abstract class Test {
     }
 
     /**
-     * Removes stub calls that were declared in this test but were not used during execution.
+     * Removes regular and web stub calls that were declared in this test but were not used during
+     * execution.
      * <p>
      * Only leaf tests are cleaned: a {@link TestPart} or a {@link TestCase} without parts.
      * Container tests and cases with parts keep their stub calls because nested tests may use them.
@@ -349,6 +355,7 @@ public abstract class Test {
     public void removeUnusedStubCalls() {
         if (!isContainer()) {
             stubCall.removeIf(stubCall -> !stubCall.isUsed());
+            webStubCall.removeIf(webStubCall -> !webStubCall.isUsed());
         }
     }
 

@@ -2,7 +2,7 @@ package io.github.dimkich.integration.testing.format.dto;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import io.github.dimkich.integration.testing.web.jackson.LinkedMultiValueMapStringString;
+import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringString;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.util.LinkedMultiValueMap;

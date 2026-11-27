@@ -1,0 +1,41 @@
+integration:
+  testing:
+    self-testing: true
+    kafka:
+      connections:
+        kafka1:
+          bootstrapServers: "${embedded.kafka.brokerList}"
+          expected-groups:
+            - no-mapper-group
+          serializer:
+            key:
+              type: string
+          deserializer:
+            key:
+              type: string
+          excluded-fields:
+            - partition
+            - offset
+            - timestamp
+            - headers.id
+            - headers.timestamp
+            - headers.kafka_batchConvertedHeaders
+            - headers.kafka_offset
+            - headers.kafka_receivedPartitionId
+            - headers.kafka_receivedTimestamp
+            - headers.kafka_timestampType
+          topics:
+            "json-spring-json-no-mapper-in":
+              serializer:
+                type: spring-json
+            "json-spring-json-no-mapper-out":
+              deserializer:
+                type: spring-json
+                target-class: io.github.dimkich.integration.testing.kafka.OrderDto
+            "xml-spring-xml-no-mapper-in":
+              serializer:
+                type: spring-xml
+            "xml-spring-xml-no-mapper-out":
+              deserializer:
+                type: spring-xml
+                target-class: io.github.dimkich.integration.testing.kafka.OrderDto

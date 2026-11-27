@@ -41,16 +41,20 @@ Source selection
 Common fields
 -------------
 
-| Field               | Applies with       | Description                                                                |
-|---------------------|--------------------|----------------------------------------------------------------------------|
-| `target-class`      | provider name only | the class serialization works with and the class to deserialize into       |
-| `object-mapper-ref` | provider name only | name of an `ObjectMapper` bean for Jackson formats (`json`, `xml`, `yaml`) |
-| `binary-envelope`   | next to the source | binary envelope template — see [Binary Envelopes](Binary-Envelopes.md)     |
+| Field                 | Applies with         | Description                                                                                                           |
+|-----------------------|----------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `target-class`        | provider name only   | the class serialization works with and the class to deserialize into                                                  |
+| `object-mapper-ref`   | provider name only   | name of an `ObjectMapper` bean for Jackson formats (`json`, `xml`, `yaml`; in Kafka also `spring-json`, `spring-xml`) |
+| `binary-envelope`     | next to the source   | binary envelope template — see [Binary Envelopes](Binary-Envelopes.md)                                                |
 
 `target-class` and `object-mapper-ref` only work together with a provider name: `bean-ref` returns a
 ready-made bean as is, and a class referenced by FQCN is created by Spring without extra
 configuration. `binary-envelope` is the exception: the envelope is applied to `bean-ref`, FQCN and
 provider sources alike — see [Binary Envelopes](Binary-Envelopes.md).
+
+When `object-mapper-ref` is not set, the single bean of the required type is used; if there is no
+such bean, Jackson providers create a standard mapper. This applies to the Kafka
+`spring-json`/`spring-xml` providers too — see [Kafka Serde](../kafka/Serde.md).
 
 `binary-envelope` without a source at the same level is rejected: there is nothing to wrap. In Redis
 a schema component inherits its source from the parent schema by the property merge, so a component

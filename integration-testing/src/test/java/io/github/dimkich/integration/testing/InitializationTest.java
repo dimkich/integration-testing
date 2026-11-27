@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing;
 
+import io.github.dimkich.integration.testing.date.time.DateTimeService;
 import io.github.dimkich.integration.testing.date.time.MockJavaTime;
 import io.github.dimkich.integration.testing.date.time.PeriodDuration;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
@@ -83,6 +84,11 @@ public class InitializationTest {
         @Bean
         DateTime dateTime() {
             return new DateTime();
+        }
+
+        @Bean
+        DateTimeMutator dateTimeMutator(DateTimeService dateTimeService) {
+            return new DateTimeMutator(dateTimeService);
         }
 
         @Bean
@@ -230,6 +236,17 @@ public class InitializationTest {
     public static class DateTime {
         public ZonedDateTime getDateTime() {
             return ZonedDateTime.now();
+        }
+    }
+
+    @RequiredArgsConstructor
+    public static class DateTimeMutator {
+        private final DateTimeService dateTimeService;
+
+        public ZonedDateTime shiftOneDay() {
+            ZonedDateTime shifted = dateTimeService.getDateTime().plusDays(1);
+            dateTimeService.setNow(shifted);
+            return shifted;
         }
     }
 

@@ -60,6 +60,7 @@
         <module>integration-testing-postgresql</module>
         <module>integration-testing-redis</module>
         <module>integration-testing-kafka</module>
+        <module>integration-testing-web</module>
     </modules>
 
     <dependencies>
@@ -112,6 +113,11 @@
             <dependency>
                 <groupId>io.github.dimkich.integration.testing.redis</groupId>
                 <artifactId>integration-testing-redis</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.dimkich.integration.testing.web</groupId>
+                <artifactId>integration-testing-web</artifactId>
                 <version>${revision}</version>
             </dependency>
 

@@ -94,6 +94,10 @@ The `spring-json` and `spring-xml` providers can be applied to individual parts 
 `key`/`value` they work as Spring `JsonSerializer`/`JsonDeserializer` (`__KeyTypeId__` for the key),
 and in `headers` as the Spring header mapper (`DefaultKafkaHeaderMapper`).
 
+For `spring-json`/`spring-xml` the `object-mapper-ref` field points to an `ObjectMapper`/`XmlMapper`
+bean. When the ref is not set, the single bean of the required type is used; if there is no such
+bean, a standard mapper is created, so a separate bean is optional.
+
 ### Allowed and forbidden combinations
 
 | Combination                                                                   | Result                                                                                   |

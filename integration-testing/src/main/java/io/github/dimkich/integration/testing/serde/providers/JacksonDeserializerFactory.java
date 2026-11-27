@@ -18,6 +18,9 @@ import java.nio.ByteBuffer;
  * {@link JacksonDeserializer} targeting {@code targetClass} when configured, otherwise the
  * requested output class.
  *
+ * <p>When neither {@code objectMapperRef} nor a bean is present, a default mapper is created
+ * lazily on first use and cached for the lifetime of the factory.
+ *
  * @see JacksonSerializerFactory
  */
 @Getter
@@ -28,6 +31,9 @@ public abstract class JacksonDeserializerFactory
 
     @Getter(AccessLevel.NONE)
     protected final BeanResolver beanResolver;
+
+    @Getter(AccessLevel.NONE)
+    private final LazyObjectMapper defaultMapper = new LazyObjectMapper(this::createDefaultMapper);
 
     private final String name;
 
@@ -44,10 +50,22 @@ public abstract class JacksonDeserializerFactory
             ProviderProperties config, Class<ByteBuffer> inputClass, Class<Object> outputClass,
             Class<TestSerdeContext> contextClass, @Nullable ComponentRole role) {
         Type targetType = config.getTargetClass() != null ? config.getTargetClass() : outputClass;
-        return new JacksonDeserializer(beanResolver.resolve(config.getObjectMapperRef(), getMapperClass()), targetType);
+        return new JacksonDeserializer(
+                beanResolver.resolve(config.getObjectMapperRef(), getMapperClass(), defaultMapper::get),
+                targetType);
     }
 
     protected Class<? extends ObjectMapper> getMapperClass() {
         return ObjectMapper.class;
+    }
+
+    /**
+     * Creates the mapper used when the context has no mapper bean. Subclasses override it for
+     * non-JSON formats.
+     *
+     * @return default mapper
+     */
+    protected ObjectMapper createDefaultMapper() {
+        return new ObjectMapper().findAndRegisterModules();
     }
 }

@@ -15,6 +15,8 @@ import io.github.dimkich.integration.testing.date.time.DateTimeConfig;
 import io.github.dimkich.integration.testing.date.time.PeriodDuration;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapObjectObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapStringObject;
+import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringObject;
+import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringString;
 import io.github.dimkich.integration.testing.format.common.type.synthetic.SyntheticGenericArrayType;
 import io.github.dimkich.integration.testing.format.common.type.synthetic.SyntheticParameterizedType;
 import io.github.dimkich.integration.testing.format.common.type.synthetic.SyntheticWildcardType;
@@ -26,9 +28,6 @@ import io.github.dimkich.integration.testing.initialization.TestInit;
 import io.github.dimkich.integration.testing.initialization.bean.BeanInit;
 import io.github.dimkich.integration.testing.initialization.bean.property.BeanPropertyInit;
 import io.github.dimkich.integration.testing.message.AbstractMessage;
-import io.github.dimkich.integration.testing.web.WebConfig;
-import io.github.dimkich.integration.testing.web.jackson.LinkedMultiValueMapStringObject;
-import io.github.dimkich.integration.testing.web.jackson.LinkedMultiValueMapStringString;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -40,16 +39,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.RequestEntity;
-import org.springframework.web.client.HttpClientErrorException;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
-import java.net.URI;
 import java.security.SecureRandom;
 import java.time.ZoneId;
 import java.util.*;
@@ -59,7 +52,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SuppressWarnings("unused")
-@SpringBootTest(classes = {XmlConfig.class, WebConfig.class, XmlTestMapperTest.Config.class, DateTimeConfig.class})
+@SpringBootTest(classes = {XmlConfig.class, XmlTestMapperTest.Config.class, DateTimeConfig.class})
 class XmlTestMapperTest {
 
     private final XmlMapper xmlMapper;
@@ -176,11 +169,6 @@ class XmlTestMapperTest {
     <value type="SecureRandom"></value>
 </Value>
 """},
-                {new Value(HttpMethod.GET), """
-<Value>
-    <value type="HttpMethod">GET</value>
-</Value>
-"""},
                 {new Value(new LinkedMultiValueMapStringString(Map.of("k1", List.of("v1")))), """
 <Value>
     <value type="LinkedMultiValueMapStringString">
@@ -193,11 +181,6 @@ class XmlTestMapperTest {
     <value type="LinkedMultiValueMapStringObject">
         <k1 type="Float">1.2</k1>
     </value>
-</Value>
-"""},
-                {new Value(FormatTestUtils.sr2(new byte[]{1, 2, 3})), """
-<Value>
-    <value type="Resource">AQID</value>
 </Value>
 """},
                 {new Value(Arrays.asList(
@@ -358,41 +341,6 @@ class XmlTestMapperTest {
     <id>1</id>
     <name>s</name>
 </CreatorUnwrappedValue>
-"""},
-                {HttpClientErrorException.create(HttpStatus.BAD_REQUEST, "Bad Request",
-                        FormatTestUtils.httpHeaders("Expires", List.of("0"), "Custom", List.of("c", "a")),
-                        new byte[]{}, null), """
-<BadRequest>
-    <statusCode>BAD_REQUEST</statusCode>
-    <rawStatusCode>400</rawStatusCode>
-    <responseHeaders>
-        <Expires>0</Expires>
-        <Custom>c</Custom>
-        <Custom>a</Custom>
-    </responseHeaders>
-    <message>400 Bad Request</message>
-</BadRequest>
-"""},
-                {new RequestEntity<>("str", FormatTestUtils.httpHeaders("Expires", List.of("0"),
-                        "Custom", List.of("c", "a")), HttpMethod.POST, URI.create("/api")), """
-<RequestEntity>
-    <url>/api</url>
-    <method>POST</method>
-    <headers>
-        <Expires>0</Expires>
-        <Custom>c</Custom>
-        <Custom>a</Custom>
-    </headers>
-    <body>str</body>
-</RequestEntity>
-"""},
-                {new RequestEntity<>(FormatTestUtils.sr2(new byte[]{1}), new HttpHeaders(), HttpMethod.POST,
-                        URI.create("/api")), """
-<RequestEntity>
-    <url>/api</url>
-    <method>POST</method>
-    <body type="Resource">AQ==</body>
-</RequestEntity>
 """},
                 {new LinkedMultiValueMapStringString(FormatTestUtils.map("k1", List.of("v1"), "k2", List.of("v2"))),
                         """

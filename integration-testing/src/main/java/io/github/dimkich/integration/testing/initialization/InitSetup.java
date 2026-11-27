@@ -53,29 +53,12 @@ public interface InitSetup<T extends TestInit, S extends TestInitState<S>> exten
      * Whether the accumulated state is inherited by subsequent parts of a case.
      * A stateful setup receives both the previous and the new state and keeps its
      * declaring level. A stateless setup receives only the new state and expands
-     * to every case of the enclosing container.
+     * to the cases of the enclosing container (or to the declaring part when declared in a part).
      *
      * @return true if the state is inherited by the following parts
      */
     default boolean isStateful() {
         return true;
-    }
-
-    /**
-     * Returns the level whose cursor holds the given init. An explicit {@code applyTo}
-     * always wins. Without it, a stateful init keeps the level of its declaring test,
-     * while a stateless init is expanded to cases (or parts when declared in a part).
-     *
-     * @param init init declaration
-     * @return the level that owns the init
-     */
-    default Test.Type getApplyToOrDefault(T init) {
-        if (init.getApplyTo() != null) {
-            return init.getApplyTo();
-        }
-        Test.Type type = init.getTest().getType();
-        return isStateful() ? type
-                : (type == Test.Type.TestPart ? Test.Type.TestPart : Test.Type.TestCase);
     }
 
     /**

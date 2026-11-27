@@ -5,8 +5,6 @@ import io.github.dimkich.integration.testing.execution.StubConstruction;
 import io.github.dimkich.integration.testing.execution.StubStaticMethods;
 import io.github.dimkich.integration.testing.expression.PointcutRegistry;
 import io.github.dimkich.integration.testing.instrumentation.InstrumentationManager;
-import io.github.dimkich.integration.testing.openapi.TestOpenAPI;
-import io.github.dimkich.integration.testing.web.TestRestTemplate;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Order;
@@ -40,10 +38,6 @@ import java.util.List;
 @Order(Integer.MIN_VALUE)
 public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
     @Getter
-    private static List<TestOpenAPI> testOpenAPIS = List.of();
-    @Getter
-    private static List<TestRestTemplate> testRestTemplates = List.of();
-    @Getter
     private static List<StubBean> beanStubs = List.of();
     @Getter
     private static List<StubConstruction> constructionStubs = List.of();
@@ -61,19 +55,15 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
         }
         InstrumentationManager.install(testClass);
 
-        testOpenAPIS = List.of(testClass.getAnnotationsByType(TestOpenAPI.class));
         beanStubs = List.of(testClass.getAnnotationsByType(StubBean.class));
         constructionStubs = List.of(testClass.getAnnotationsByType(StubConstruction.class));
         staticMethodStubs = List.of(testClass.getAnnotationsByType(StubStaticMethods.class));
-        testRestTemplates = List.of(testClass.getAnnotationsByType(TestRestTemplate.class));
     }
 
     @Override
     public void afterAll(ExtensionContext context) {
         InstrumentationManager.clear();
         PointcutRegistry.clear();
-        testOpenAPIS = List.of();
-        testRestTemplates = List.of();
         beanStubs = List.of();
         constructionStubs = List.of();
         staticMethodStubs = List.of();

@@ -314,14 +314,33 @@ public class TestExecutor {
      * <p>
      * Executes the initialization service cleanup, after-test hooks, and
      * final assertions for root-level tests.
+     * <p>
+     * Every cleanup step runs even when an earlier one fails. The first failure is rethrown with the
+     * later ones attached as suppressed exceptions.
      *
      * @param t the test being cleaned up
      * @throws Exception if an error occurs during cleanup
      */
     private void afterConsumer(Test t) throws Exception {
-        initializationService.afterTest(t);
+        Exception failure = null;
+        try {
+            initializationService.afterTest(t);
+        } catch (Exception e) {
+            failure = e;
+        }
         for (AfterTest afterTest : afterTests) {
-            afterTest.after(t);
+            try {
+                afterTest.after(t);
+            } catch (Exception e) {
+                if (failure == null) {
+                    failure = e;
+                } else {
+                    failure.addSuppressed(e);
+                }
+            }
+        }
+        if (failure != null) {
+            throw failure;
         }
         if (t.getParentTest() == null) {
             assertion.afterTests(t);

@@ -166,6 +166,11 @@ the coordinator runs all strategies in parallel; each waits until its subsystem 
 least one strategy reports activity, the loop repeats: an event in one subsystem may have caused a
 cascade in another. When every strategy returns `false`, the test proceeds to assertions.
 
+This extra round is what makes a plain `@MethodCountingAwait` enough for message handling: sending
+a message marks the sending subsystem as active (Kafka, the web mock, Redis), so the next round
+waits for the handler method to return. There is no need to bind sending and processing through
+`@MethodPairAwait`; the pair is only needed when there is no separate trigger event.
+
 A wait error (a Kafka timeout, a dead Redis replicator) is propagated to the test thread immediately
 instead of waiting for the global test timeout.
 

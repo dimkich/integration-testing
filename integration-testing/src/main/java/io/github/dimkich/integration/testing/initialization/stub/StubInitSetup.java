@@ -3,6 +3,7 @@ package io.github.dimkich.integration.testing.initialization.stub;
 import io.github.dimkich.integration.testing.Test;
 import io.github.dimkich.integration.testing.execution.StubCall;
 import io.github.dimkich.integration.testing.initialization.InitSetup;
+import io.github.dimkich.integration.testing.web.stub.WebStubCall;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -16,7 +17,8 @@ import lombok.extern.slf4j.Slf4j;
  * <p>This setup implementation:
  * <ul>
  *   <li>Converts {@link StubInit} configurations into {@link StubInitState} objects</li>
- *   <li>Resets all {@link StubCall} objects in the test hierarchy when requested</li>
+ *   <li>Resets all {@link StubCall} and {@link WebStubCall} objects in the test hierarchy when
+ *       requested</li>
  *   <li>Traverses the test hierarchy from the current test up to the root test</li>
  * </ul>
  *
@@ -28,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
  * @see StubInit
  * @see StubInitState
  * @see StubCall
+ * @see WebStubCall
  */
 @Slf4j
 public class StubInitSetup implements InitSetup<StubInit, StubInitState> {
@@ -72,7 +75,8 @@ public class StubInitSetup implements InitSetup<StubInit, StubInitState> {
      * <ul>
      *   <li>Checks if {@code resetAll} is enabled in the new state</li>
      *   <li>If enabled, traverses the test hierarchy from the current test up to the root</li>
-     *   <li>Resets all {@link StubCall} objects found in each test in the hierarchy</li>
+     *   <li>Resets all {@link StubCall} and {@link WebStubCall} objects found in each test in the
+     *       hierarchy</li>
      *   <li>Logs debug information when resetting stubs</li>
      * </ul>
      *
@@ -89,6 +93,7 @@ public class StubInitSetup implements InitSetup<StubInit, StubInitState> {
             log.debug("Stub init reset all stubs");
             while (test != null) {
                 test.getStubCall().forEach(StubCall::reset);
+                test.getWebStubCall().forEach(WebStubCall::reset);
                 test = test.getParentTest();
             }
         }

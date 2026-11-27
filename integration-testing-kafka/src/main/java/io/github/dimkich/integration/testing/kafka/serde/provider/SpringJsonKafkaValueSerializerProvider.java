@@ -8,11 +8,13 @@ import io.github.dimkich.integration.testing.serde.BeanResolver;
 import io.github.dimkich.integration.testing.serde.SerdeManager;
 import io.github.dimkich.integration.testing.serde.TestSerdeConverter;
 import io.github.dimkich.integration.testing.serde.TestSerdeProviderFactory;
+import io.github.dimkich.integration.testing.serde.providers.LazyObjectMapper;
 import lombok.AccessLevel;
 import lombok.Getter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.kafka.support.JacksonUtils;
 import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.lang.Nullable;
 
@@ -24,6 +26,9 @@ import java.util.Map;
  * Component-level {@code spring-json} serializer of a record part ({@code value} or {@code key}):
  * Spring Kafka's {@link JsonSerializer} with type-info headers. For the {@code key} role the
  * serializer switches to {@code __KeyTypeId__} (key type mapper).
+ *
+ * <p>The mapper is taken from {@code object-mapper-ref} or from the single {@code ObjectMapper}
+ * bean. When neither is present, a default Spring Kafka mapper is created lazily and cached.
  */
 @Getter
 @ConditionalOnClass({ObjectMapper.class, JsonSerializer.class})
@@ -36,6 +41,9 @@ public class SpringJsonKafkaValueSerializerProvider
 
     @Getter(AccessLevel.NONE)
     private final ObjectProvider<SerdeManager> serdeManager;
+
+    @Getter(AccessLevel.NONE)
+    private final LazyObjectMapper defaultMapper = new LazyObjectMapper(this::createDefaultMapper);
 
     private final String name;
 
@@ -65,7 +73,8 @@ public class SpringJsonKafkaValueSerializerProvider
             KafkaComponentProperties config, Class<Object> inputClass, Class<ByteBuffer> outputClass,
             Class<KafkaSerdeContext> contextClass, @Nullable KafkaComponentRole role) {
 
-        ObjectMapper mapper = beanResolver.resolve(config.getObjectMapperRef(), getMapperClass());
+        ObjectMapper mapper = beanResolver.resolve(config.getObjectMapperRef(), getMapperClass(),
+                defaultMapper::get);
         JsonSerializer<Object> valueSerializer = new JsonSerializer<>(mapper);
         boolean isKey = role == KafkaComponentRole.KEY;
         Map<String, Object> serializerConfig = new HashMap<>();
@@ -81,5 +90,14 @@ public class SpringJsonKafkaValueSerializerProvider
 
     protected Class<? extends ObjectMapper> getMapperClass() {
         return ObjectMapper.class;
+    }
+
+    /**
+     * Creates the mapper used when the context has no mapper bean.
+     *
+     * @return default mapper
+     */
+    protected ObjectMapper createDefaultMapper() {
+        return JacksonUtils.enhancedObjectMapper();
     }
 }

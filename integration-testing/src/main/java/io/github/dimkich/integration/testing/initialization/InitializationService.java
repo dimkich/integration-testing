@@ -24,13 +24,23 @@ public class InitializationService {
     }
 
     public void beforeTest(Test test) throws Exception {
-        // All inits must be pushed to their level cursors before the cursors are read:
+        // Inits expanded through level cursors must be pushed before the cursors are read:
         // otherwise the declaring element would not see its own init.
         for (TestInit init : test.getInits()) {
-            inits.get(init.getClass()).getAddBuilder().add(init);
+            InitStateBuilder<TestInit, ?> builder = inits.get(init.getClass());
+            if (builder.isCursorRouted(init)) {
+                builder.getAddBuilder().add(init);
+            }
         }
         for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
             builder.getAddBuilder().add(test);
+        }
+        // Directly attached inits go after the inherited ones, so the declaring test wins.
+        for (TestInit init : test.getInits()) {
+            InitStateBuilder<TestInit, ?> builder = inits.get(init.getClass());
+            if (!builder.isCursorRouted(init)) {
+                builder.getAddBuilder().add(init);
+            }
         }
         for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
             builder.getAddBuilder().build(test);

@@ -1,0 +1,2693 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<!-- @formatter:off -->
+<test type="Container">
+    <test type="Container" name="http">
+        <webStubCall name="default">
+            <request>
+                <url>/api/charge</url>
+                <method>POST</method>
+                <headers>
+                    <Authorization>Bearer secret</Authorization>
+                </headers>
+                <body type="ChargeRequest">
+                    <amount>100</amount>
+                    <currency>USD</currency>
+                </body>
+            </request>
+            <response status="200">
+                <headers>
+                    <Content-Type>application/json</Content-Type>
+                </headers>
+                <body type="ChargeResponse">
+                    <transactionId>tx-777</transactionId>
+                    <status>SUCCESS</status>
+                </body>
+            </response>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/retry</url>
+                <method>GET</method>
+            </request>
+            <response status="503">
+                <body>Temporary Unavailable</body>
+            </response>
+            <response status="200">
+                <body>ok</body>
+            </response>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/reset</url>
+                <method>GET</method>
+            </request>
+            <response fault="CONNECTION_RESET"/>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/drop</url>
+                <method>GET</method>
+            </request>
+            <response fault="DROP_CONNECTION"/>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/text</url>
+                <method>POST</method>
+                <body>hello</body>
+            </request>
+            <response status="200">
+                <body>world</body>
+            </response>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/method</url>
+                <method>POST</method>
+                <body type="ChargeRequest">
+                    <amount>100</amount>
+                    <currency>USD</currency>
+                </body>
+            </request>
+            <response status="200">
+                <body type="ChargeResponse">
+                    <transactionId>tx-method</transactionId>
+                    <status>SUCCESS</status>
+                </body>
+            </response>
+        </webStubCall>
+        <webStubCall name="billingGateway">
+            <request>
+                <url>/api/charge</url>
+                <method>POST</method>
+            </request>
+            <response status="200">
+                <body type="ChargeResponse">
+                    <transactionId>tx-billing</transactionId>
+                    <status>SUCCESS</status>
+                </body>
+            </response>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/query?mode=fast</url>
+                <method>GET</method>
+            </request>
+            <response status="200">
+                <body>fast</body>
+            </response>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/async</url>
+                <method>GET</method>
+            </request>
+            <response status="200">
+                <body>async</body>
+            </response>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/excluded-body</url>
+                <method>POST</method>
+                <body type="ChargeRequest"/>
+            </request>
+            <response status="200">
+                <body>ok</body>
+            </response>
+        </webStubCall>
+        <webStubCall name="default">
+            <request>
+                <url>/api/excluded-header</url>
+                <method>GET</method>
+                <headers>
+                    <X-Endpoint-Transient>expected</X-Endpoint-Transient>
+                </headers>
+            </request>
+            <response status="200">
+                <body>ok</body>
+            </response>
+        </webStubCall>
+        <test type="Case" name="url placeholder">
+            <bean>urlHolder</bean>
+            <method>isConfigured</method>
+            <response type="Boolean">true</response>
+        </test>
+        <test type="Case" name="wildcard endpoint and stub url">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/wild/*/leaf</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>wild</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/wild/branch/leaf</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>wild</body>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="single character wildcard stub url">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/single/%3F/leaf</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>single</body>
+                </response>
+            </webStubCall>
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/single/x/leaf</request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>single</body>
+            </response>
+        </test>
+        <test type="Case" name="post typed body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/charge</request>
+            <request>POST</request>
+            <request type="ChargeRequest">
+                <amount>100</amount>
+                <currency>USD</currency>
+            </request>
+            <request>application/json</request>
+            <request>Bearer secret</request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>{"transactionId":"tx-777","status":"SUCCESS"}</body>
+            </response>
+        </test>
+        <test type="Case" name="endpoint excludes request body fields">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/excluded-body</request>
+            <request>POST</request>
+            <request type="ChargeRequest">
+                <amount>100</amount>
+                <currency>USD</currency>
+            </request>
+            <request>application/json</request>
+            <request>Bearer secret</request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>ok</body>
+            </response>
+        </test>
+        <test type="Case" name="endpoint excludes request header">
+            <bean>httpClient</bean>
+            <method>getWithHeader</method>
+            <request>/api/excluded-header</request>
+            <request>X-Endpoint-Transient</request>
+            <request>actual</request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>ok</body>
+            </response>
+        </test>
+        <test type="Case" name="body mismatch">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/charge</request>
+            <request>POST</request>
+            <request type="ChargeRequest">
+                <amount>999</amount>
+                <currency>USD</currency>
+            </request>
+            <request>application/json</request>
+            <request>Bearer secret</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="missing header">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/charge</request>
+            <request>POST</request>
+            <request type="ChargeRequest">
+                <amount>100</amount>
+                <currency>USD</currency>
+            </request>
+            <request>application/json</request>
+            <request>Bearer wrong</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="404 fallback">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/unknown</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="404 logs large body">
+            <bean>httpClient</bean>
+            <method>postLarge</method>
+            <request>/api/unknown-large</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="response queue">
+            <test type="Part" name="first">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/retry</request>
+                <response type="HttpTestResult">
+                    <status>503</status>
+                    <body>Temporary Unavailable</body>
+                </response>
+            </test>
+            <test type="Part" name="second">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/retry</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>ok</body>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="connection reset">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/reset</request>
+            <response type="HttpTestResult">
+                <status>-1</status>
+                <body>IOException</body>
+            </response>
+        </test>
+        <test type="Case" name="drop connection">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/drop</request>
+            <response type="HttpTestResult">
+                <status>-1</status>
+                <body>IOException</body>
+            </response>
+        </test>
+        <test type="Case" name="text body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/text</request>
+            <request>POST</request>
+            <request>hello</request>
+            <request>text/plain; charset=UTF-8</request>
+            <request>none</request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>world</body>
+            </response>
+        </test>
+        <test type="Case" name="method serde override">
+            <bean>httpClient</bean>
+            <method>post</method>
+            <request>/api/method</request>
+            <request type="ChargeRequest">
+                <amount>100</amount>
+                <currency>USD</currency>
+            </request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>{"transactionId":"tx-method","status":"SUCCESS"}</body>
+            </response>
+        </test>
+        <test type="Case" name="billing gateway over ssl">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>billingGateway</request>
+            <request>/api/charge</request>
+            <request>POST</request>
+            <request type="ChargeRequest">
+                <amount>100</amount>
+                <currency>USD</currency>
+            </request>
+            <request>application/json</request>
+            <request>none</request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>{"transactionId":"tx-billing","status":"SUCCESS"}</body>
+            </response>
+        </test>
+        <test type="Case" name="async request is awaited">
+            <test type="Part" name="start">
+                <bean>httpClient</bean>
+                <method>getAsync</method>
+                <request>/api/async</request>
+            </test>
+            <test type="Part" name="await">
+                <bean>httpClient</bean>
+                <method>awaitAsync</method>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>async</body>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="query matches">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/query?mode=fast&amp;extra=1</request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>fast</body>
+            </response>
+        </test>
+        <test type="Case" name="query mismatch">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/query?mode=slow</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="query-only url">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/query?mode=fast2</request>
+            <webStubCall name="default">
+                <request>
+                    <url>?mode=fast2</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>fast2</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>fast2</body>
+            </response>
+        </test>
+        <test type="Case" name="stub without request">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/plain</request>
+            <webStubCall name="default">
+                <response status="200">
+                    <body>any</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>any</body>
+            </response>
+        </test>
+        <test type="Case" name="stub without url">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/plain</request>
+            <webStubCall name="default">
+                <request>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>no-url</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>no-url</body>
+            </response>
+        </test>
+        <test type="Case" name="stub without method">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/plain</url>
+                </request>
+                <response status="200">
+                    <body>no-method</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="get">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/plain</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>no-method</body>
+                </response>
+            </test>
+            <test type="Part" name="post">
+                <bean>httpClient</bean>
+                <method>request</method>
+                <request>default</request>
+                <request>/api/plain</request>
+                <request>POST</request>
+                <request>ignored</request>
+                <request>text/plain; charset=UTF-8</request>
+                <request>none</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>no-method</body>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="unnamed stub on any server">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>billingGateway</request>
+            <request>/api/charge</request>
+            <request>GET</request>
+            <request>none</request>
+            <request>none</request>
+            <request>none</request>
+            <webStubCall>
+                <request>
+                    <url>/api/charge</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body type="ChargeResponse">
+                        <transactionId>tx-any</transactionId>
+                        <status>SUCCESS</status>
+                    </body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>{"transactionId":"tx-any","status":"SUCCESS"}</body>
+            </response>
+        </test>
+        <test type="Case" name="default response status">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/status-default</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/status-default</url>
+                    <method>GET</method>
+                </request>
+                <response>
+                    <body>default-status</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>default-status</body>
+            </response>
+        </test>
+        <test type="Case" name="connection close">
+            <bean>httpClient</bean>
+            <method>getClose</method>
+            <request>/api/plain</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/plain</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>closed</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>closed</body>
+            </response>
+        </test>
+        <test type="Case" name="missing response serializer">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/no-serializer</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/no-serializer</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>no-serializer</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>500</status>
+            </response>
+        </test>
+        <test type="Case" name="response without content type">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/no-serializer</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <headers>
+                        <X-Test>1</X-Test>
+                    </headers>
+                    <body>no-serializer</body>
+                </response>
+            </webStubCall>
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/no-serializer</request>
+            <response type="HttpTestResult">
+                <status>500</status>
+            </response>
+        </test>
+        <test type="Case" name="unrecognized content type">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/no-deserializer</url>
+                    <method>POST</method>
+                    <body>hello</body>
+                </request>
+                <response status="200">
+                    <body>never</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>request</method>
+                <request>default</request>
+                <request>/api/no-deserializer</request>
+                <request>POST</request>
+                <request>hello</request>
+                <request>application/x-unknown</request>
+                <request>none</request>
+                <response type="HttpTestResult">
+                    <status>500</status>
+                </response>
+            </test>
+            <test type="Part" name="empty content type">
+                <bean>httpClient</bean>
+                <method>request</method>
+                <request>default</request>
+                <request>/api/no-deserializer</request>
+                <request>POST</request>
+                <request>hello</request>
+                <request>;</request>
+                <request>none</request>
+                <response type="HttpTestResult">
+                    <status>500</status>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="target class from stub body">
+            <bean>httpClient</bean>
+            <method>post</method>
+            <request>/api/no-target-class</request>
+            <request type="ChargeRequest">
+                <amount>1</amount>
+                <currency>USD</currency>
+            </request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/no-target-class</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>inferred-target</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>inferred-target</body>
+            </response>
+        </test>
+        <test type="Case" name="request target class mismatch">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/type-mismatch</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>never</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>post</method>
+                <request>/api/type-mismatch</request>
+                <request type="ChargeRequest">
+                    <amount>1</amount>
+                    <currency>USD</currency>
+                </request>
+                <response type="HttpTestResult">
+                    <status>500</status>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="malformed request body">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/typed</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>never</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>request</method>
+                <request>default</request>
+                <request>/api/typed</request>
+                <request>POST</request>
+                <request>not-json</request>
+                <request>text/plain; charset=UTF-8</request>
+                <request>none</request>
+                <response type="HttpTestResult">
+                    <status>404</status>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="fault without type">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/plain</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/plain</url>
+                    <method>GET</method>
+                </request>
+                <response fault=""/>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>500</status>
+            </response>
+        </test>
+        <test type="Case" name="unknown server">
+            <bean>webServerManager</bean>
+            <method>getUrl</method>
+            <request>unknown</request>
+            <response type="IllegalStateException">
+                <message>Web server [unknown] is not configured. Known servers: [default, billingGateway]</message>
+            </response>
+        </test>
+        <test type="Case" name="method override uses endpoint serializer">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/method</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/method</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>method-get</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>method-get</body>
+            </response>
+        </test>
+        <test type="Case" name="method override uses endpoint deserializer">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/method</request>
+            <request>PUT</request>
+            <request>hello</request>
+            <request>text/plain; charset=UTF-8</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/method</url>
+                    <method>PUT</method>
+                    <body>hello</body>
+                </request>
+                <response status="200">
+                    <body>put-ok</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>put-ok</body>
+            </response>
+        </test>
+        <test type="Case" name="method without override">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/method</request>
+            <request>DELETE</request>
+            <request>none</request>
+            <request>text/plain; charset=UTF-8</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/method</url>
+                    <method>DELETE</method>
+                </request>
+                <response status="200">
+                    <body>deleted</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>deleted</body>
+            </response>
+        </test>
+        <test type="Case" name="connection close on not found">
+            <bean>httpClient</bean>
+            <method>getClose</method>
+            <request>/api/unknown-close</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="named stub on other server">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/charge</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body type="ChargeResponse">
+                        <transactionId>tx-default</transactionId>
+                        <status>SUCCESS</status>
+                    </body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>request</method>
+                <request>billingGateway</request>
+                <request>/api/charge</request>
+                <request>GET</request>
+                <request>none</request>
+                <request>none</request>
+                <request>none</request>
+                <response type="HttpTestResult">
+                    <status>404</status>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="named stub without request stays on its server">
+            <webStubCall name="billingGateway">
+                <response status="200">
+                    <body>wrong-server</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/named-only</request>
+                <response type="HttpTestResult">
+                    <status>404</status>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="response body for undeclared endpoint">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/undeclared-response</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/undeclared-response</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>undeclared</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>500</status>
+            </response>
+        </test>
+        <test type="Case" name="response body inferred for undeclared endpoint">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/undeclared-inferred</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <headers>
+                        <Content-Type>application/json</Content-Type>
+                    </headers>
+                    <body type="LinkedHashMap">
+                        <value>inferred</value>
+                    </body>
+                </response>
+            </webStubCall>
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/undeclared-inferred</request>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>{"value":"inferred"}</body>
+            </response>
+        </test>
+        <test type="Case" name="request body for undeclared endpoint">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/undeclared-request</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>never</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>post</method>
+                <request>/api/undeclared-request</request>
+                <request type="ChargeRequest">
+                    <amount>1</amount>
+                    <currency>USD</currency>
+                </request>
+                <response type="HttpTestResult">
+                    <status>500</status>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="declared query parameter is absent">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/query?mode=absent</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>absent</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/query</request>
+                <response type="HttpTestResult">
+                    <status>404</status>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="empty headers declaration">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/plain</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/plain</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>any-headers</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>any-headers</body>
+            </response>
+        </test>
+        <test type="Case" name="empty query in stub url">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/query?mode=any</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/query?</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>any-query</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>any-query</body>
+            </response>
+        </test>
+        <test type="Case" name="endpoint path template">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/brace/42</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/brace/42</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>brace</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>brace</body>
+            </response>
+        </test>
+        <test type="Case" name="endpoint path single char wildcard">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/single/a/leaf</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/single/a/leaf</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>single</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>single</body>
+            </response>
+        </test>
+        <test type="Case" name="websocket endpoint requires upgrade">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/ws/chat</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="sse endpoint requires get">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/stream/quotes</request>
+            <request>POST</request>
+            <request>ping</request>
+            <request>text/plain; charset=UTF-8</request>
+            <request>none</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="infer json body">
+            <bean>httpClient</bean>
+            <method>post</method>
+            <request>/api/infer-json</request>
+            <request type="ChargeRequest">
+                <amount>1</amount>
+                <currency>USD</currency>
+            </request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-json</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>json-inferred</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>json-inferred</body>
+            </response>
+        </test>
+        <test type="Case" name="infer text body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-text</request>
+            <request>POST</request>
+            <request>hello</request>
+            <request>text/plain; charset=UTF-8</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-text</url>
+                    <method>POST</method>
+                    <body>hello</body>
+                </request>
+                <response status="200">
+                    <body>text-inferred</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>text-inferred</body>
+            </response>
+        </test>
+        <test type="Case" name="infer form body to pojo">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-form</request>
+            <request>POST</request>
+            <request>amount=1.00&amp;currency=USD</request>
+            <request>application/x-www-form-urlencoded; charset=UTF-8</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-form</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>form-inferred</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>form-inferred</body>
+            </response>
+        </test>
+        <test type="Case" name="infer form body to map">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-form-map</request>
+            <request>POST</request>
+            <request>amount=1.00&amp;note=hello+world&amp;tag=a&amp;tag=b</request>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-form-map</url>
+                    <method>POST</method>
+                    <body type="LinkedMultiValueMapStringString">
+                        <amount>1.00</amount>
+                        <note>hello world</note>
+                        <tag>a</tag>
+                        <tag>b</tag>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>map-inferred</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>map-inferred</body>
+            </response>
+        </test>
+        <test type="Case" name="form response serialization">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/form-response</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-response</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body type="LinkedMultiValueMapStringString">
+                        <amount>1.00</amount>
+                        <note>hello world</note>
+                    </body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>amount=1.00&amp;note=hello+world</body>
+            </response>
+        </test>
+        <test type="Case" name="infer xml body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-xml</request>
+            <request>POST</request>
+            <request>&lt;ChargeRequest>&lt;amount>1.00&lt;/amount>&lt;currency>USD&lt;/currency>&lt;/ChargeRequest></request>
+            <request>application/xml</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-xml</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>xml-inferred</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>xml-inferred</body>
+            </response>
+        </test>
+        <test type="Case" name="explicit type wins over content type">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/text</request>
+            <request>POST</request>
+            <request>hello</request>
+            <request>application/json</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/text</url>
+                    <method>POST</method>
+                    <body>hello</body>
+                </request>
+                <response status="200">
+                    <body>explicit</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>explicit</body>
+            </response>
+        </test>
+        <test type="Case" name="response format inferred from content type">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/infer-response</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-response</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <headers>
+                        <Content-Type>application/json</Content-Type>
+                    </headers>
+                    <body type="ChargeResponse">
+                        <transactionId>tx-1</transactionId>
+                        <status>SUCCESS</status>
+                    </body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>{"transactionId":"tx-1","status":"SUCCESS"}</body>
+            </response>
+        </test>
+        <test type="Case" name="empty response body">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/status-default</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/status-default</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <headers>
+                        <Content-Type>text/plain</Content-Type>
+                    </headers>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+            </response>
+        </test>
+        <test type="Case" name="stub priority on shared path">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/query?mode=slow</url>
+                    <method>GET</method>
+                </request>
+                <response status="409">
+                    <body>slow</body>
+                </response>
+            </webStubCall>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/query?mode=fast</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>fast</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="first stub does not match">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/query?mode=fast</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>fast</body>
+                </response>
+            </test>
+            <test type="Part" name="second stub does not match">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/query?mode=slow</request>
+                <response type="HttpTestResult">
+                    <status>409</status>
+                    <body>slow</body>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="percent-encoded query value">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/query?name=John%20Doe</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>encoded</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="escaped space">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/query?name=John%20Doe</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>encoded</body>
+                </response>
+            </test>
+            <test type="Part" name="plus sign">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/query?name=John+Doe</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>encoded</body>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="exact stub is preferred over pattern">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/wild/leaf</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>exact</body>
+                </response>
+            </webStubCall>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/wild/**</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body>pattern</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="exact path">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/wild/leaf</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>exact</body>
+                </response>
+            </test>
+            <test type="Part" name="pattern path">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <request>/api/wild/other</request>
+                <response type="HttpTestResult">
+                    <status>200</status>
+                    <body>pattern</body>
+                </response>
+            </test>
+        </test>
+        <test type="Case" name="unicode response body">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/query?lang=ru</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/query?lang=ru</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <headers>
+                        <Content-Type>text/plain; charset=UTF-8</Content-Type>
+                    </headers>
+                    <body>Привет, мир! Тест ✓</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>Привет, мир! Тест ✓</body>
+            </response>
+        </test>
+    </test>
+    <test type="Container" name="form">
+        <test type="Case" name="form body to map">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/form-map</request>
+            <request>POST</request>
+            <request>amount=1.00&amp;note=hello+world&amp;tag=a&amp;tag=b</request>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-map</url>
+                    <method>POST</method>
+                    <body type="LinkedHashMap">
+                        <amount>1.00</amount>
+                        <note>hello world</note>
+                        <tag type="ArrayList">
+                            <item>a</item>
+                            <item>b</item>
+                        </tag>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>map</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>map</body>
+            </response>
+        </test>
+        <test type="Case" name="form body to nested pojo">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/form-nested</request>
+            <request>POST</request>
+            <request>amount=10.00&amp;address.city=Moscow&amp;address.zip=101&amp;tags=a&amp;tags=b&amp;codes=x&amp;codes=y</request>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-nested</url>
+                    <method>POST</method>
+                    <body type="FormOrder">
+                        <amount>10.00</amount>
+                        <address>
+                            <city>Moscow</city>
+                            <zip>101</zip>
+                        </address>
+                        <tags>a</tags>
+                        <tags>b</tags>
+                        <codes>x</codes>
+                        <codes>y</codes>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>nested</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>nested</body>
+            </response>
+        </test>
+        <test type="Case" name="form parsing edges">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/form-map</request>
+            <request>POST</request>
+            <request>note=hello%20world&amp;plus=a+b&amp;flag&amp;&amp;</request>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-map</url>
+                    <method>POST</method>
+                    <body type="LinkedHashMap">
+                        <note>hello world</note>
+                        <plus>a b</plus>
+                        <flag></flag>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>edges</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>edges</body>
+            </response>
+        </test>
+        <test type="Case" name="form conflicting path">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/form-conflict</request>
+            <request>POST</request>
+            <request>amount=1&amp;amount.currency=USD</request>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <response type="HttpTestResult">
+                <status>404</status>
+            </response>
+        </test>
+        <test type="Case" name="form response from map">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/form-response-map</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-response-map</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body type="LinkedHashMap">
+                        <amount>1.00</amount>
+                        <note>hello world</note>
+                        <tag type="ArrayList">
+                            <item>a</item>
+                            <item>b</item>
+                        </tag>
+                        <empty></empty>
+                    </body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>amount=1.00&amp;note=hello+world&amp;tag=a&amp;tag=b&amp;empty=</body>
+            </response>
+        </test>
+        <test type="Case" name="form response from pojo">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/form-response-pojo</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-response-pojo</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body type="FormOrder">
+                        <amount>10.00</amount>
+                        <address>
+                            <city>Moscow</city>
+                            <zip>101</zip>
+                        </address>
+                        <tags>a</tags>
+                        <tags>b</tags>
+                        <codes>x</codes>
+                        <codes>y</codes>
+                    </body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>amount=10.00&amp;address.city=Moscow&amp;address.zip=101&amp;tags=a&amp;tags=b&amp;codes=x&amp;codes=y</body>
+            </response>
+        </test>
+        <test type="Case" name="infer vendor json body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-vendor-json</request>
+            <request>POST</request>
+            <request>{"amount":"1","currency":"USD"}</request>
+            <request>application/vnd.test+json</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-vendor-json</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>vendor-json</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>vendor-json</body>
+            </response>
+        </test>
+        <test type="Case" name="infer vendor xml body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-vendor-xml</request>
+            <request>POST</request>
+            <request>&lt;ChargeRequest>&lt;amount>1.00&lt;/amount>&lt;currency>USD&lt;/currency>&lt;/ChargeRequest></request>
+            <request>application/problem+xml</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-vendor-xml</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>vendor-xml</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>vendor-xml</body>
+            </response>
+        </test>
+        <test type="Case" name="infer binary body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-bytes</request>
+            <request>POST</request>
+            <request>abc</request>
+            <request>application/octet-stream</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-bytes</url>
+                    <method>POST</method>
+                    <body type="byte[]">YWJj</body>
+                </request>
+                <response status="200">
+                    <body>binary</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>binary</body>
+            </response>
+        </test>
+        <test type="Case" name="form empty body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/form-map</request>
+            <request>POST</request>
+            <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-map</url>
+                    <method>POST</method>
+                    <body type="LinkedHashMap"/>
+                </request>
+                <response status="200">
+                    <body>empty</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>empty</body>
+            </response>
+        </test>
+        <test type="Case" name="form empty pair">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/form-map</request>
+            <request>POST</request>
+            <request>a=1&amp;&amp;b=2</request>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-map</url>
+                    <method>POST</method>
+                    <body type="LinkedHashMap">
+                        <a>1</a>
+                        <b>2</b>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>empty-pair</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>empty-pair</body>
+            </response>
+        </test>
+        <test type="Case" name="form request to multimap">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/form-multimap</request>
+            <request>POST</request>
+            <request>a=1&amp;a=2</request>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-multimap</url>
+                    <method>POST</method>
+                    <body type="LinkedMultiValueMapStringString">
+                        <a>1</a>
+                        <a>2</a>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>multimap</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>multimap</body>
+            </response>
+        </test>
+        <test type="Case" name="form response from multimap">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/form-response-multi</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-response-multi</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body type="LinkedMultiValueMapStringString">
+                        <amount>1.00</amount>
+                        <tag>a</tag>
+                    </body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>amount=1.00&amp;tag=a</body>
+            </response>
+        </test>
+        <test type="Case" name="form response with array">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/form-response-array</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-response-array</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body type="LinkedHashMap">
+                        <codes type="String[]">
+                            <item>x</item>
+                            <item>y</item>
+                        </codes>
+                    </body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>codes=x&amp;codes=y</body>
+            </response>
+        </test>
+        <test type="Case" name="form response with null field">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/form-response-profile</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-response-profile</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <body type="FormProfile">
+                        <name>Ivan</name>
+                    </body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>name=Ivan&amp;note=</body>
+            </response>
+        </test>
+        <test type="Case" name="infer text json body">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-json</request>
+            <request>POST</request>
+            <request>{"amount":"1","currency":"USD"}</request>
+            <request>text/json</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-json</url>
+                    <method>POST</method>
+                    <body type="ChargeRequest">
+                        <amount>1</amount>
+                        <currency>USD</currency>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>text-json</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>text-json</body>
+            </response>
+        </test>
+        <test type="Case" name="infer text body with charset">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/infer-text</request>
+            <request>POST</request>
+            <request>hello</request>
+            <request>text/plain;charset=UTF-8</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-text</url>
+                    <method>POST</method>
+                    <body>hello</body>
+                </request>
+                <response status="200">
+                    <body>text-charset</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>text-charset</body>
+            </response>
+        </test>
+        <test type="Case" name="infer yaml response">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-yaml</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <headers>
+                        <Content-Type>application/yaml</Content-Type>
+                    </headers>
+                    <body>yaml</body>
+                </response>
+            </webStubCall>
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/infer-yaml</request>
+            <response type="HttpTestResult">
+                <status>500</status>
+            </response>
+        </test>
+        <test type="Case" name="infer vendor yaml response">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/infer-vendor-yaml</url>
+                    <method>GET</method>
+                </request>
+                <response status="200">
+                    <headers>
+                        <Content-Type>application/vnd.test+yaml</Content-Type>
+                    </headers>
+                    <body>yaml</body>
+                </response>
+            </webStubCall>
+            <bean>httpClient</bean>
+            <method>get</method>
+            <request>/api/infer-vendor-yaml</request>
+            <response type="HttpTestResult">
+                <status>500</status>
+            </response>
+        </test>
+        <test type="Case" name="form request to generic map">
+            <bean>httpClient</bean>
+            <method>request</method>
+            <request>default</request>
+            <request>/api/form-generic</request>
+            <request>POST</request>
+            <request>a=1</request>
+            <request>application/x-www-form-urlencoded</request>
+            <request>none</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-generic</url>
+                    <method>POST</method>
+                    <body type="LinkedHashMap">
+                        <a>1</a>
+                    </body>
+                </request>
+                <response status="200">
+                    <body>generic</body>
+                </response>
+            </webStubCall>
+            <response type="HttpTestResult">
+                <status>200</status>
+                <body>generic</body>
+            </response>
+        </test>
+        <test type="Case" name="form conflicting nested path">
+            <webStubCall name="default">
+                <request>
+                    <url>/api/form-conflict</url>
+                    <method>POST</method>
+                    <body type="FormOrder"/>
+                </request>
+                <response status="200">
+                    <body>unreachable</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="call">
+                <bean>httpClient</bean>
+                <method>request</method>
+                <request>default</request>
+                <request>/api/form-conflict</request>
+                <request>POST</request>
+                <request>amount=10&amp;amount.currency=USD</request>
+                <request>application/x-www-form-urlencoded</request>
+                <request>none</request>
+                <response type="HttpTestResult">
+                    <status>404</status>
+                </response>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="sse">
+        <test type="Case" name="no active connection">
+            <inboundMessage type="Sse" connection="default" url="/api/stream/quotes">
+                <event>quote</event>
+                <data type="ChatMessage">
+                    <text>lost</text>
+                </data>
+            </inboundMessage>
+            <response type="IllegalStateException">
+                <message>No active SSE connection for server [default] and url [/api/stream/quotes]</message>
+            </response>
+        </test>
+        <test type="Case" name="stream events">
+            <test type="Part" name="subscribe">
+                <bean>sseClient</bean>
+                <method>subscribe</method>
+                <request>/api/stream/quotes</request>
+            </test>
+            <test type="Part" name="send event">
+                <inboundMessage type="Sse" connection="default" url="/api/stream/quotes">
+                    <event>quote</event>
+                    <id>1</id>
+                    <data type="ChatMessage">
+                        <text>hello</text>
+                    </data>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await event">
+                <bean>sseClient</bean>
+                <method>awaitEvent</method>
+                <response type="SseReceivedEvent">
+                    <id>1</id>
+                    <event>quote</event>
+                    <data>{"text":"hello"}</data>
+                </response>
+            </test>
+            <test type="Part" name="close">
+                <bean>sseClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="comment and multiline data">
+            <test type="Part" name="subscribe">
+                <bean>sseClient</bean>
+                <method>subscribe</method>
+                <request>/api/stream/plain</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="Sse" connection="default" url="/api/stream/plain">
+                    <event>note</event>
+                    <data>a
+b</data>
+                    <comment>ping</comment>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>sseClient</bean>
+                <method>awaitEvent</method>
+                <response type="SseReceivedEvent">
+                    <event>note</event>
+                    <data>a
+b</data>
+                    <comment>ping</comment>
+                </response>
+            </test>
+            <test type="Part" name="close">
+                <bean>sseClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="comment only">
+            <test type="Part" name="subscribe">
+                <bean>sseClient</bean>
+                <method>subscribe</method>
+                <request>/api/stream/plain</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="Sse" connection="default" url="/api/stream/plain">
+                    <comment>keep-alive</comment>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>sseClient</bean>
+                <method>awaitEvent</method>
+                <response type="SseReceivedEvent">
+                    <comment>keep-alive</comment>
+                </response>
+            </test>
+            <test type="Part" name="close">
+                <bean>sseClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="line endings in data and comment">
+            <test type="Part" name="subscribe">
+                <bean>sseClient</bean>
+                <method>subscribe</method>
+                <request>/api/stream/plain</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="Sse" connection="default" url="/api/stream/plain">
+                    <event>note</event>
+                    <data>first&#13;&#10;second&#13;third&#8232;fourth</data>
+                    <comment>ping&#13;&#10;pong</comment>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>sseClient</bean>
+                <method>awaitEvent</method>
+                <response type="SseReceivedEvent">
+                    <event>note</event>
+                    <data>first
+second
+third
+fourth</data>
+                    <comment>ping
+pong</comment>
+                </response>
+            </test>
+            <test type="Part" name="close">
+                <bean>sseClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="trailing line break in data">
+            <test type="Part" name="subscribe">
+                <bean>sseClient</bean>
+                <method>subscribe</method>
+                <request>/api/stream/plain</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="Sse" connection="default" url="/api/stream/plain">
+                    <event>note</event>
+                    <data>value&#10;</data>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>sseClient</bean>
+                <method>awaitEvent</method>
+                <response type="SseReceivedEvent">
+                    <event>note</event>
+                    <data>value&#10;</data>
+                </response>
+            </test>
+            <test type="Part" name="close">
+                <bean>sseClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="missing serializer">
+            <test type="Part" name="subscribe">
+                <bean>sseClient</bean>
+                <method>subscribe</method>
+                <request>/api/stream/no-serializer</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="Sse" connection="default" url="/api/stream/no-serializer">
+                    <event>x</event>
+                    <data>payload</data>
+                </inboundMessage>
+                <response type="IllegalStateException">
+                    <message>No SSE serializer configured for /api/stream/no-serializer on server [default]</message>
+                </response>
+            </test>
+            <test type="Part" name="close">
+                <bean>sseClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="websocket">
+        <test type="Case" name="no active connection">
+            <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
+                <payload type="ChatMessage">
+                    <text>lost</text>
+                </payload>
+            </inboundMessage>
+            <response type="IllegalStateException">
+                <message>No active WebSocket connection for server [default] and url [/api/ws/chat]</message>
+            </response>
+        </test>
+        <test type="Case" name="text frames">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/chat</request>
+            </test>
+            <test type="Part" name="send">
+                <bean>wsClient</bean>
+                <method>sendText</method>
+                <request>{"text":"hello"}</request>
+                <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>hello</text>
+                    </payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="receive">
+                <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>мир</text>
+                    </payload>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>wsClient</bean>
+                <method>awaitText</method>
+                <response>{"text":"мир"}</response>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="fragmented text frames">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/chat</request>
+            </test>
+            <test type="Part" name="send">
+                <bean>wsClient</bean>
+                <method>sendTextFragmented</method>
+                <request>{"text":"hel</request>
+                <request>lo"}</request>
+                <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>hello</text>
+                    </payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="binary frames">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/binary</request>
+            </test>
+            <test type="Part" name="send">
+                <bean>wsClient</bean>
+                <method>sendBinary</method>
+                <request type="byte[]">AQID</request>
+                <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/binary">
+                    <frameType>BINARY</frameType>
+                    <payload type="byte[]">AQID</payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="receive">
+                <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/binary">
+                    <frameType>BINARY</frameType>
+                    <payload type="byte[]">BAUG</payload>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>wsClient</bean>
+                <method>awaitBinary</method>
+                <response type="byte[]">BAUG</response>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="default text frame type">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/chat</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
+                    <payload type="ChatMessage">
+                        <text>auto</text>
+                    </payload>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>wsClient</bean>
+                <method>awaitText</method>
+                <response>{"text":"auto"}</response>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="default binary frame type">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/binary</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/binary">
+                    <payload type="byte[]">AQID</payload>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>wsClient</bean>
+                <method>awaitBinary</method>
+                <response type="byte[]">AQID</response>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="unsolicited pong is ignored">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/chat</request>
+            </test>
+            <test type="Part" name="pong">
+                <bean>wsClient</bean>
+                <method>sendPong</method>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
+                    <payload type="ChatMessage">
+                        <text>after-pong</text>
+                    </payload>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>wsClient</bean>
+                <method>awaitText</method>
+                <response>{"text":"after-pong"}</response>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="no deserializer">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/raw</request>
+            </test>
+            <test type="Part" name="send">
+                <bean>wsClient</bean>
+                <method>sendText</method>
+                <request>raw</request>
+                <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/raw">
+                    <frameType>TEXT</frameType>
+                    <exception>
+                        <exceptionType>IllegalStateException</exceptionType>
+                        <message>No WebSocket deserializer configured for /api/ws/raw</message>
+                    </exception>
+                    <payload>raw</payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="missing serializer">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/no-serializer</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/no-serializer">
+                    <payload type="ChatMessage">
+                        <text>auto</text>
+                    </payload>
+                </inboundMessage>
+                <response type="IllegalStateException">
+                    <message>No WebSocket serializer configured for /api/ws/no-serializer on server [default]</message>
+                </response>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="empty text frame">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/raw</request>
+            </test>
+            <test type="Part" name="send">
+                <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/raw">
+                    <frameType>TEXT</frameType>
+                </inboundMessage>
+            </test>
+            <test type="Part" name="await">
+                <bean>wsClient</bean>
+                <method>awaitText</method>
+                <response type="String"></response>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="unsupported version">
+            <bean>wsClient</bean>
+            <method>handshakeVersion</method>
+            <request>default</request>
+            <request>/api/ws/chat</request>
+            <request>14</request>
+            <response>426</response>
+        </test>
+        <test type="Case" name="handshake rejected">
+            <bean>wsClient</bean>
+            <method>connectExpectError</method>
+            <request>default</request>
+            <request>/api/ws/chat</request>
+            <webStubCall name="default">
+                <request>
+                    <url>/api/ws/chat</url>
+                    <method>GET</method>
+                </request>
+                <response status="401"/>
+            </webStubCall>
+            <response>WebSocketHandshakeException</response>
+        </test>
+        <test type="Case" name="malformed binary frame">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>default</request>
+                <request>/api/ws/envelope</request>
+            </test>
+            <test type="Part" name="send">
+                <bean>wsClient</bean>
+                <method>sendBinary</method>
+                <request type="byte[]">cG9uZw==</request>
+                <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/envelope">
+                    <frameType>BINARY</frameType>
+                    <exception>
+                        <exceptionType>RuntimeException</exceptionType>
+                        <message>Static bytes mismatch. Expected: 70696E67, got: 706F6E67</message>
+                    </exception>
+                    <payload type="byte[]">cG9uZw==</payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+        <test type="Case" name="secure websocket">
+            <test type="Part" name="connect">
+                <bean>wsClient</bean>
+                <method>connect</method>
+                <request>billingGateway</request>
+                <request>/api/ws/secure</request>
+            </test>
+            <test type="Part" name="send">
+                <bean>wsClient</bean>
+                <method>sendText</method>
+                <request>{"text":"secure"}</request>
+                <outboundMessage type="WebSocketMessage" connection="billingGateway" url="/api/ws/secure">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>secure</text>
+                    </payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close">
+                <bean>wsClient</bean>
+                <method>close</method>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="api">
+        <test type="Case" name="openapi response entity">
+            <bean>miniApi</bean>
+            <method>getCharge</method>
+            <request>tx-1</request>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>application/json</Content-Type>
+                </headers>
+                <body type="ChargeResponse">
+                    <transactionId>tx-tx-1</transactionId>
+                    <status>SUCCESS</status>
+                </body>
+            </response>
+        </test>
+        <test type="Case" name="openapi error response entity">
+            <bean>miniApi</bean>
+            <method>getCharge</method>
+            <request>bad</request>
+            <response type="ResponseEntity">
+                <statusCode>BAD_REQUEST</statusCode>
+                <statusCodeValue>400</statusCodeValue>
+                <headers>
+                    <Content-Type>application/json</Content-Type>
+                </headers>
+                <body type="SpringErrorDto">
+                    <status>400</status>
+                    <error>Bad Request</error>
+                    <message>Validation failed</message>
+                    <errors>
+                        <objectName>charge</objectName>
+                        <field>amount</field>
+                        <rejectedValue>abc</rejectedValue>
+                        <bindingFailure>false</bindingFailure>
+                        <codes>Positive</codes>
+                        <defaultMessage>must be positive</defaultMessage>
+                        <code>Positive</code>
+                    </errors>
+                    <path>/mini/charge/bad</path>
+                </body>
+            </response>
+        </test>
+        <test type="Case" name="openapi multipart">
+            <bean>miniApi</bean>
+            <method>upload</method>
+            <request>payload</request>
+            <response>file.txt:7</response>
+        </test>
+        <test type="Case" name="openapi plain method throws">
+            <bean>miniApi</bean>
+            <method>getChargePlain</method>
+            <request>bad</request>
+            <response type="HttpClientErrorException.BadRequest">
+                <statusCode>BAD_REQUEST</statusCode>
+                <rawStatusCode>400</rawStatusCode>
+                <responseHeaders>
+                    <Content-Type>application/json</Content-Type>
+                </responseHeaders>
+                <message>400 Bad Request: "{"status":400,"error":"Bad Request","message":"Validation failed","errors":[{"codes":["Positive"],"arguments":null,"defaultMessage":"must be positive","objectName":"charge","field":"amount","rejectedValue":"abc","bindingFailure":false,"code":"Positive"}],"path":"/mini/charge/bad"}"</message>
+            </response>
+        </test>
+        <test type="Case" name="openapi excludes response body fields">
+            <bean>miniApi</bean>
+            <method>getExcluded</method>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>application/json</Content-Type>
+                    <X-Trace-Token>trace-1</X-Trace-Token>
+                </headers>
+                <body type="LinkedHashMap">
+                    <kept>value</kept>
+                </body>
+            </response>
+        </test>
+        <test type="Case" name="test rest template request entity">
+            <bean>miniRestClient</bean>
+            <method>exchange</method>
+            <request type="RequestEntity">
+                <url>/mini/echo</url>
+                <method>POST</method>
+                <headers>
+                    <X-Test>one</X-Test>
+                    <X-Test>two</X-Test>
+                </headers>
+                <body>payload</body>
+            </request>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
+                    <Content-Length>7</Content-Length>
+                </headers>
+                <body>payload</body>
+            </response>
+        </test>
+        <test type="Case" name="test rest template excludes response body fields">
+            <bean>miniRestClient</bean>
+            <method>excluded</method>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>application/json</Content-Type>
+                    <X-Trace-Token>trace-1</X-Trace-Token>
+                </headers>
+                <body type="LinkedHashMap">
+                    <kept>value</kept>
+                </body>
+            </response>
+        </test>
+        <test type="Case" name="test rest template http entity">
+            <bean>miniRestClient</bean>
+            <method>httpEntity</method>
+            <response type="HttpEntity">
+                <body>payload</body>
+                <headers>
+                    <Accept-Language>en</Accept-Language>
+                </headers>
+            </response>
+        </test>
+        <test type="Case" name="test rest template multipart">
+            <bean>miniRestClient</bean>
+            <method>upload</method>
+            <request>payload</request>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
+                    <Content-Length>10</Content-Length>
+                </headers>
+                <body>file.txt:7</body>
+            </response>
+        </test>
+        <test type="Case" name="test rest template http client error">
+            <bean>miniRestClient</bean>
+            <method>badRequest</method>
+            <response type="HttpClientErrorException.BadRequest">
+                <statusCode>BAD_REQUEST</statusCode>
+                <rawStatusCode>400</rawStatusCode>
+                <responseHeaders>
+                    <Content-Type>application/json</Content-Type>
+                </responseHeaders>
+                <message>400 Bad Request: "{"status":400,"error":"Bad Request","message":"Validation failed","errors":[{"codes":["Positive"],"arguments":null,"defaultMessage":"must be positive","objectName":"charge","field":"amount","rejectedValue":"abc","bindingFailure":false,"code":"Positive"}],"path":"/mini/charge/bad"}"</message>
+            </response>
+        </test>
+        <test type="Case" name="test rest template repeated error header">
+            <bean>miniRestClient</bean>
+            <method>multiHeaderError</method>
+            <response type="HttpClientErrorException.BadRequest">
+                <statusCode>BAD_REQUEST</statusCode>
+                <rawStatusCode>400</rawStatusCode>
+                <responseHeaders>
+                    <Warning>299 a</Warning>
+                    <Warning>299 b</Warning>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
+                    <Content-Length>7</Content-Length>
+                </responseHeaders>
+                <message>400 Bad Request: "invalid"</message>
+            </response>
+        </test>
+        <test type="Case" name="test rest template error excludes response header">
+            <bean>miniRestClient</bean>
+            <method>excludedError</method>
+            <response type="HttpClientErrorException.BadRequest">
+                <statusCode>BAD_REQUEST</statusCode>
+                <rawStatusCode>400</rawStatusCode>
+                <responseHeaders>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
+                    <Content-Length>7</Content-Length>
+                </responseHeaders>
+                <message>400 Bad Request: "invalid"</message>
+            </response>
+        </test>
+        <test type="Case" name="openapi mock without base path">
+            <bean>miniApiNoBasePath</bean>
+            <method>getChargePlain</method>
+            <request>1</request>
+            <response type="ChargeResponse">
+                <transactionId>tx-1</transactionId>
+                <status>SUCCESS</status>
+            </response>
+        </test>
+        <test type="Case" name="openapi with explicit rest template">
+            <bean>miniApiExternal</bean>
+            <method>getChargePlain</method>
+            <request>2</request>
+            <response type="ChargeResponse">
+                <transactionId>tx-2</transactionId>
+                <status>SUCCESS</status>
+            </response>
+        </test>
+    </test>
+    <test type="Container" name="http client">
+        <test type="Case" name="request entity">
+            <bean>miniHttpClient</bean>
+            <method>exchange</method>
+            <request type="RequestEntity">
+                <url>/mini/echo</url>
+                <method>POST</method>
+                <headers>
+                    <X-Test>one</X-Test>
+                </headers>
+                <body>payload</body>
+            </request>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
+                    <Content-Length>7</Content-Length>
+                </headers>
+                <body>payload</body>
+            </response>
+        </test>
+        <test type="Case" name="client excludes response fields">
+            <bean>miniHttpClient</bean>
+            <method>excluded</method>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>application/json</Content-Type>
+                    <X-Trace-Token>trace-1</X-Trace-Token>
+                </headers>
+                <body type="LinkedHashMap">
+                    <kept>value</kept>
+                </body>
+            </response>
+        </test>
+        <test type="Case" name="multipart">
+            <bean>miniHttpClient</bean>
+            <method>upload</method>
+            <request>payload</request>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
+                    <Content-Length>10</Content-Length>
+                </headers>
+                <body>file.txt:7</body>
+            </response>
+        </test>
+        <test type="Case" name="form urlencoded">
+            <bean>miniHttpClient</bean>
+            <method>form</method>
+            <request>hello</request>
+            <response type="ResponseEntity">
+                <statusCode>OK</statusCode>
+                <statusCodeValue>200</statusCodeValue>
+                <headers>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
+                    <Content-Length>10</Content-Length>
+                </headers>
+                <body>form:hello</body>
+            </response>
+        </test>
+        <test type="Case" name="statuses">
+            <test type="Part" name="bad request">
+                <bean>miniHttpClient</bean>
+                <method>status</method>
+                <request>/mini/charge/bad</request>
+                <response>400</response>
+            </test>
+            <test type="Part" name="server error">
+                <bean>miniHttpClient</bean>
+                <method>status</method>
+                <request>/mini/fail</request>
+                <response>500</response>
+            </test>
+        </test>
+        <test type="Case" name="generic response">
+            <bean>miniHttpClient</bean>
+            <method>list</method>
+            <response>alpha,beta</response>
+        </test>
+        <test type="Case" name="url variables">
+            <bean>miniHttpClient</bean>
+            <method>plainWithVariables</method>
+            <request>7</request>
+            <response>id-7</response>
+        </test>
+        <test type="Case" name="absolute url">
+            <bean>miniHttpClient</bean>
+            <method>absolute</method>
+            <response>id-1</response>
+        </test>
+        <test type="Case" name="bytes without content type">
+            <bean>miniHttpClient</bean>
+            <method>bytes</method>
+            <response>3</response>
+        </test>
+        <test type="Case" name="no content">
+            <bean>miniHttpClient</bean>
+            <method>noContent</method>
+            <response>204</response>
+        </test>
+        <test type="Case" name="customizer header">
+            <bean>miniHttpClient</bean>
+            <method>header</method>
+            <response>token-testHttpClient</response>
+        </test>
+        <test type="Case" name="unsupported body">
+            <bean>miniHttpClient</bean>
+            <method>unsupportedBody</method>
+            <response>No HttpMessageConverter for io.github.dimkich.integration.testing.web.dto.ChatMessage and text/plain</response>
+        </test>
+    </test>
+    <test type="Container" name="client connections">
+        <test type="Case" name="unknown test http client">
+            <bean>miniConnectionProbe</bean>
+            <method>unknownClient</method>
+            <response>Unknown test HTTP client [unknown]; declared clients: [testHttpClient]</response>
+        </test>
+        <test type="Case" name="unknown web server configuration">
+            <bean>miniConnectionProbe</bean>
+            <method>unknownServer</method>
+            <response>Web server 'unknown' is not configured. Known servers: [default, billingGateway]</response>
+        </test>
+        <test type="Case" name="sse requires embedded environment">
+            <bean>miniConnectionProbe</bean>
+            <method>sseInMock</method>
+            <response>SSE and WebSocket connections require an embedded servlet web environment (RANDOM_PORT or DEFINED_PORT); the MOCK environment cannot stream</response>
+        </test>
+        <test type="Case" name="websocket without active connection">
+            <bean>miniConnectionProbe</bean>
+            <method>sendWebSocketWithoutConnection</method>
+            <response>No active WebSocket connection [default]</response>
+        </test>
+    </test>
+</test>

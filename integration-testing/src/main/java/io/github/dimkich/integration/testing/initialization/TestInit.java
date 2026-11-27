@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.initialization;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import io.github.dimkich.integration.testing.Test;
 import lombok.Getter;
@@ -28,4 +29,20 @@ public abstract class TestInit {
      */
     @JsonBackReference
     private Test test;
+
+    /**
+     * Returns the cursor level of an init that is expanded to several tests. An explicit
+     * {@code applyTo} always wins; without it the init belongs to the case (or to the part itself
+     * when declared in a part). A stateful init without {@code applyTo} is attached directly to its
+     * declaring test and has no cursor level.
+     *
+     * @return the level used for cursor routing
+     */
+    @JsonIgnore
+    public Test.Type getApplyToOrDefault() {
+        if (applyTo != null) {
+            return applyTo;
+        }
+        return test.getType() == Test.Type.TestPart ? Test.Type.TestPart : Test.Type.TestCase;
+    }
 }

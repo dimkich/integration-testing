@@ -1,0 +1,242 @@
+integration:
+  testing:
+    self-testing: true
+    web:
+      excluded-fields:
+        headers:
+          - Date
+          - Connection
+          - Transfer-Encoding
+          - X-Transient
+        body:
+          - excluded
+      client:
+        first-frame-timeout: 1s
+      servers:
+        default:
+          http:
+            - path: /api/charge
+              request:
+                type: json
+                target-class: io.github.dimkich.integration.testing.web.dto.ChargeRequest
+              response:
+                type: json
+            - path: /api/retry
+              response:
+                type: string
+            - path: /api/wild/**
+              response:
+                type: string
+            - path: /api/brace/{id}
+              response:
+                type: string
+            - path: /api/single/?/leaf
+              response:
+                type: string
+            - path: /api/text
+              request:
+                type: string
+                target-class: java.lang.String
+              response:
+                type: string
+            - path: /api/method
+              response:
+                type: string
+              methods:
+                POST:
+                  request:
+                    type: json
+                    target-class: io.github.dimkich.integration.testing.web.dto.ChargeRequest
+                  response:
+                    type: json
+                GET:
+                  response:
+                    type: string
+                PUT:
+                  request:
+                    type: string
+                    target-class: java.lang.String
+            - path: /api/query
+              response:
+                type: string
+            - path: /api/plain
+              response:
+                type: string
+            - path: /api/async
+              response:
+                type: string
+            - path: /api/status-default
+              response:
+                type: string
+            - path: /api/typed
+              request:
+                type: json
+                target-class: io.github.dimkich.integration.testing.web.dto.ChargeRequest
+              response:
+                type: string
+            - path: /api/no-serializer
+              request:
+                type: string
+            - path: /api/no-deserializer
+              response:
+                type: string
+            - path: /api/no-target-class
+              request:
+                type: json
+              response:
+                type: string
+            - path: /api/type-mismatch
+              request:
+                type: json
+                target-class: io.github.dimkich.integration.testing.web.dto.ChargeResponse
+              response:
+                type: string
+            - path: /api/excluded-body
+              excluded-fields:
+                body:
+                  - currency
+              request:
+                type: json
+                target-class: io.github.dimkich.integration.testing.web.dto.ChargeRequest
+              response:
+                type: string
+              methods:
+                POST:
+                  excluded-fields:
+                    body:
+                      - amount
+            - path: /api/excluded-header
+              excluded-fields:
+                headers:
+                  - X-Endpoint-Transient
+              response:
+                type: string
+            - path: /api/infer-json
+              response:
+                type: string
+            - path: /api/infer-text
+              response:
+                type: string
+            - path: /api/infer-form
+              response:
+                type: string
+            - path: /api/infer-form-map
+              response:
+                type: string
+            - path: /api/infer-xml
+              response:
+                type: string
+            - path: /api/form-response
+              response:
+                type: form-urlencoded
+            - path: /api/form-map
+              request:
+                type: form-urlencoded
+                target-class: java.util.LinkedHashMap
+              response:
+                type: string
+            - path: /api/form-nested
+              request:
+                type: form-urlencoded
+                target-class: io.github.dimkich.integration.testing.web.dto.FormOrder
+              response:
+                type: string
+            - path: /api/form-conflict
+              request:
+                type: form-urlencoded
+                target-class: io.github.dimkich.integration.testing.web.dto.FormOrder
+              response:
+                type: string
+            - path: /api/form-response-map
+              response:
+                type: form-urlencoded
+            - path: /api/form-response-pojo
+              response:
+                type: form-urlencoded
+            - path: /api/form-response-multi
+              response:
+                type: form-urlencoded
+            - path: /api/form-response-array
+              response:
+                type: form-urlencoded
+            - path: /api/form-response-profile
+              response:
+                type: form-urlencoded
+            - path: /api/form-multimap
+              request:
+                type: form-urlencoded
+                target-class: org.springframework.util.LinkedMultiValueMap
+              response:
+                type: string
+            - path: /api/infer-vendor-json
+              response:
+                type: string
+            - path: /api/infer-vendor-xml
+              response:
+                type: string
+            - path: /api/infer-bytes
+              response:
+                type: string
+            - path: /api/infer-response
+            - path: /api/infer-yaml
+            - path: /api/infer-vendor-yaml
+            - path: /api/form-generic
+              request:
+                type: form-urlencoded
+                target-class: "java.util.LinkedHashMap<java.lang.String, java.lang.Object>"
+              response:
+                type: string
+          websockets:
+            - path: /api/ws/chat
+              request:
+                type: json
+                target-class: io.github.dimkich.integration.testing.web.dto.ChatMessage
+              response:
+                type: json
+            - path: /api/ws/binary
+              request:
+                type: bytes
+              response:
+                type: bytes
+            - path: /api/ws/raw
+              response:
+                type: string
+            - path: /api/ws/envelope
+              request:
+                type: bytes
+                binary-envelope: "{STR(ping)}{CONTENT}"
+              response:
+                type: bytes
+            - path: /api/ws/no-serializer
+              request:
+                type: json
+                target-class: io.github.dimkich.integration.testing.web.dto.ChatMessage
+          sse:
+            - path: /api/stream/quotes
+              response:
+                type: json
+            - path: /api/stream/plain
+              response:
+                type: string
+            - path: /api/stream/no-serializer
+        billingGateway:
+          host: localhost
+          ssl: true
+          http:
+            - path: /api/charge
+              request:
+                type: json
+                target-class: io.github.dimkich.integration.testing.web.dto.ChargeRequest
+              response:
+                type: json
+          websockets:
+            - path: /api/ws/secure
+              request:
+                type: json
+                target-class: io.github.dimkich.integration.testing.web.dto.ChatMessage
+              response:
+                type: json
+
+logging:
+  level:
+    io.github.dimkich.integration.testing.web.dispatch.NotFoundHandler: DEBUG

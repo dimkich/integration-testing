@@ -94,6 +94,10 @@ is not supported for `headers`: headers are serialized per value.
 The `spring-json` and `spring-xml` settings
 -------------------------------------------
 
+The mapper is selected from `object-mapper-ref`, otherwise from the single `ObjectMapper`
+(`spring-json`) or `XmlMapper` (`spring-xml`) bean. When there is no such bean, a standard mapper
+is created lazily: Spring Kafka's default mapper for JSON and a standard `XmlMapper` for XML.
+
 These providers write the class name into Kafka headers, which allows deserializing polymorphic data:
 
 | Field                   | Applies to      | Description                                                               |

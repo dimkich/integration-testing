@@ -5,7 +5,10 @@ import io.github.dimkich.integration.testing.serde.properties.BeanRefProperties;
 import io.github.dimkich.integration.testing.serde.properties.BinaryEnvelopeProperties;
 import io.github.dimkich.integration.testing.serde.properties.ClassRefProperties;
 import io.github.dimkich.integration.testing.serde.properties.ProviderProperties;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.springframework.util.StringUtils;
 
 import java.lang.reflect.Type;
@@ -20,6 +23,9 @@ import java.lang.reflect.Type;
  * component) can override an inherited source.
  */
 @Data
+@Builder(toBuilder = true)
+@NoArgsConstructor
+@AllArgsConstructor
 public class StandardSerdeProperties implements ProviderProperties, BeanRefProperties, ClassRefProperties,
         BinaryEnvelopeProperties {
     @PropertyInheritanceExclusive("ref")

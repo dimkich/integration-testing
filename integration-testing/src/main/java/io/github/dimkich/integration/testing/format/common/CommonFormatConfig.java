@@ -8,6 +8,8 @@ import io.github.dimkich.integration.testing.config.SimpleTypeDetector;
 import io.github.dimkich.integration.testing.format.common.location.StoreLocationModule;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapObjectObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapStringObject;
+import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringObject;
+import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringString;
 import io.github.dimkich.integration.testing.format.common.map.MapAsEntriesModule;
 import io.github.dimkich.integration.testing.format.common.mixin.*;
 import io.github.dimkich.integration.testing.format.common.serializer.BigDecimalSerializer;
@@ -16,8 +18,6 @@ import io.github.dimkich.integration.testing.format.common.type.TypeGenerator;
 import io.github.dimkich.integration.testing.format.common.type.TypeParser;
 import io.github.dimkich.integration.testing.format.common.type.TypeResolverFactory;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffResult;
-import io.github.dimkich.integration.testing.openapi.FieldErrorMixIn;
-import io.github.dimkich.integration.testing.openapi.SpringErrorDto;
 import io.github.sugarcubes.cloner.CopyAction;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -77,8 +77,10 @@ public class CommonFormatConfig {
                         LocalTime.class, OffsetTime.class, LocalDate.class, LocalDateTime.class,
                         ZonedDateTime.class, Instant.class, ZoneId.class,
                         boolean.class, char.class, byte.class, short.class, int.class, long.class, double.class,
-                        float.class, SecureRandom.class, SpringErrorDto.class, Resource.class, ByteArrayInputStream.class,
-                        LinkedHashMapObjectObject.class, LinkedHashMapStringObject.class, RuntimeException.class,
+                        float.class, SecureRandom.class, Resource.class, ByteArrayInputStream.class,
+                        LinkedHashMapObjectObject.class, LinkedHashMapStringObject.class,
+                        LinkedMultiValueMapStringString.class, LinkedMultiValueMapStringObject.class,
+                        RuntimeException.class,
                         UnsupportedOperationException.class, IllegalStateException.class, NullPointerException.class,
                         IllegalArgumentException.class, NumberFormatException.class, ClassCastException.class,
                         AbstractMap.SimpleEntry.class, Duration.class)

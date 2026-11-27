@@ -70,7 +70,8 @@ public class PointcutSettings {
 
     /**
      * The custom action executed on method enter or exit.
-     * <p>Used by {@code @OnMethodEnter} and {@code @OnMethodExit} hooks declared on a test class.</p>
+     * <p>Used by {@code @OnMethodEnter} and {@code @OnMethodExit} hooks declared on a test class,
+     * and by instrumentation plugins that install hooks through {@code MethodHookSupport}.</p>
      */
     private MethodAction action;
 

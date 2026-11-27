@@ -1,0 +1,74 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<test type="Container">
+    <test type="Container" name="Spring mapper fallback">
+        <test type="Case" name="spring-json serializer uses default mapper">
+            <inboundMessage type="KafkaRecord" connection="kafka1" topic="json-spring-json-no-mapper-in">
+                <key>json-fallback-in-1</key>
+                <value type="OrderDto">
+                    <id>1</id>
+                    <item>book</item>
+                </value>
+            </inboundMessage>
+            <diff storage="receivedMessages">
+                <insert key="msg-0" type="KafkaRecord" topic="json-spring-json-no-mapper-in">
+                    <key>json-fallback-in-1</key>
+                    <value>{"id":"1","item":"book"}</value>
+                    <headers>
+                        <__TypeId__>io.github.dimkich.integration.testing.kafka.OrderDto</__TypeId__>
+                    </headers>
+                </insert>
+            </diff>
+        </test>
+
+        <test type="Case" name="spring-json deserializer uses default mapper">
+            <bean>testBean</bean>
+            <method>sendOutbound</method>
+            <request>textKafkaTemplate</request>
+            <request>json-spring-json-no-mapper-out</request>
+            <request>json-fallback-out-1</request>
+            <request>{"id":"2","item":"pen"}</request>
+            <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-spring-json-no-mapper-out">
+                <key>json-fallback-out-1</key>
+                <value type="OrderDto">
+                    <id>2</id>
+                    <item>pen</item>
+                </value>
+            </outboundMessage>
+        </test>
+
+        <test type="Case" name="spring-xml serializer uses default mapper">
+            <inboundMessage type="KafkaRecord" connection="kafka1" topic="xml-spring-xml-no-mapper-in">
+                <key>xml-fallback-in-1</key>
+                <value type="OrderDto">
+                    <id>3</id>
+                    <item>pencil</item>
+                </value>
+            </inboundMessage>
+            <diff storage="receivedMessages">
+                <insert key="msg-0" type="KafkaRecord" topic="xml-spring-xml-no-mapper-in">
+                    <key>xml-fallback-in-1</key>
+                    <value>&lt;OrderDto>&lt;id>3&lt;/id>&lt;item>pencil&lt;/item>&lt;/OrderDto></value>
+                    <headers>
+                        <__TypeId__>io.github.dimkich.integration.testing.kafka.OrderDto</__TypeId__>
+                    </headers>
+                </insert>
+            </diff>
+        </test>
+
+        <test type="Case" name="spring-xml deserializer uses default mapper">
+            <bean>testBean</bean>
+            <method>sendOutbound</method>
+            <request>textKafkaTemplate</request>
+            <request>xml-spring-xml-no-mapper-out</request>
+            <request>xml-fallback-out-1</request>
+            <request>&lt;OrderDto>&lt;id>4&lt;/id>&lt;item>notebook&lt;/item>&lt;/OrderDto></request>
+            <outboundMessage type="KafkaRecord" connection="kafka1" topic="xml-spring-xml-no-mapper-out">
+                <key>xml-fallback-out-1</key>
+                <value type="OrderDto">
+                    <id>4</id>
+                    <item>notebook</item>
+                </value>
+            </outboundMessage>
+        </test>
+    </test>
+</test>

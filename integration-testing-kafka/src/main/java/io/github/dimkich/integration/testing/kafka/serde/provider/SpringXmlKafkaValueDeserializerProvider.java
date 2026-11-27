@@ -25,4 +25,11 @@ public class SpringXmlKafkaValueDeserializerProvider extends SpringJsonKafkaValu
     protected Class<? extends ObjectMapper> getMapperClass() {
         return XmlMapper.class;
     }
+
+    @Override
+    protected ObjectMapper createDefaultMapper() {
+        XmlMapper mapper = new XmlMapper();
+        mapper.findAndRegisterModules();
+        return mapper;
+    }
 }

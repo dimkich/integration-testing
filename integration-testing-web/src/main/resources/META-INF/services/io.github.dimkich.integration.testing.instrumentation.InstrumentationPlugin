@@ -1,0 +1,2 @@
+io.github.dimkich.integration.testing.web.sse.SseEmitterPlugin
+io.github.dimkich.integration.testing.web.ws.WebSocketSessionPlugin

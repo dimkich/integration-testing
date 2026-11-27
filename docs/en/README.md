@@ -79,6 +79,11 @@ XML/JSON with full control over the environment (Database, Time, Stubs, and Asyn
 * **[Extensibility](kafka/Extensibility.md)** — Custom serializers, deserializers and headers via
   `bean-ref`; custom formats are in [Serde Extensibility](serde/Extensibility.md).
 
+### Web
+
+* **[Web overview](web/README.md)** — `@EnableTestWeb`, HTTP/SSE/WebSocket mock servers,
+  clients for the application under test, configuration and waiting.
+
 ### Tools & Integration
 
 * **[IntelliJ IDEA Integration](IDEA-Plugin.md)** — **(New!)** Manage tests via the IDEA Plugin, Visual Diff tool, and

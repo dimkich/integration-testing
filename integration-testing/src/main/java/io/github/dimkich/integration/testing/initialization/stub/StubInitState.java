@@ -25,6 +25,7 @@ import lombok.ToString;
  * @see StubInit
  * @see StubInitSetup
  * @see StubCall
+ * @see io.github.dimkich.integration.testing.web.stub.WebStubCall
  */
 @Getter
 @ToString
@@ -34,8 +35,9 @@ public class StubInitState implements TestInitState<StubInitState> {
 
     /**
      * Indicates whether all stubs should be reset in the current test and its parent hierarchy.
-     * When {@code true}, all {@link StubCall} objects in the test hierarchy will be reset
-     * to their initial state during test initialization.
+     * When {@code true}, all {@link StubCall} and
+     * {@link io.github.dimkich.integration.testing.web.stub.WebStubCall} objects in the test
+     * hierarchy will be reset to their initial state during test initialization.
      *
      * <p>This flag follows a "last wins" merge strategy: the value of the last merged
      * declaration overrides the previous one.

@@ -11,7 +11,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * ByteBuddy advice for hooks declared via {@link OnMethodEnter} and {@link OnMethodExit}.
+ * ByteBuddy advice for method hooks: annotation-declared hooks and hooks installed by
+ * instrumentation plugins through {@link MethodHookSupport}.
  *
  * <p>Both advices resolve pointcut settings by the injected {@link PointcutId}, evaluate
  * the dynamic 'when' condition and delegate to the configured {@link MethodAction}.</p>

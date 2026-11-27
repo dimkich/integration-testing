@@ -93,6 +93,10 @@ producer, sniffer-consumer и admin-клиент. Приложение при э
 работают как Spring `JsonSerializer`/`JsonDeserializer` (в `key` используется `__KeyTypeId__`),
 в `headers` — как Spring-маппер заголовков (`DefaultKafkaHeaderMapper`).
 
+Для `spring-json`/`spring-xml` поле `object-mapper-ref` указывает на бин `ObjectMapper`/`XmlMapper`.
+Если ref не задан, берётся единственный бин нужного типа; при его отсутствии создаётся стандартный
+mapper, поэтому отдельный бин не обязателен.
+
 ### Допустимые и запрещённые комбинации
 
 | Комбинация                                                            | Результат                                                                             |
