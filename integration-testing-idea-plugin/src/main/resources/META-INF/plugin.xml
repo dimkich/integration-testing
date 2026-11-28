@@ -17,12 +17,16 @@
   <!-- Text to display as description on Settings | Plugin page -->
   <description>
     <![CDATA[
-      This plugin allow to control Dimkich Integration Tests.
+      This plugin allows you to control Dimkich Integration Tests.
     ]]>
   </description>
   <change-notes>
     <![CDATA[
       <ul>
+        <li><b>0.2.3</b> Stub options renamed for compatibility with library 0.4.0.
+        <br />JVM properties now use integration.testing.stub.* instead of integration.testing.mock.*.
+        <br />Previously enabled mockAlwaysCallRealMethods, mockCallRealMethodsOnNoData and
+        mockReturnMockOnNoData options must be enabled again after the update.</li>
         <li><b>0.2.2</b> Removed "useMocks" option.
         <br />Plugin settings are now stored per project.
         <br />Fixed typos in option descriptions.</li>
@@ -41,7 +45,7 @@
     <toolWindow id="Integration Testing" secondary="true" icon="MyIcons.Logo" anchor="right"
                 factoryClass="io.github.dimkich.integration.testing.IntegrationTestsFactory"/>
     <java.programPatcher implementation="io.github.dimkich.integration.testing.JvmArgumentsProgramPatcher"/>
-      <projectService serviceImplementation="io.github.dimkich.integration.testing.ArgStorage"/>
+    <projectService serviceImplementation="io.github.dimkich.integration.testing.ArgStorage"/>
   </extensions>
 
 </idea-plugin>
