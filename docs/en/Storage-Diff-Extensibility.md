@@ -102,7 +102,7 @@ What is important to know:
   order is not stable: use `LinkedHashMap`/`LinkedHashSet` or a custom renderer;
 * `MultiValueMap` (for example, Kafka headers) requires a text key: repeated elements are written
   by field name, so the presenter of such a key has to return a scalar body;
-* if the key appears in a test `<request>`/`<response>`, register it as a regular subtype
+* if the key appears in a test `<arg>`/`<result>`, register it as a regular subtype
   (`addSubTypes`).
 
 ## Value representation — `addDiffPresenter`

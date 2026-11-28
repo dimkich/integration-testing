@@ -5,7 +5,7 @@
         <test type="Case" name="Check no timeout on startup">
             <bean>testBean</bean>
             <method>getZero</method>
-            <response type="Integer">0</response>
+            <result type="Integer">0</result>
         </test>
     </test>
     <test type="Container" name="Text">
@@ -47,13 +47,13 @@
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>textKafkaTemplate</request>
-                    <request>text-record-out</request>
-                    <request>record-base-1</request>
-                    <request>record value - processed</request>
-                    <request type="LinkedHashMap">
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-record-out</arg>
+                    <arg>record-base-1</arg>
+                    <arg>record value - processed</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>text-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-record-out">
                         <key>record-base-1</key>
                         <value>record value - processed</value>
@@ -93,11 +93,11 @@
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundNullHeader</method>
-                    <request>textKafkaTemplate</request>
-                    <request>text-record-out</request>
-                    <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-                    <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-                    <request>test-header</request>
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-record-out</arg>
+                    <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    <arg>test-header</arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-record-out">
                         <headers>
                             <test-header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
@@ -141,13 +141,13 @@
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>textKafkaTemplate</request>
-                    <request>text-parts-out</request>
-                    <request>parts-base-1</request>
-                    <request>parts payload-parts-processed</request>
-                    <request type="LinkedHashMap">
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-parts-out</arg>
+                    <arg>parts-base-1</arg>
+                    <arg>parts payload-parts-processed</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>text-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-parts-out">
                         <key>parts-base-1</key>
                         <value>parts payload-parts-processed</value>
@@ -198,13 +198,13 @@
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>textKafkaTemplate</request>
-                    <request>text-native-out</request>
-                    <request>native-base-1</request>
-                    <request>native text-native-processed</request>
-                    <request type="LinkedHashMap">
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-native-out</arg>
+                    <arg>native-base-1</arg>
+                    <arg>native text-native-processed</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>text-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-native-out">
                         <key>native-base-1</key>
                         <value>native text-native-processed</value>
@@ -255,13 +255,13 @@
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>textKafkaTemplate</request>
-                    <request>text-string-record-out</request>
-                    <request>strrec-base-1</request>
-                    <request>string record value-string-record-processed</request>
-                    <request type="LinkedHashMap">
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-string-record-out</arg>
+                    <arg>strrec-base-1</arg>
+                    <arg>string record value-string-record-processed</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>text-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-string-record-out">
                         <key>strrec-base-1</key>
                         <value>string record value-string-record-processed</value>
@@ -309,13 +309,13 @@
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>textKafkaTemplate</request>
-                    <request>text-default-out</request>
-                    <request>def-base-1</request>
-                    <request>hello default-default-processed</request>
-                    <request type="LinkedHashMap">
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-default-out</arg>
+                    <arg>def-base-1</arg>
+                    <arg>hello default-default-processed</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>text-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-default-out">
                         <key>def-base-1</key>
                         <value>hello default-default-processed</value>
@@ -364,7 +364,7 @@
                                 <price type="Double">1.0</price>
                                 <active type="Boolean">true</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -385,10 +385,10 @@
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>jsonKafkaTemplate</request>
-                    <request>json-record-out</request>
-                    <request>json-record-base-1</request>
-                    <request type="JsonTestDto">
+                    <arg>jsonKafkaTemplate</arg>
+                    <arg>json-record-out</arg>
+                    <arg>json-record-base-1</arg>
+                    <arg type="JsonTestDto">
                         <id>jr-1</id>
                         <name>record value</name>
                         <amount>1</amount>
@@ -397,10 +397,10 @@
                         <tags></tags>
                         <timestamp>2026-05-31T11:30:00Z</timestamp>
                         <localDateTime>2026-05-31T11:30:00</localDateTime>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>json-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-record-out">
                         <key>json-record-base-1</key>
                         <value type="JsonTestDto">
@@ -458,7 +458,7 @@
                                 <price type="Double">77.7</price>
                                 <active type="Boolean">false</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -480,10 +480,10 @@
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundSpring</method>
-                    <request>springJsonKafkaTemplate</request>
-                    <request>json-parts-out</request>
-                    <request>json-parts-base-1</request>
-                    <request type="JsonTestDto">
+                    <arg>springJsonKafkaTemplate</arg>
+                    <arg>json-parts-out</arg>
+                    <arg>json-parts-base-1</arg>
+                    <arg type="JsonTestDto">
                         <id>jp-1</id>
                         <name>parts payload</name>
                         <amount>77</amount>
@@ -492,10 +492,10 @@
                         <tags></tags>
                         <timestamp>2026-05-31T11:30:00Z</timestamp>
                         <localDateTime>2026-05-31T11:30:00</localDateTime>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>json-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-parts-out">
                         <key>json-parts-base-1</key>
                         <value type="JsonTestDto">
@@ -555,7 +555,7 @@ b25UZXN0RHRv</__TypeId__>
                                 <price type="Double">15.0</price>
                                 <active type="Boolean">true</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -604,7 +604,7 @@ b25UZXN0RHRv</__TypeId__>
                                 <price type="Double">7.5</price>
                                 <active type="Boolean">true</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -653,7 +653,7 @@ b25UZXN0RHRv</__TypeId__>
                                 <price type="Double">21.0</price>
                                 <active type="Boolean">true</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -677,10 +677,10 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundSpring</method>
-                    <request>springJsonKafkaTemplate</request>
-                    <request>json-spring-json-out</request>
-                    <request>json-spring-json-base-1</request>
-                    <request type="JsonTestDto">
+                    <arg>springJsonKafkaTemplate</arg>
+                    <arg>json-spring-json-out</arg>
+                    <arg>json-spring-json-base-1</arg>
+                    <arg type="JsonTestDto">
                         <id>jsj-1</id>
                         <name>spring json</name>
                         <amount>15</amount>
@@ -689,10 +689,10 @@ b25UZXN0RHRv</__TypeId__>
                         <tags></tags>
                         <timestamp>2026-05-31T11:30:00Z</timestamp>
                         <localDateTime>2026-05-31T11:30:00</localDateTime>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>json-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-spring-json-out">
                         <key>json-spring-json-base-1</key>
                         <value type="JsonTestDto">
@@ -722,10 +722,10 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework with list header">
                     <bean>testBean</bean>
                     <method>sendOutboundSpringMultiHeader</method>
-                    <request>springJsonKafkaTemplate</request>
-                    <request>json-spring-json-out</request>
-                    <request>json-spring-json-multi-out-1</request>
-                    <request type="JsonTestDto">
+                    <arg>springJsonKafkaTemplate</arg>
+                    <arg>json-spring-json-out</arg>
+                    <arg>json-spring-json-multi-out-1</arg>
+                    <arg type="JsonTestDto">
                         <id>jsj-multi-1</id>
                         <name>multi headers</name>
                         <amount>7</amount>
@@ -734,10 +734,10 @@ b25UZXN0RHRv</__TypeId__>
                         <tags></tags>
                         <timestamp>2026-05-31T11:30:00Z</timestamp>
                         <localDateTime>2026-05-31T11:30:00</localDateTime>
-                    </request>
-                    <request>traceId</request>
-                    <request>multi-a</request>
-                    <request>multi-b</request>
+                    </arg>
+                    <arg>traceId</arg>
+                    <arg>multi-a</arg>
+                    <arg>multi-b</arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-spring-json-out">
                         <key>json-spring-json-multi-out-1</key>
                         <value type="JsonTestDto">
@@ -784,11 +784,11 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundNullHeader</method>
-                    <request>springJsonKafkaTemplate</request>
-                    <request>json-spring-json-out</request>
-                    <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-                    <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-                    <request>traceId</request>
+                    <arg>springJsonKafkaTemplate</arg>
+                    <arg>json-spring-json-out</arg>
+                    <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    <arg>traceId</arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-spring-json-out">
                         <headers>
                             <traceId xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
@@ -832,16 +832,16 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundSpring</method>
-                    <request>springJsonKafkaTemplate</request>
-                    <request>json-spring-json-out</request>
-                    <request>json-spring-json-order-1</request>
-                    <request type="OrderEventDto">
+                    <arg>springJsonKafkaTemplate</arg>
+                    <arg>json-spring-json-out</arg>
+                    <arg>json-spring-json-order-1</arg>
+                    <arg type="OrderEventDto">
                         <orderId>jsj-order-1</orderId>
                         <status>PROCESSED</status>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>json-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-spring-json-out">
                         <key>json-spring-json-order-1</key>
                         <value type="OrderEventDto">
@@ -889,7 +889,7 @@ b25UZXN0RHRv</__TypeId__>
                                 <price type="Double">5.0</price>
                                 <active type="Boolean">true</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -906,10 +906,10 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundSpring</method>
-                    <request>springJsonNoTypeKafkaTemplate</request>
-                    <request>json-spring-json-no-type-out</request>
-                    <request>jsj-no-type-1</request>
-                    <request type="JsonTestDto">
+                    <arg>springJsonNoTypeKafkaTemplate</arg>
+                    <arg>json-spring-json-no-type-out</arg>
+                    <arg>jsj-no-type-1</arg>
+                    <arg type="JsonTestDto">
                         <id>jsj-no-type-1</id>
                         <name>no type headers</name>
                         <amount>10</amount>
@@ -918,10 +918,10 @@ b25UZXN0RHRv</__TypeId__>
                         <tags></tags>
                         <timestamp>2026-05-31T11:30:00Z</timestamp>
                         <localDateTime>2026-05-31T11:30:00</localDateTime>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>json-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-spring-json-no-type-out">
                         <key>jsj-no-type-1</key>
                         <value type="JsonTestDto">
@@ -952,10 +952,10 @@ b25UZXN0RHRv</__TypeId__>
         <test type="Case" name="Invalid Payload">
             <bean>testBean</bean>
             <method>sendOutbound</method>
-            <request>jsonKafkaTemplate</request>
-            <request>json-record-out</request>
-            <request>error-invalid-json</request>
-            <request>{invalid json}</request>
+            <arg>jsonKafkaTemplate</arg>
+            <arg>json-record-out</arg>
+            <arg>error-invalid-json</arg>
+            <arg>{invalid json}</arg>
             <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-record-out">
                 <exception>
                     <exceptionType>MismatchedInputException</exceptionType>
@@ -1007,7 +1007,7 @@ b25UZXN0RHRv</__TypeId__>
                                 <price type="Double">15.0</price>
                                 <active type="Boolean">true</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -1030,10 +1030,10 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundSpring</method>
-                    <request>springXmlKafkaTemplate</request>
-                    <request>xml-spring-xml-out</request>
-                    <request>xml-spring-xml-base-1</request>
-                    <request type="JsonTestDto">
+                    <arg>springXmlKafkaTemplate</arg>
+                    <arg>xml-spring-xml-out</arg>
+                    <arg>xml-spring-xml-base-1</arg>
+                    <arg type="JsonTestDto">
                         <id>xml-base-1</id>
                         <name>spring xml</name>
                         <amount>15</amount>
@@ -1042,10 +1042,10 @@ b25UZXN0RHRv</__TypeId__>
                         <tags></tags>
                         <timestamp>2026-05-31T11:30:00Z</timestamp>
                         <localDateTime>2026-05-31T11:30:00</localDateTime>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>xml-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="xml-spring-xml-out">
                         <key>xml-spring-xml-base-1</key>
                         <value type="JsonTestDto">
@@ -1110,16 +1110,16 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundSpring</method>
-                    <request>springXmlKafkaTemplate</request>
-                    <request>xml-spring-xml-out</request>
-                    <request>xml-spring-xml-order-1</request>
-                    <request type="OrderEventDto">
+                    <arg>springXmlKafkaTemplate</arg>
+                    <arg>xml-spring-xml-out</arg>
+                    <arg>xml-spring-xml-order-1</arg>
+                    <arg type="OrderEventDto">
                         <orderId>xml-order-1</orderId>
                         <status>PROCESSED</status>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>xml-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="xml-spring-xml-out">
                         <key>xml-spring-xml-order-1</key>
                         <value type="OrderEventDto">
@@ -1169,7 +1169,7 @@ b25UZXN0RHRv</__TypeId__>
                                 <price type="Double">5.0</price>
                                 <active type="Boolean">true</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -1191,10 +1191,10 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundSpring</method>
-                    <request>springXmlNoTypeKafkaTemplate</request>
-                    <request>xml-spring-xml-no-type-out</request>
-                    <request>xml-no-type-1</request>
-                    <request type="JsonTestDto">
+                    <arg>springXmlNoTypeKafkaTemplate</arg>
+                    <arg>xml-spring-xml-no-type-out</arg>
+                    <arg>xml-no-type-1</arg>
+                    <arg type="JsonTestDto">
                         <id>xml-no-type-1</id>
                         <name>no type headers</name>
                         <amount>10</amount>
@@ -1203,10 +1203,10 @@ b25UZXN0RHRv</__TypeId__>
                         <tags></tags>
                         <timestamp>2026-05-31T11:30:00Z</timestamp>
                         <localDateTime>2026-05-31T11:30:00</localDateTime>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>xml-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="xml-spring-xml-no-type-out">
                         <key>xml-no-type-1</key>
                         <value type="JsonTestDto">
@@ -1263,7 +1263,7 @@ b25UZXN0RHRv</__TypeId__>
                                 <price type="Double">1.0</price>
                                 <active type="Boolean">true</active>
                                 <tags type="ArrayList">
-                                    <tags/>
+                                    <tags></tags>
                                 </tags>
                                 <timestamp type="Instant">2026-05-31T11:30:00Z</timestamp>
                                 <localDateTime type="LocalDateTime">2026-05-31T11:30:00</localDateTime>
@@ -1284,10 +1284,10 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>xmlKafkaTemplate</request>
-                    <request>xml-record-out</request>
-                    <request>xml-record-base-1</request>
-                    <request type="JsonTestDto">
+                    <arg>xmlKafkaTemplate</arg>
+                    <arg>xml-record-out</arg>
+                    <arg>xml-record-base-1</arg>
+                    <arg type="JsonTestDto">
                         <id>xmlr-1</id>
                         <name>record value</name>
                         <amount>1</amount>
@@ -1296,10 +1296,10 @@ b25UZXN0RHRv</__TypeId__>
                         <tags></tags>
                         <timestamp>2026-05-31T11:30:00Z</timestamp>
                         <localDateTime>2026-05-31T11:30:00</localDateTime>
-                    </request>
-                    <request type="LinkedHashMap">
+                    </arg>
+                    <arg type="LinkedHashMap">
                         <test-header>xml-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="xml-record-out">
                         <key>xml-record-base-1</key>
                         <value type="JsonTestDto">
@@ -1331,10 +1331,10 @@ b25UZXN0RHRv</__TypeId__>
         <test type="Case" name="Invalid Payload">
             <bean>testBean</bean>
             <method>sendOutbound</method>
-            <request>xmlKafkaTemplate</request>
-            <request>xml-record-out</request>
-            <request>error-invalid-xml</request>
-            <request>&lt;&lt;invalid>>xml&lt;&lt;</request>
+            <arg>xmlKafkaTemplate</arg>
+            <arg>xml-record-out</arg>
+            <arg>error-invalid-xml</arg>
+            <arg>&lt;&lt;invalid>>xml&lt;&lt;</arg>
             <outboundMessage type="KafkaRecord" connection="kafka1" topic="xml-record-out">
                 <exception>
                     <exceptionType>UnrecognizedPropertyException</exceptionType>
@@ -1387,13 +1387,13 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>byteKafkaTemplate</request>
-                    <request>byte-record-out</request>
-                    <request>brec-base-1</request>
-                    <request type="byte[]">cmVjb3JkIHZhbHVlIC0gcHJvY2Vzc2Vk</request>
-                    <request type="LinkedHashMap">
+                    <arg>byteKafkaTemplate</arg>
+                    <arg>byte-record-out</arg>
+                    <arg>brec-base-1</arg>
+                    <arg type="byte[]">cmVjb3JkIHZhbHVlIC0gcHJvY2Vzc2Vk</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>byte-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="byte-record-out">
                         <key>brec-base-1</key>
                         <value type="byte[]">cmVjb3JkIHZhbHVlIC0gcHJvY2Vzc2Vk</value>
@@ -1433,11 +1433,11 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutboundNullHeader</method>
-                    <request>byteKafkaTemplate</request>
-                    <request>byte-record-out</request>
-                    <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-                    <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-                    <request>test-header</request>
+                    <arg>byteKafkaTemplate</arg>
+                    <arg>byte-record-out</arg>
+                    <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                    <arg>test-header</arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="byte-record-out">
                         <headers>
                             <test-header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
@@ -1475,13 +1475,13 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>byteKafkaTemplate</request>
-                    <request>byte-parts-out</request>
-                    <request>YnBhcnRzLWJhc2UtMQ==</request>
-                    <request type="byte[]">cGFydHMgcGF5bG9hZC1wYXJ0cy1wcm9jZXNzZWQ=</request>
-                    <request type="LinkedHashMap">
+                    <arg>byteKafkaTemplate</arg>
+                    <arg>byte-parts-out</arg>
+                    <arg>YnBhcnRzLWJhc2UtMQ==</arg>
+                    <arg type="byte[]">cGFydHMgcGF5bG9hZC1wYXJ0cy1wcm9jZXNzZWQ=</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>byte-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="byte-parts-out">
                         <key type="byte[]">WW5CaGNuUnpMV0poYzJVdE1RPT0=</key>
                         <value type="byte[]">cGFydHMgcGF5bG9hZC1wYXJ0cy1wcm9jZXNzZWQ=</value>
@@ -1529,13 +1529,13 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>byteKafkaTemplate</request>
-                    <request>byte-native-out</request>
-                    <request>bnat-base-1</request>
-                    <request type="byte[]">bmF0aXZlIGJ5dGUtbmF0aXZlLXByb2Nlc3NlZA==</request>
-                    <request type="LinkedHashMap">
+                    <arg>byteKafkaTemplate</arg>
+                    <arg>byte-native-out</arg>
+                    <arg>bnat-base-1</arg>
+                    <arg type="byte[]">bmF0aXZlIGJ5dGUtbmF0aXZlLXByb2Nlc3NlZA==</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>byte-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="byte-native-out">
                         <key>bnat-base-1</key>
                         <value type="byte[]">bmF0aXZlIGJ5dGUtbmF0aXZlLXByb2Nlc3NlZA==</value>
@@ -1583,14 +1583,14 @@ b25UZXN0RHRv</__TypeId__>
                 <test type="Case" name="SUT to Framework">
                     <bean>testBean</bean>
                     <method>sendOutbound</method>
-                    <request>byteKafkaTemplate</request>
-                    <request>byte-native-out</request>
-                    <request>bnat-utf8-1</request>
-                    <request type="byte[]">0J/RgNC40LLQtdGCLCDQvNC40YAhINCi0LXRgdGC0LjRgNGD0LXQvCDQutC+0LTQuNGA0L7QstC6
-0YMg8J+agC1uYXRpdmUtcHJvY2Vzc2Vk</request>
-                    <request type="LinkedHashMap">
+                    <arg>byteKafkaTemplate</arg>
+                    <arg>byte-native-out</arg>
+                    <arg>bnat-utf8-1</arg>
+                    <arg type="byte[]">0J/RgNC40LLQtdGCLCDQvNC40YAhINCi0LXRgdGC0LjRgNGD0LXQvCDQutC+0LTQuNGA0L7QstC6
+0YMg8J+agC1uYXRpdmUtcHJvY2Vzc2Vk</arg>
+                    <arg type="LinkedHashMap">
                         <test-header>byte-base-header</test-header>
-                    </request>
+                    </arg>
                     <outboundMessage type="KafkaRecord" connection="kafka1" topic="byte-native-out">
                         <key>bnat-utf8-1</key>
                         <value type="byte[]">0J/RgNC40LLQtdGCLCDQvNC40YAhINCi0LXRgdGC0LjRgNGD0LXQvCDQutC+0LTQuNGA0L7QstC6
@@ -1640,13 +1640,13 @@ b25UZXN0RHRv</__TypeId__>
             <test type="Case" name="SUT to Framework">
                 <bean>testBean</bean>
                 <method>sendOutbound</method>
-                <request>envelopeKafkaTemplate</request>
-                <request>bin-envelope-out</request>
-                <request>envelope-base-1</request>
-                <request>envelope payload-processed</request>
-                <request type="LinkedHashMap">
+                <arg>envelopeKafkaTemplate</arg>
+                <arg>bin-envelope-out</arg>
+                <arg>envelope-base-1</arg>
+                <arg>envelope payload-processed</arg>
+                <arg type="LinkedHashMap">
                     <test-header>envelope-header</test-header>
-                </request>
+                </arg>
                 <outboundMessage type="KafkaRecord" connection="kafka1" topic="bin-envelope-out">
                     <key>envelope-base-1</key>
                     <value>envelope payload-processed</value>
@@ -1690,10 +1690,10 @@ b25UZXN0RHRv</__TypeId__>
             <test type="Case" name="SUT to Framework with invalid binary payload">
                 <bean>testBean</bean>
                 <method>sendOutbound</method>
-                <request>byteKafkaTemplate</request>
-                <request>bin-envelope-out</request>
-                <request>envelope-poison-1</request>
-                <request type="byte[]">/8Mo</request>
+                <arg>byteKafkaTemplate</arg>
+                <arg>bin-envelope-out</arg>
+                <arg>envelope-poison-1</arg>
+                <arg type="byte[]">/8Mo</arg>
                 <outboundMessage type="KafkaRecord" connection="kafka1" topic="bin-envelope-out">
                     <exception>
                         <exceptionType>RuntimeException</exceptionType>
@@ -1731,10 +1731,10 @@ b25UZXN0RHRv</__TypeId__>
             <test type="Case" name="SUT to Framework">
                 <bean>testBean</bean>
                 <method>sendOutbound</method>
-                <request>envelopeKafkaTemplate</request>
-                <request>bin-envelope-out</request>
-                <request>envelope-tombstone-1</request>
-                <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+                <arg>envelopeKafkaTemplate</arg>
+                <arg>bin-envelope-out</arg>
+                <arg>envelope-tombstone-1</arg>
+                <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
                 <outboundMessage type="KafkaRecord" connection="kafka1" topic="bin-envelope-out">
                     <key>envelope-tombstone-1</key>
                     <headers/>
@@ -1875,19 +1875,19 @@ b25UZXN0RHRv</__TypeId__>
                 <value>val</value>
                 <headers/>
             </inboundMessage>
-            <response type="IllegalArgumentException">
+            <result type="IllegalArgumentException">
                 <message>No adapter from [java.util.ArrayList] to [java.nio.ByteBuffer] under config [KafkaComponentProperties]. Known adapters: [io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaDeserializerToRecordPartDeserializerAdapter [org.apache.kafka.common.serialization.Deserializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaSerializerToRecordPartSerializerAdapter [org.apache.kafka.common.serialization.Serializer -> java.lang.Object/java.nio.ByteBuffer]]</message>
-            </response>
+            </result>
         </test>
         <test type="Container" name="Transactions">
             <test type="Case" name="Commit Transaction">
                 <bean>testBean</bean>
                 <method>sendInTransaction</method>
-                <request>miscTxKafkaTemplate</request>
-                <request>misc-tx-out</request>
-                <request>tx-key-1</request>
-                <request>tx-payload-1</request>
-                <request type="Boolean">false</request>
+                <arg>miscTxKafkaTemplate</arg>
+                <arg>misc-tx-out</arg>
+                <arg>tx-key-1</arg>
+                <arg>tx-payload-1</arg>
+                <arg type="Boolean">false</arg>
                 <outboundMessage type="KafkaRecord" connection="kafka1" topic="misc-tx-out">
                     <key>tx-key-1</key>
                     <value>tx-payload-1</value>
@@ -1902,14 +1902,14 @@ b25UZXN0RHRv</__TypeId__>
             <test type="Case" name="Abort Transaction">
                 <bean>testBean</bean>
                 <method>sendInTransaction</method>
-                <request>miscTxKafkaTemplate</request>
-                <request>misc-tx-out</request>
-                <request>tx-key-2</request>
-                <request>tx-payload-2</request>
-                <request type="Boolean">true</request>
-                <response type="RuntimeException">
+                <arg>miscTxKafkaTemplate</arg>
+                <arg>misc-tx-out</arg>
+                <arg>tx-key-2</arg>
+                <arg>tx-payload-2</arg>
+                <arg type="Boolean">true</arg>
+                <result type="RuntimeException">
                     <message>Rollback requested</message>
-                </response>
+                </result>
             </test>
             <test type="Case" name="Transactional offset commit">
                 <inboundMessage type="KafkaRecord" connection="kafka1" topic="misc-tx-offsets-in">
@@ -1936,11 +1936,11 @@ b25UZXN0RHRv</__TypeId__>
             <test type="Case" name="Deprecated sendOffsetsToTransaction">
                 <bean>testBean</bean>
                 <method>sendOffsetsInTransactionDeprecated</method>
-                <request>miscTxKafkaTemplate</request>
-                <request>misc-tx-out</request>
-                <request>tx-key-3</request>
-                <request>tx-payload-3</request>
-                <request>misc-deprecated-group</request>
+                <arg>miscTxKafkaTemplate</arg>
+                <arg>misc-tx-out</arg>
+                <arg>tx-key-3</arg>
+                <arg>tx-payload-3</arg>
+                <arg>misc-deprecated-group</arg>
                 <outboundMessage type="KafkaRecord" connection="kafka1" topic="misc-tx-out">
                     <key>tx-key-3</key>
                     <value>tx-payload-3</value>
@@ -1955,11 +1955,11 @@ b25UZXN0RHRv</__TypeId__>
             <test type="Case" name="Modern sendOffsetsToTransaction">
                 <bean>testBean</bean>
                 <method>sendOffsetsInTransaction</method>
-                <request>miscTxKafkaTemplate</request>
-                <request>misc-tx-out</request>
-                <request>tx-key-4</request>
-                <request>tx-payload-4</request>
-                <request>misc-modern-group</request>
+                <arg>miscTxKafkaTemplate</arg>
+                <arg>misc-tx-out</arg>
+                <arg>tx-key-4</arg>
+                <arg>tx-payload-4</arg>
+                <arg>misc-modern-group</arg>
                 <outboundMessage type="KafkaRecord" connection="kafka1" topic="misc-tx-out">
                     <key>tx-key-4</key>
                     <value>tx-payload-4</value>
@@ -1974,10 +1974,10 @@ b25UZXN0RHRv</__TypeId__>
             <test type="Case" name="Failed transaction commit">
                 <bean>testBean</bean>
                 <method>commitWithoutTransaction</method>
-                <request>miscTxKafkaTemplate</request>
-                <response type="IllegalStateException">
+                <arg>miscTxKafkaTemplate</arg>
+                <result type="IllegalStateException">
                     <message>TransactionalId failed-commit-test: Invalid transition attempted from state UNINITIALIZED to state COMMITTING_TRANSACTION</message>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="Uncommitted offsets">
@@ -2020,13 +2020,13 @@ b25UZXN0RHRv</__TypeId__>
             <test type="Case" name="Assign topic partition directly">
                 <bean>testBean</bean>
                 <method>sendOutbound</method>
-                <request>jsonKafkaTemplate</request>
-                <request>misc-assign</request>
-                <request>assign-key-1</request>
-                <request type="OrderDto">
+                <arg>jsonKafkaTemplate</arg>
+                <arg>misc-assign</arg>
+                <arg>assign-key-1</arg>
+                <arg type="OrderDto">
                     <id>assign-order-1</id>
                     <item>laptop</item>
-                </request>
+                </arg>
                 <outboundMessage type="KafkaRecord" connection="kafka1" topic="misc-assign">
                     <key>assign-key-1</key>
                     <value>{"id":"assign-order-1","item":"laptop"}</value>

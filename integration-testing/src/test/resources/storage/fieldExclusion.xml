@@ -4,29 +4,29 @@
     <test type="Case" name="Exclude root and nested keys in Map">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="LinkedHashMap">
+        <arg type="LinkedHashMap">
             <id>1</id>
             <secret>password123</secret>
             <metadata type="LinkedHashMap">
                 <ip>127.0.0.1</ip>
                 <token>jwt-secret-token</token>
             </metadata>
-        </request>
-        <request type="ArrayList">
+        </arg>
+        <arg type="ArrayList">
             <item>secret</item>
             <item>metadata.token</item>
-        </request>
-        <response type="LinkedHashMap">
+        </arg>
+        <result type="LinkedHashMap">
             <id>1</id>
             <metadata type="LinkedHashMap">
                 <ip>127.0.0.1</ip>
             </metadata>
-        </response>
+        </result>
     </test>
     <test type="Case" name="Handle int, boolean and nested object">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="TestUser">
+        <arg type="TestUser">
             <id>100</id>
             <name>Ivan</name>
             <active>true</active>
@@ -35,13 +35,13 @@
                 <email>ivan@test.com</email>
                 <rank>5</rank>
             </profile>
-        </request>
-        <request type="ArrayList">
+        </arg>
+        <arg type="ArrayList">
             <item>id</item>
             <item>active</item>
             <item>profile.email</item>
-        </request>
-        <response type="TestUser">
+        </arg>
+        <result type="TestUser">
             <id>0</id>
             <name>Ivan</name>
             <active>false</active>
@@ -49,12 +49,12 @@
             <profile>
                 <rank>5</rank>
             </profile>
-        </response>
+        </result>
     </test>
     <test type="Case" name="Exclude field in every element of a list">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="TestUser">
+        <arg type="TestUser">
             <id>0</id>
             <name>Admin</name>
             <active>false</active>
@@ -67,11 +67,11 @@
                 <code>BLUE</code>
                 <priority>10</priority>
             </tags>
-        </request>
-        <request type="ArrayList">
+        </arg>
+        <arg type="ArrayList">
             <item>tags.priority</item>
-        </request>
-        <response type="TestUser">
+        </arg>
+        <result type="TestUser">
             <id>0</id>
             <name>Admin</name>
             <active>false</active>
@@ -84,45 +84,45 @@
                 <code>BLUE</code>
                 <priority>0</priority>
             </tags>
-        </response>
+        </result>
     </test>
     <test type="Case" name="Should not change anything">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="LinkedHashMap">
+        <arg type="LinkedHashMap">
             <key>value</key>
-        </request>
-        <request type="ArrayList">
+        </arg>
+        <arg type="ArrayList">
             <item>wrong.path</item>
             <item>another.missing.field</item>
-        </request>
-        <response type="LinkedHashMap">
+        </arg>
+        <result type="LinkedHashMap">
             <key>value</key>
-        </response>
+        </result>
     </test>
     <test type="Case" name="Reset char field to null-char">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="TestUser">
+        <arg type="TestUser">
             <id>0</id>
             <name>Tester</name>
             <active>false</active>
             <category>A</category>
-        </request>
-        <request type="ArrayList">
+        </arg>
+        <arg type="ArrayList">
             <item>category</item>
-        </request>
-        <response type="TestUser">
+        </arg>
+        <result type="TestUser">
             <id>0</id>
             <name>Tester</name>
             <active>false</active>
             <category> </category>
-        </response>
+        </result>
     </test>
     <test type="Case" name="Exclude field inside a raw Java array">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="TestArrayContainer">
+        <arg type="TestArrayContainer">
             <tagArray>
                 <code>ALPHA</code>
                 <priority>1</priority>
@@ -131,65 +131,65 @@
                 <code>BETA</code>
                 <priority>2</priority>
             </tagArray>
-        </request>
-        <request type="ArrayList">
+        </arg>
+        <arg type="ArrayList">
             <item>tagArray.code</item>
-        </request>
-        <response type="TestArrayContainer">
+        </arg>
+        <result type="TestArrayContainer">
             <tagArray>
                 <priority>1</priority>
             </tagArray>
             <tagArray>
                 <priority>2</priority>
             </tagArray>
-        </response>
+        </result>
     </test>
     <test type="Case" name="Handle null input data">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-        <request type="ArrayList">
+        <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+        <arg type="ArrayList">
             <item>some.path</item>
-        </request>
+        </arg>
     </test>
     <test type="Case" name="Handle null paths list">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="LinkedHashMap">
+        <arg type="LinkedHashMap">
             <key>value</key>
-        </request>
-        <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-        <response type="LinkedHashMap">
+        </arg>
+        <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+        <result type="LinkedHashMap">
             <key>value</key>
-        </response>
+        </result>
     </test>
     <test type="Case" name="Handle empty paths list">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="LinkedHashMap">
+        <arg type="LinkedHashMap">
             <key>value</key>
-        </request>
-        <request type="ArrayList"/>
-        <response type="LinkedHashMap">
+        </arg>
+        <arg type="ArrayList"/>
+        <result type="LinkedHashMap">
             <key>value</key>
-        </response>
+        </result>
     </test>
     <test type="Case" name="Reset Object field to null">
         <bean>fieldExclusionTestFacade</bean>
         <method>apply</method>
-        <request type="TestUser">
+        <arg type="TestUser">
             <id>0</id>
             <name>John</name>
             <active>false</active>
             <category> </category>
-        </request>
-        <request type="ArrayList">
+        </arg>
+        <arg type="ArrayList">
             <item>name</item>
-        </request>
-        <response type="TestUser">
+        </arg>
+        <result type="TestUser">
             <id>0</id>
             <active>false</active>
             <category> </category>
-        </response>
+        </result>
     </test>
 </test>

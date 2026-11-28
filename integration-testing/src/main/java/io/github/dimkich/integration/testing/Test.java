@@ -3,6 +3,8 @@ package io.github.dimkich.integration.testing;
 import com.fasterxml.jackson.annotation.*;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import eu.ciechanowiec.sneakyfun.SneakyConsumer;
+import io.github.dimkich.integration.testing.execution.BeanMethodCall;
+import io.github.dimkich.integration.testing.execution.BeanMethodInvoker;
 import io.github.dimkich.integration.testing.execution.StubCall;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import io.github.dimkich.integration.testing.message.AbstractMessage;
@@ -12,12 +14,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.FieldNameConstants;
-import org.apache.commons.lang3.ClassUtils;
-import org.springframework.beans.factory.BeanFactory;
-import org.springframework.test.util.AopTestUtils;
 
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
@@ -62,9 +60,9 @@ import java.util.stream.Stream;
 @Setter
 @FieldNameConstants
 @JsonRootName(value = "test")
-@JsonPropertyOrder({"name", "init", "bean", "method", "request", "inboundMessage", "stubCall", "webStubCall",
-        "response", "custom", "diff", "outboundMessages", "test"})
-public abstract class Test {
+@JsonPropertyOrder({"name", "init", "bean", "method", "args", "inboundMessage", "stubCall", "webStubCall",
+        "result", "custom", "diff", "outboundMessages", "test"})
+public abstract class Test extends BeanMethodCall {
     /**
      * Enumeration of test types in the hierarchical test structure.
      * <p>
@@ -94,15 +92,12 @@ public abstract class Test {
     @JsonManagedReference
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<TestInit> inits = new ArrayList<>();
-    private String bean;
-    private String method;
-    private List<Object> request;
     private AbstractMessage inboundMessage;
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<StubCall> stubCall = new ArrayList<>();
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<WebStubCall> webStubCall = new ArrayList<>();
-    private Object response;
+    private Object result;
     @Getter(value = AccessLevel.PACKAGE, onMethod_ = @JsonProperty)
     @Setter(value = AccessLevel.PACKAGE, onMethod_ = @JsonProperty)
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
@@ -318,30 +313,27 @@ public abstract class Test {
     }
 
     /**
-     * Executes the method specified by {@code bean} and {@code method} using reflection.
+     * Executes the bean method call described by this test.
      * <p>
-     * The method is found by matching the method name and parameter types with the provided
-     * request arguments. The method is invoked on the bean retrieved from the BeanFactory.
-     * <p>
-     * If the method throws an exception, the exception is caught and converted using the
-     * responseConverter. Otherwise, the return value is converted.
+     * The actual lookup and invocation are delegated to {@link BeanMethodInvoker}, so tests,
+     * {@code BeanInit} and {@code OnTableChangeInit} share the same invocation rules.
+     * If the method throws an exception, the exception is passed to the result converter instead
+     * of being propagated; the converter is applied to the method return value otherwise.
      *
-     * @param beanFactory the Spring BeanFactory to retrieve the target bean from
-     * @param responseConverter a function to convert the method result or exception to the response format
-     * @throws IllegalAccessException if the method cannot be accessed
-     * @throws RuntimeException if the method is not found in the bean
+     * @param invoker           invoker that resolves the bean and invokes the method
+     * @param resultConverter   function that converts the method result or exception
+     * @throws InvocationTargetException if the method throws an exception and the converter does not handle it
+     * @throws IllegalStateException     if the test has no bean method call or the method cannot be invoked
      */
-    public void executeMethod(BeanFactory beanFactory, BiFunction<String, Object, Object> responseConverter) throws IllegalAccessException {
-        Object target = beanFactory.getBean(bean);
-        Method reflectionMethod = findReflectionMethodByArgs(target, method, request);
-        if (reflectionMethod == null) {
-            throw new RuntimeException(String.format("Method %s not found in bean %s", method, bean));
+    public void executeMethod(BeanMethodInvoker invoker, BiFunction<String, Object, Object> resultConverter)
+            throws InvocationTargetException {
+        if (getBean() == null || getMethod() == null) {
+            throw new IllegalStateException(String.format("Test %s has no bean method call", getFullName()));
         }
-        Object[] args = request == null ? new Object[]{} : request.toArray();
         try {
-            response = responseConverter.apply(method, reflectionMethod.invoke(target, args));
+            result = resultConverter.apply(getMethod(), invoker.invoke(this));
         } catch (InvocationTargetException e) {
-            response = responseConverter.apply(method, e.getTargetException());
+            result = resultConverter.apply(getMethod(), e.getTargetException());
         }
     }
 
@@ -443,34 +435,5 @@ public abstract class Test {
      */
     public Optional<Test> filterLevel(int level) {
         return getLevel() == level ? Optional.of(this) : Optional.empty();
-    }
-
-    private Method findReflectionMethodByArgs(Object target, String method, List<Object> args) {
-        args = args == null ? List.of() : args;
-        List<Class<?>> types = args.stream()
-                .map(a -> a == null ? null : a.getClass())
-                .collect(Collectors.toList());
-        return findReflectionMethodByTypes(target, method, types);
-    }
-
-    private Method findReflectionMethodByTypes(Object target, String method, List<Class<?>> types) {
-        Class<?>[] argArray = types.toArray(Class[]::new);
-        Class<?> targetClass = AopTestUtils.getUltimateTargetObject(target).getClass();
-        return Arrays.stream(targetClass.getMethods())
-                .filter(m -> m.getName().equals(method))
-                .filter(m -> m.getParameterCount() == argArray.length)
-                .filter(m -> compareClasses(m.getParameterTypes(), argArray))
-                .findFirst()
-                .orElse(null);
-    }
-
-    private boolean compareClasses(Class<?>[] classes1, Class<?>[] classes2) {
-        classes1 = ClassUtils.primitivesToWrappers(classes1);
-        for (int i = 0; i < classes1.length; i++) {
-            if (classes2[i] != null && !classes1[i].isAssignableFrom(classes2[i])) {
-                return false;
-            }
-        }
-        return true;
     }
 }

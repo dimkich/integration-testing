@@ -52,19 +52,15 @@ xml
     <test type="Case" name="приветствие">  
         <bean>greetingService</bean>  
         <method>greet</method>  
-        <request>  
-            <value>Мир</value>  
-        </request>  
-        <response>Привет, Мир!</response>  
+        <arg>Мир</arg>  
+        <result>Привет, Мир!</result>  
     </test>  
     <test type="Case" name="сложение">  
         <bean>greetingService</bean>  
         <method>add</method>  
-        <request>  
-            <value type="Integer">10</value>  
-            <value type="Integer">20</value>  
-        </request>  
-        <response type="Integer">30</response>  
+        <arg type="Integer">10</arg>  
+        <arg type="Integer">20</arg>  
+        <result type="Integer">30</result>  
     </test>  
 </test>  
 
@@ -73,7 +69,7 @@ xml
 > ⚠️ **Важно:**
 >
 > * `type="String"` **не указывается** --- строка является типом по умолчанию
-> * Если `<response>` содержит простой текст без `type`, он всегда трактуется как `String`
+> * Если `<result>` содержит простой текст без `type`, он всегда трактуется как `String`
 * `type` добавляется только для не-строковых типов: `Integer`, `Boolean`, `BigDecimal` и т.д.
 
 Шаг 4: Создайте тестовый класс
@@ -131,7 +127,7 @@ mvn test -Dtest=GreetingIntegrationTest
 | 3    | Парсит XML в иерархию `Container` → `Case`                                     |
 | 4    | Находит Spring-бин `greetingService`                                           |
 | 5    | Вызывает метод `greet("Мир")`                                                  |
-| 6    | Сравнивает результат с `<response>`                                            |
+| 6    | Сравнивает результат с `<result>`                                              |
 | 7    | Отчитывается об успехе или ошибке в JUnit                                      |
 
 Структура теста
@@ -145,8 +141,8 @@ test type="Container" (корень, обязателен)
 └── test type="Case" (тест-кейс)  
     ├── bean: имя Spring-бина  
     ├── method: имя метода  
-    ├── request: аргументы метода (список <value>)  
-    └── response: ожидаемый результат (String по умолчанию)  
+    ├── args: аргументы метода (повторяющиеся <arg>)  
+    └── result: ожидаемый результат (String по умолчанию)  
 
 ```
 
@@ -162,29 +158,23 @@ xml
         <test type="Case" name="сценарий1">  
             <bean>greetingService</bean>  
             <method>greet</method>  
-            <request>  
-                <value>Тест</value>  
-            </request>  
-            <response>Привет, Тест!</response>  
+            <arg>Тест</arg>  
+            <result>Привет, Тест!</result>  
         </test>  
         <test type="Case" name="сценарий2">  
             <test type="Part" name="шаг1">  
                 <bean>greetingService</bean>  
                 <method>add</method>  
-                <request>  
-                    <value type="Integer">5</value>  
-                    <value type="Integer">5</value>  
-                </request>  
-                <response type="Integer">10</response>  
+                <arg type="Integer">5</arg>  
+                <arg type="Integer">5</arg>  
+                <result type="Integer">10</result>  
             </test>  
             <test type="Part" name="шаг2">  
                 <bean>greetingService</bean>  
                 <method>add</method>  
-                <request>  
-                    <value type="Integer">10</value>  
-                    <value type="Integer">10</value>  
-                </request>  
-                <response type="Integer">20</response>  
+                <arg type="Integer">10</arg>  
+                <arg type="Integer">10</arg>  
+                <result type="Integer">20</result>  
             </test>  
         </test>  
     </test>  
@@ -193,25 +183,23 @@ xml
     <test type="Case" name="отключено" disabled="true">  
         <bean>greetingService</bean>  
         <method>greet</method>  
-        <request>  
-            <value>Пропуск</value>  
-        </request>  
+        <arg>Пропуск</arg>  
     </test>  
 </test>  
 
 ```
 
-Типы для request и response
----------------------------
+Типы для args и result
+----------------------
 
 |   Java-тип   |                XML формат                 |         `type` атрибут          |
 |--------------|-------------------------------------------|---------------------------------|
-| `String`     | `<value>текст</value>`                    | **не требуется** (по умолчанию) |
-| `Integer`    | `<value type="Integer">1</value>`         | требуется                       |
-| `Long`       | `<value type="Long">1</value>`            | требуется                       |
-| `Boolean`    | `<value type="Boolean">true</value>`      | требуется                       |
-| `BigDecimal` | `<value type="BigDecimal">1.23</value>`   | требуется                       |
-| `null`       | `<value xmlns:xsi="..." xsi:nil="true"/>` | не требуется                    |
+| `String`     | `<arg>текст</arg>`                        | **не требуется** (по умолчанию) |
+| `Integer`    | `<arg type="Integer">1</arg>`             | требуется                       |
+| `Long`       | `<arg type="Long">1</arg>`                | требуется                       |
+| `Boolean`    | `<arg type="Boolean">true</arg>`          | требуется                       |
+| `BigDecimal` | `<arg type="BigDecimal">1.23</arg>`       | требуется                       |
+| `null`       | `<arg xmlns:xsi="..." xsi:nil="true"/>`   | не требуется                    |
 
 💡 **Правило:** Если `type` не указан, фреймворк считает значение строкой (`String`).
 
@@ -228,13 +216,13 @@ public void rPush(String key, String... values)
     <test type="Part" name="Setup">
         <bean>redisStringFacade</bean>
         <method>rPush</method>
-        <request>list:key</request>
+        <arg>list:key</arg>
         <!-- Используйте Object[] для соответствия varargs String... values -->
-        <request type="Object[]">
+        <arg type="Object[]">
             <item>v1</item>
             <item>v2</item>
             <item>v3</item>
-        </request>
+        </arg>
     </test>
 ```
 
@@ -269,8 +257,8 @@ static class Config {
 **Причина:** Результат не совпадает с ожидаемым.  
 **Решение:**
 
-* Исправьте `<response>` в XML-файле теста
-* Проверьте типы данных в `<request>` (для не-строковых типов указывайте `type="..."`)
+* Исправьте `<result>` в XML-файле теста
+* Проверьте типы данных в `<arg>` (для не-строковых типов указывайте `type="..."`)
 
 ### Тест пропускается без ошибок
 
@@ -283,7 +271,7 @@ static class Config {
 **Решение:**
 
 * Проверьте имя метода в `<method>`
-* Убедитесь, что типы в `<request>` соответствуют параметрам метода
+* Убедитесь, что типы в `<arg>` соответствуют параметрам метода
 * Для не-строковых типов обязательно указывайте `type="..."`
 
 ### Ошибка при запуске тестов

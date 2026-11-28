@@ -49,7 +49,7 @@ Important difference for `TestConverter`:
 | `TestCase`  | **Yes**    | **Yes**   | **Yes**       |
 | `TestPart`  | **Yes**    | **Yes**   | **Yes**       |
 
-**Reason:** `TestConverter` is designed to transform test data (`response`, `request`, etc.), but `Container` has no
+**Reason:** `TestConverter` is designed to transform test data (`result`, `args`, etc.), but `Container` has no
 such data --- it only groups child tests.
 
 BeforeTest
@@ -244,9 +244,9 @@ static class Config {
     @Bean  
     TestConverter trimStrings() {  
         return test -> {  
-            // Trim whitespace from string responses  
-            if (test.getResponse() instanceof String) {  
-                test.setResponse(((String) test.getResponse()).trim());  
+            // Trim whitespace from string results  
+            if (test.getResult() instanceof String) {  
+                test.setResult(((String) test.getResult()).trim());  
             }  
         };  
     }  
@@ -255,8 +255,8 @@ static class Config {
     TestConverter normalizeBigDecimal() {  
         return test -> {  
             // Normalize BigDecimal (remove trailing zeros)  
-            if (test.getResponse() instanceof BigDecimal) {  
-                test.setResponse(((BigDecimal) test.getResponse()).stripTrailingZeros());  
+            if (test.getResult() instanceof BigDecimal) {  
+                test.setResult(((BigDecimal) test.getResult()).stripTrailingZeros());  
             }  
         };  
     }  
@@ -265,8 +265,8 @@ static class Config {
     TestConverter sortCollections() {  
         return test -> {  
             // Sort collections for stable comparison  
-            if (test.getResponse() instanceof List) {  
-                List<?> list = (List<?>) test.getResponse();  
+            if (test.getResult() instanceof List) {  
+                List<?> list = (List<?>) test.getResult();  
                 if (!list.isEmpty() && list.get(0) instanceof Comparable) {  
                     list.sort(Comparator.naturalOrder());  
                 }  
@@ -291,8 +291,8 @@ static class Config {
     TestConverter addReadableCustomData() {  
         return test -> {  
             // Add readable representation of complex data  
-            if (test.getResponse() instanceof ComplexObject) {  
-                ComplexObject obj = (ComplexObject) test.getResponse();  
+            if (test.getResult() instanceof ComplexObject) {  
+                ComplexObject obj = (ComplexObject) test.getResult();  
                 test.addCustom("readableSummary", obj.toSummaryString());  
                 test.addCustom("itemCount", obj.getItems().size());  
             }  
@@ -306,7 +306,7 @@ static class Config {
 
 | Problem                                               | Solution via `custom`               |
 |-------------------------------------------------------|-------------------------------------|
-| Complex objects in `response` are hard to read in XML | Add `custom` with brief description |
+| Complex objects in `result` are hard to read in XML | Add `custom` with brief description |
 | Need to store metadata for debugging                  | Store in `custom`                   |
 | Additional information needed for report              | Add to `custom`                     |
 
@@ -321,9 +321,9 @@ xml
         <readableSummary>Order created with 5 items</readableSummary>  
         <itemCount>5</itemCount>  
     </custom>  
-    <response type="ComplexObject">  
+    <result type="ComplexObject">  
         <!-- complex structure -->  
-    </response>  
+    </result>  
 </test>  
 
 ```
@@ -339,12 +339,12 @@ static class Config {
     
     @Bean  
     TestConverter first() {  
-        return test -> test.setResponse(((String) test.getResponse()).trim());  
+        return test -> test.setResult(((String) test.getResult()).trim());  
     }  
     
     @Bean  
     TestConverter second() {  
-        return test -> test.setResponse(((String) test.getResponse()).toLowerCase());  
+        return test -> test.setResult(((String) test.getResult()).toLowerCase());  
     }  
 }  
 // trim() → toLowerCase()  
@@ -447,19 +447,19 @@ public class TestHooksConfig {
     }  
     
     @Bean  
-    TestConverter normalizeResponse() {  
+    TestConverter normalizeResult() {  
         // Executed ONLY for Case/Part  
         return test -> {  
-            // Normalize response for stable comparison  
-            if (test.getResponse() instanceof String) {  
-                test.setResponse(((String) test.getResponse())  
+            // Normalize result for stable comparison  
+            if (test.getResult() instanceof String) {  
+                test.setResult(((String) test.getResult())  
                     .trim()  
                     .replaceAll("\\s+", " "));  
             }  
             
             // Add readable representation to custom  
-            if (test.getResponse() instanceof Order) {  
-                Order order = (Order) test.getResponse();  
+            if (test.getResult() instanceof Order) {  
+                Order order = (Order) test.getResult();  
                 test.addCustom("orderId", order.getId());  
                 test.addCustom("itemCount", order.getItems().size());  
             }  
@@ -478,16 +478,14 @@ xml
     <test type="Case" name="createOrder">  
         <bean>orderService</bean>  
         <method>create</method>  
-        <request>  
-            <value type="String">ORDER-123</value>  
-        </request>  
+        <arg type="String">ORDER-123</arg>  
         <custom>  
             <description>Order creation test</description>  
         </custom>  
-        <response type="Order">  
+        <result type="Order">  
             <id>ORDER-123</id>  
             <status>CREATED</status>  
-        </response>  
+        </result>  
     </test>  
 </test>  
 
@@ -562,7 +560,7 @@ Common Problems
 **Solution:**
 
 * `TestConverter` is **not called** for `Container` by design
-* Containers have no data (`response`, `request`) to transform
+* Containers have no data (`result`, `args`) to transform
 * Use `BeforeTest`/`AfterTest` for container-level logic
 
 ### Settings Not Inherited in Hooks

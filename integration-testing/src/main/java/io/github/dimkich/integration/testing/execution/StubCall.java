@@ -2,8 +2,11 @@ package io.github.dimkich.integration.testing.execution;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.util.ArrayList;
@@ -12,34 +15,28 @@ import java.util.List;
 /**
  * Describes a single stubbed call configuration.
  * <p>
- * The instance holds a method name, arguments and a sequence of values that should
- * be returned or thrown on subsequent invocations. A {@link Throwable} value is thrown,
- * any other value is returned. Argument matching
- * is performed by {@link io.github.dimkich.integration.testing.comparison.ObjectComparisonService}.
+ * The instance holds a stub name, a method name (inherited from {@link MethodCall}),
+ * arguments and a sequence of values that should be returned or thrown on subsequent
+ * invocations. A {@link Throwable} value is thrown, any other value is returned. Argument
+ * matching is performed by {@link io.github.dimkich.integration.testing.comparison.ObjectComparisonService}.
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
 @Accessors(chain = true)
-public class StubCall {
+@JsonPropertyOrder({"name", "method", "args", "disabled", "result"})
+public class StubCall extends MethodCall {
     /**
      * Stub name. Usually corresponds to a bean or component name.
      */
     @JacksonXmlProperty(isAttribute = true)
     private String name;
     /**
-     * Stubbed method name.
-     */
-    @JacksonXmlProperty(isAttribute = true)
-    private String method;
-    /**
      * If {@code true}, argument comparison is skipped and only name/method are checked.
      */
     @JacksonXmlProperty(isAttribute = true)
     @JsonInclude(JsonInclude.Include.NON_DEFAULT)
     private boolean disabled;
-    /**
-     * Expected arguments for the invocation; {@code null} is allowed.
-     */
-    private List<Object> arg;
     /**
      * Sequence of values that will be produced by this stub. A {@link Throwable}
      * value is thrown, any other value is returned.

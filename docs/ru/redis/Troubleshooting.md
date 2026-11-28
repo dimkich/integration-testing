@@ -20,7 +20,7 @@ java.lang.RuntimeException: Method rPush not found in bean redisStringFacade
 
 ### Причина 1: Не указан тип для не-строковых аргументов в XML
 
-По умолчанию все теги `<value>` и `<request>` в XML без явного указания атрибута `type` трактуются
+По умолчанию все теги `<arg>` в XML без явного указания атрибута `type` трактуются
 фреймворком как строки (`String`). Если ваш метод в Java принимает `Integer`, `Long` или `Boolean`,
 рефлексия Java не сможет сопоставить типы.
 
@@ -28,10 +28,10 @@ java.lang.RuntimeException: Method rPush not found in bean redisStringFacade
 
 ```xml
 <!-- ❌ Неправильно (ищет метод с параметром String) -->
-<request>10</request>
+<arg>10</arg>
 
         <!-- ✅ Правильно -->
-<request type="Integer">10</request>
+<arg type="Integer">10</arg>
 ```
 
 ### Причина 2: Неправильный тип для параметров переменной длины (Varargs)
@@ -44,12 +44,12 @@ Java-рефлексия ожидает строго массив `Object[]`.
 
 ```xml
 <!-- Метод: public Long rPush(String key, String... values) -->
-<request>my:list:key</request>
+<arg>my:list:key</arg>
         <!-- ✅ Явно оборачиваем переменные аргументы в массив -->
-<request type="Object[]">
+<arg type="Object[]">
 <item>значение_1</item>
 <item>значение_2</item>
-</request>
+</arg>
 ```
 
 Ошибка: No handler for `<Класс_события>`

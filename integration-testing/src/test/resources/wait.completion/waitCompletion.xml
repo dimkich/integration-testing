@@ -5,47 +5,47 @@
         <test type="Case" name="base class">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">FutureLike1</item>
                 <item type="Class">FutureLike1Child1</item>
                 <item type="Class">FutureLike1</item>
                 <item type="Class">FutureLike1Child2</item>
                 <item type="Class">FutureLike1</item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLike1#await</response>
-                <response>FutureLike1#await</response>
-                <response>FutureLike1#await</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLike1#await</result>
+                <result>FutureLike1#await</result>
+                <result>FutureLike1#await</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="base class and subclasses">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">FutureLike2</item>
                 <item type="Class">FutureLike2Child1</item>
                 <item type="Class">FutureLike2</item>
                 <item type="Class">FutureLike2Child2</item>
                 <item type="Class">FutureLike2</item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLike2#await</response>
-                <response>FutureLike2#await</response>
-                <response>FutureLike2#await</response>
-                <response>FutureLike2Child1#await</response>
-                <response>FutureLike2Child2#await</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLike2#await</result>
+                <result>FutureLike2#await</result>
+                <result>FutureLike2#await</result>
+                <result>FutureLike2Child1#await</result>
+                <result>FutureLike2Child2#await</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="annotation method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>FutureLike3</cls>
                     <method>create</method>
@@ -58,39 +58,39 @@
                     <cls>FutureLike3Child2</cls>
                     <method>create</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLike3#await</response>
-                <response>FutureLike3Child2#await</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLike3#await</result>
+                <result>FutureLike3Child2#await</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="base class and subclasses selector with annotation">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">FutureLike4</item>
                 <item type="Class">FutureLike4Child1</item>
                 <item type="Class">FutureLike4</item>
                 <item type="Class">FutureLike4Child2</item>
                 <item type="Class">FutureLike4</item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLike4#await</response>
-                <response>FutureLike4#await</response>
-                <response>FutureLike4#await</response>
-                <response>FutureLike4Child2#await</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLike4#await</result>
+                <result>FutureLike4#await</result>
+                <result>FutureLike4#await</result>
+                <result>FutureLike4Child2#await</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="annotation method and class selector; awaitConsumer">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>FutureLike5</cls>
                     <method>create</method>
@@ -103,52 +103,52 @@
                     <cls>FutureLike5Child2</cls>
                     <method>create</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLike5Child1#await</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLike5Child1#await</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="static method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>FutureLike6</cls>
                     <method>create</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLike6#await</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLike6#await</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="instance method return different type">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>FutureLike7</cls>
                     <method>create</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLike7Result#await</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLike7Result#await</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="method counting">
         <test type="Case" name="base class">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodCounting1</cls>
                     <method>method</method>
@@ -161,20 +161,20 @@
                     <cls>MethodCounting1Child2</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>MethodCounting1#method (count = 1)</response>
-                <response>MethodCounting1Child1#method (count = 0)</response>
-                <response>MethodCounting1Child2#method (count = 0)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>MethodCounting1#method (count = 1)</result>
+                <result>MethodCounting1Child1#method (count = 0)</result>
+                <result>MethodCounting1Child2#method (count = 0)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="base and subclasses class">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodCounting2</cls>
                     <method>method</method>
@@ -187,20 +187,20 @@
                     <cls>MethodCounting2Child2</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>MethodCounting2#method (count = 1)</response>
-                <response>MethodCounting2Child1#method (count = 1)</response>
-                <response>MethodCounting2Child2#method (count = 1)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>MethodCounting2#method (count = 1)</result>
+                <result>MethodCounting2Child1#method (count = 1)</result>
+                <result>MethodCounting2Child2#method (count = 1)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="parent class method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodCounting3</cls>
                     <method>method</method>
@@ -213,20 +213,20 @@
                     <cls>MethodCounting3Child2</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>MethodCounting3#method (count = 0)</response>
-                <response>MethodCounting3Child1#method (count = 1)</response>
-                <response>MethodCounting3Child2#method (count = 0)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>MethodCounting3#method (count = 0)</result>
+                <result>MethodCounting3Child1#method (count = 1)</result>
+                <result>MethodCounting3Child2#method (count = 0)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="annotation method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodCounting41</cls>
                     <method>method</method>
@@ -239,55 +239,55 @@
                     <cls>MethodCounting43</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>MethodCounting41#method (count = 1)</response>
-                <response>MethodCounting41#method (count = 2)</response>
-                <response>MethodCounting42#method (count = 1)</response>
-                <response>MethodCounting43#method (count = 0)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>MethodCounting41#method (count = 1)</result>
+                <result>MethodCounting41#method (count = 2)</result>
+                <result>MethodCounting42#method (count = 1)</result>
+                <result>MethodCounting43#method (count = 0)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="private static method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodCounting51</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>MethodCounting51#method (count = 1)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>MethodCounting51#method (count = 1)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="private inner class and private method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodCounting61</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>Processor#method (count = 1)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>Processor#method (count = 1)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="method pair">
         <test type="Case" name="parent class method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodPair1</cls>
                     <method>method</method>
@@ -300,20 +300,20 @@
                     <cls>MethodPair1Child2</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>MethodPair1#method (count = 0)</response>
-                <response>MethodPair1Child1#method (count = 1)</response>
-                <response>MethodPair1Child2#method (count = 1)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>MethodPair1#method (count = 0)</result>
+                <result>MethodPair1Child1#method (count = 1)</result>
+                <result>MethodPair1Child2#method (count = 1)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="parent class method; call endPointcut only">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodPair1</cls>
                     <method>method</method>
@@ -322,19 +322,19 @@
                     <cls>MethodPair1Child2</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>MethodPair1#method (count = 0)</response>
-                <response>MethodPair1Child2#method (count = 0)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>MethodPair1#method (count = 0)</result>
+                <result>MethodPair1Child2#method (count = 0)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="public static method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>MethodPair21</cls>
                     <method>method</method>
@@ -343,120 +343,120 @@
                     <cls>MethodPair22</cls>
                     <method>method</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>MethodPair21#method (count = 1)</response>
-                <response>MethodPair22#method (count = 1)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>MethodPair21#method (count = 1)</result>
+                <result>MethodPair22#method (count = 1)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="pending tasks">
         <test type="Case" name="base class and subclasses">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">QueueLike1</item>
                 <item type="Class">QueueLike1Child1</item>
                 <item type="Class">QueueLike1Child2</item>
-            </request>
-            <response type="ArrayList">
-                <response>QueueLike1#taskCount</response>
-                <response>QueueLike1#taskCount</response>
-                <response>QueueLike1Child1#taskCount</response>
-                <response>QueueLike1Child1#taskCount</response>
-                <response>QueueLike1Child2#taskCount</response>
-                <response>QueueLike1Child2#taskCount</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>QueueLike1#taskCount</result>
+                <result>QueueLike1#taskCount</result>
+                <result>QueueLike1Child1#taskCount</result>
+                <result>QueueLike1Child1#taskCount</result>
+                <result>QueueLike1Child2#taskCount</result>
+                <result>QueueLike1Child2#taskCount</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="base class">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">QueueLike2</item>
                 <item type="Class">QueueLike2Child1</item>
                 <item type="Class">QueueLike2Child2</item>
-            </request>
-            <response type="ArrayList">
-                <response>QueueLike2#taskCount</response>
-                <response>QueueLike2#taskCount</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>QueueLike2#taskCount</result>
+                <result>QueueLike2#taskCount</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="subclass">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">QueueLike3</item>
                 <item type="Class">QueueLike3Child1</item>
                 <item type="Class">QueueLike3Child2</item>
-            </request>
-            <response type="ArrayList">
-                <response>QueueLike3Child2#taskCount</response>
-                <response>QueueLike3Child2#taskCount</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>QueueLike3Child2#taskCount</result>
+                <result>QueueLike3Child2#taskCount</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="class annotation">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">QueueLike4</item>
                 <item type="Class">QueueLike4Child1</item>
                 <item type="Class">QueueLike4Child2</item>
-            </request>
-            <response type="ArrayList">
-                <response>QueueLike4#taskCount</response>
-                <response>QueueLike4#taskCount</response>
-                <response>QueueLike4Child2#taskCount</response>
-                <response>QueueLike4Child2#taskCount</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>QueueLike4#taskCount</result>
+                <result>QueueLike4#taskCount</result>
+                <result>QueueLike4Child2#taskCount</result>
+                <result>QueueLike4Child2#taskCount</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="class static factory method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>QueueLike5</cls>
                     <method>create</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>QueueLike5#taskCount</response>
-                <response>QueueLike5#taskCount</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>QueueLike5#taskCount</result>
+                <result>QueueLike5#taskCount</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="class static factory method is not called">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">QueueLike5</item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
         <test type="Case" name="class static factory method">
             <bean>reflection</bean>
             <method>invoke</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>QueueLike6</cls>
                     <method>create</method>
@@ -469,46 +469,46 @@
                     <cls>QueueLike6Child2</cls>
                     <method>create</method>
                 </item>
-            </request>
-            <response type="ArrayList">
-                <response>QueueLike6#taskCount</response>
-                <response>QueueLike6#taskCount</response>
-                <response>QueueLike6Child1#taskCount</response>
-                <response>QueueLike6Child1#taskCount</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>QueueLike6#taskCount</result>
+                <result>QueueLike6#taskCount</result>
+                <result>QueueLike6Child1#taskCount</result>
+                <result>QueueLike6Child1#taskCount</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="cascade">
         <test type="Case" name="activity re-runs the stabilization loop">
             <bean>reflection</bean>
             <method>invokeWithRounds</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Method">
                     <cls>FutureLike1</cls>
                     <method>await</method>
                 </item>
-            </request>
-            <request type="Integer">1</request>
-            <response type="ArrayList">
-                <response>LoopProbe.steps = 2</response>
-            </response>
+            </arg>
+            <arg type="Integer">1</arg>
+            <result type="ArrayList">
+                <result>LoopProbe.steps = 2</result>
+            </result>
         </test>
         <test type="Case" name="future-like await starts a method-counted task">
             <bean>reflection</bean>
             <method>create</method>
-            <request type="ArrayList">
+            <arg type="ArrayList">
                 <item type="Class">FutureLike8</item>
-            </request>
-            <response type="ArrayList">
-                <response>FutureLike8#await</response>
-                <response>FutureLike8Task#method (count = 1)</response>
-                <response>FutureLikeTracker.activeTasks = 0</response>
-                <response>MethodCountingTracker.activeTasks = 0</response>
-                <response>MethodPairTracker.activeTasks = 0</response>
-            </response>
+            </arg>
+            <result type="ArrayList">
+                <result>FutureLike8#await</result>
+                <result>FutureLike8Task#method (count = 1)</result>
+                <result>FutureLikeTracker.activeTasks = 0</result>
+                <result>MethodCountingTracker.activeTasks = 0</result>
+                <result>MethodPairTracker.activeTasks = 0</result>
+            </result>
         </test>
     </test>
 </test>

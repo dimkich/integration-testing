@@ -135,10 +135,10 @@ JVM и продолжает жить по реальному системном�
         <test type="Part" name="1. Запись сессии с TTL 15 секунд">
             <bean>redisStringFacade</bean>
             <method>setEx</method>
-            <request>user:session:temp</request>
-            <request>ACTIVE_SESSION</request>
-            <request type="Long">15</request>
-            <response />
+            <arg>user:session:temp</arg>
+            <arg>ACTIVE_SESSION</arg>
+            <arg type="Long">15</arg>
+            <result />
             
             <!-- Ожидаем появление ключа с TTL 15 секунд -->
             <diff storage="redissonConnectionFactory">
@@ -150,9 +150,9 @@ JVM и продолжает жить по реальному системном�
             <!-- Время сдвинулось на +10s (прошло 10s от старта). Ключ живет еще 5s -->
             <bean>redisStringFacade</bean>
             <method>pttl</method>
-            <request>user:session:temp</request>
+            <arg>user:session:temp</arg>
             <!-- В базе данных TTL уменьшился до 5 секунд -->
-            <response type="Long">5000</response>
+            <result type="Long">5000</result>
 
             <!-- Уменьшение TTL само по себе в diff не попадает: значение ключа не изменилось -->
         </test>
@@ -161,9 +161,9 @@ JVM и продолжает жить по реальному системном�
             <!-- Время сдвинулось еще на +10s (прошло 20s от старта). Ключ полностью истек. -->
             <bean>redisStringFacade</bean>
             <method>get</method>
-            <request>user:session:temp</request>
+            <arg>user:session:temp</arg>
             <!-- Метод get должен вернуть null (профиль удален) -->
-            <response xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
+            <result xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
 
             <!-- Ключ удалён на инициализации части (сдвиг времени), поэтому в diff его нет -->
         </test>

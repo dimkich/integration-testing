@@ -123,13 +123,13 @@ Standard Usage Scenario
     <test type="Case" name="test1">  
         <bean>myService</bean>  
         <method>doSomething</method>  
-        <response>ok</response>  
+        <result>ok</result>  
     </test>  
     
     <test type="Case" name="test2">  
         <bean>myService</bean>  
         <method>doSomethingElse</method>  
-        <response>ok</response>  
+        <result>ok</result>  
     </test>  
 </test>  
 
@@ -166,7 +166,7 @@ Usage Examples
     <test type="Case" name="fixed time">  
         <bean>dateTimeService</bean>  
         <method>getDateTime</method>  
-        <response type="ZonedDateTime">2025-01-01T00:00:00Z</response>  
+        <result type="ZonedDateTime">2025-01-01T00:00:00Z</result>  
     </test>  
 </test>  
 
@@ -189,12 +189,12 @@ Using `addDuration` to shift time relative to the previous state or base time.
         <test type="Part" name="step 1">  
             <bean>dateTimeService</bean>  
             <method>getDateTime</method>  
-            <response type="ZonedDateTime">2025-01-01T00:01:00Z</response>  
+            <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>  
         </test>  
         <test type="Part" name="step 2">  
             <bean>dateTimeService</bean>  
             <method>getDateTime</method>  
-            <response type="ZonedDateTime">2025-01-01T00:02:00Z</response>  
+            <result type="ZonedDateTime">2025-01-01T00:02:00Z</result>  
         </test>  
     </test>  
 </test>  

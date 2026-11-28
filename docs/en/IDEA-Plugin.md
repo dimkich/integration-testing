@@ -52,7 +52,7 @@ In UntilStopped mode, the internal InfiniteTestIterator re-executes the init() m
 * **Run** : Start the test in **Debug** mode with repeat = UntilStopped and assertion = File.
 * **Iteration** :
     * When the debugger hits the breakpoint, the system pauses before reading the file. Add a new <test type="Case">
-      block to your XML (only the <bean>, <method>, and <request> are required).
+      block to your XML (only the <bean>, <method>, and <arg> are required).
     * Press **Resume (F9)** .
     * The framework reads the updated file and executes the new test immediately.
     * If the result in the opened Diff window is correct, move it to "Expected" and click the **Save file assertion**

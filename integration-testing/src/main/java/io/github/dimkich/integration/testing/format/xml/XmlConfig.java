@@ -9,6 +9,10 @@ import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.fasterxml.jackson.dataformat.xml.deser.FromXmlParser;
 import com.fasterxml.jackson.dataformat.xml.ser.ToXmlGenerator;
 import com.fasterxml.jackson.dataformat.xml.util.DefaultXmlPrettyPrinter;
+import io.github.dimkich.integration.testing.Test;
+import io.github.dimkich.integration.testing.TestContainer;
+import io.github.dimkich.integration.testing.TestCase;
+import io.github.dimkich.integration.testing.TestPart;
 import io.github.dimkich.integration.testing.config.SimpleTypeDetector;
 import io.github.dimkich.integration.testing.format.common.CommonFormatConfig;
 import io.github.dimkich.integration.testing.format.common.ObjectMapperConfigurer;
@@ -17,6 +21,7 @@ import io.github.dimkich.integration.testing.format.xml.config.jackson.Lf4Spaces
 import io.github.dimkich.integration.testing.format.xml.fixed.DefaultXmlPrettyPrinterFixed;
 import io.github.dimkich.integration.testing.format.xml.fixed.XmlFactoryFixed;
 import io.github.dimkich.integration.testing.format.xml.fixed.XmlMapperFixed;
+import io.github.dimkich.integration.testing.format.xml.mixin.TestMethodCallMixin;
 import io.github.dimkich.integration.testing.format.xml.polymorphic.PolymorphicUnwrappedModule;
 import io.github.dimkich.integration.testing.format.xml.wrapper.WrapperModule;
 import io.github.dimkich.integration.testing.storage.diff.format.DiffModule;
@@ -64,6 +69,10 @@ public class XmlConfig {
         configurer.configure(builder);
 
         builder.addModules(new SimpleModule()
+                        .setMixInAnnotation(Test.class, TestMethodCallMixin.class)
+                        .setMixInAnnotation(TestContainer.class, TestMethodCallMixin.class)
+                        .setMixInAnnotation(TestCase.class, TestMethodCallMixin.class)
+                        .setMixInAnnotation(TestPart.class, TestMethodCallMixin.class)
                         .setDeserializerModifier(new WrapperHandlingModifier()),
                 new PolymorphicUnwrappedModule(resolverBuilder, simpleTypeDetector),
                 new ScalarTypeModule(Set.of(Boolean.class, Integer.class, Double.class)),

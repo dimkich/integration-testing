@@ -111,7 +111,7 @@ integration:
     <test type="Case" name="Заказ обработан по вызову сервиса">
         <bean>orderService</bean>
         <method>processOrder</method>
-        <request>order-2</request>
+        <arg>order-2</arg>
 
         <outboundMessage type="KafkaRecord" connection="kafka1" topic="order-out">
             <key>order-2</key>
@@ -126,7 +126,7 @@ integration:
 * кейс запускается **либо** сообщением, **либо** вызовом метода — это два взаимоисключающих способа:
   * `<inboundMessage>` — сообщение, которое фреймворк публикует в Kafka, а обрабатывает слушатель
     приложения;
-  * `<bean>`/`<method>`/`<request>` — обычный вызов метода бина приложения;
+  * `<bean>`/`<method>`/`<arg>` — обычный вызов метода бина приложения;
 * если указать в одном кейсе и `<inboundMessage>`, и `<bean>`/`<method>`, вызов метода будет
   проигнорирован — фреймворк выполнит только отправку сообщения;
 * `<outboundMessage>` — сообщение, которое приложение должно отправить в топик `order-out`.

@@ -90,7 +90,7 @@ xml
     <test type="Case" name="фиксированноеВремя">
         <bean>dateTimeService</bean>
         <method>now</method>
-        <response type="ZonedDateTime">2025-01-01T00:00:00Z</response>
+        <result type="ZonedDateTime">2025-01-01T00:00:00Z</result>
     </test>
 </test>
 
@@ -107,11 +107,11 @@ xml
 
     <test type="Part" name="шаг1">
         <!-- Время: 2025-01-01T00:01:00Z -->
-        <response type="ZonedDateTime">2025-01-01T00:01:00Z</response>
+        <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>
     </test>
     <test type="Part" name="шаг2">
         <!-- Время: 2025-01-01T00:02:00Z -->
-        <response type="ZonedDateTime">2025-01-01T00:02:00Z</response>
+        <result type="ZonedDateTime">2025-01-01T00:02:00Z</result>
     </test>
 </test>
 
@@ -313,8 +313,8 @@ SUT, этот откат является изменением фреймвор�
 xml
 <!-- Один раз на контейнер: для всех TestCase обновлять кэш users и orders -->
 <init type="OnTableChangeInit" name="dataSource" applyTo="TestCase">
-    <onTableChange tableName="users" beanName="cacheService" beanMethod="reloadUsers"/>
-    <onTableChange tableName="orders" beanName="cacheService" beanMethod="reloadOrders"/>
+    <onTableChange tableName="users" bean="cacheService" method="reloadUsers"/>
+    <onTableChange tableName="orders" bean="cacheService" method="reloadOrders"/>
 </init>
 
 ```
@@ -332,7 +332,7 @@ xml
 |-----------------|------------------------------------------------------------------------------------------------|
 | `name`          | Имя хранилища                                                                                  |
 | `applyTo`       | Уровень раскрытия действия (`TestContainer`/`TestCase`/`TestPart`)                             |
-| `onTableChange` | Запись `tableName` + `beanName` + `beanMethod`; пустой список отменяет унаследованные действия |
+| `onTableChange` | Запись `tableName` + `bean` + `method`; пустой список отменяет унаследованные действия         |
 
 #### Область видимости и отмена
 
@@ -365,8 +365,8 @@ xml
 xml
 <!-- Очистка кэша перед тестом -->
 <init type="BeanInit">
-    <bean name="cacheService" method="clear"/>
-    <bean name="dataLoader" method="loadTestData"/>
+    <call bean="cacheService" method="clear"/>
+    <call bean="dataLoader" method="loadTestData"/>
 </init>
 
 ```
@@ -375,7 +375,7 @@ xml
 xml
 <!-- Инициализация только для TestCase -->
 <init type="BeanInit" applyTo="TestCase">
-    <bean name="setupService" method="init"/>
+    <call bean="setupService" method="init"/>
 </init>
 
 ```
@@ -741,7 +741,7 @@ xml
 <test type="Container" name="модуль">
     <init type="DateTimeInit" dateTime="2025-01-01T00:00:00Z"/>
     <init type="BeanInit">
-        <bean name="setupService" method="init"/>
+        <call bean="setupService" method="init"/>
     </init>
 
     <test type="Case" name="кейс1">
@@ -886,7 +886,7 @@ xml
         <dbUnitPath>initializationData.xml</dbUnitPath>
     </init>
     <init type="OnTableChangeInit" name="dataSource" applyTo="TestCase">
-        <onTableChange tableName="users" beanName="userService" beanMethod="reloadUsers"/>
+        <onTableChange tableName="users" bean="userService" method="reloadUsers"/>
     </init>
 
     <test type="Case" name="созданиеПользователя">
@@ -898,13 +898,11 @@ xml
 
         <bean>userService</bean>
         <method>createUser</method>
-        <request>
-            <value type="String">John</value>
-        </request>
-        <response type="User">
+        <arg type="String">John</arg>
+        <result type="User">
             <id>1</id>
             <name>John</name>
-        </response>
+        </result>
     </test>
 
     <test type="Case" name="удалениеПользователя">
@@ -915,10 +913,8 @@ xml
 
         <bean>userService</bean>
         <method>deleteUser</method>
-        <request>
-            <value type="Integer">1</value>
-        </request>
-        <response>ok</response>
+        <arg type="Integer">1</arg>
+        <result>ok</result>
     </test>
 </test>
 
@@ -942,10 +938,10 @@ xml
         <test type="Part" name="создание">
             <bean>orderService</bean>
             <method>create</method>
-            <response type="Order">
+            <result type="Order">
                 <id>1</id>
                 <status>CREATED</status>
-            </response>
+            </result>
         </test>
 
         <!-- Шаг 2: Оплата (видит результат шага 1) -->
@@ -953,10 +949,8 @@ xml
             <init type="DateTimeInit" addDuration="PT1M"/>
             <bean>paymentService</bean>
             <method>pay</method>
-            <request>
-                <value type="Integer">1</value>
-            </request>
-            <response>ok</response>
+            <arg type="Integer">1</arg>
+            <result>ok</result>
         </test>
 
         <!-- Шаг 3: Доставка (видит результаты шагов 1-2) -->
@@ -964,10 +958,8 @@ xml
             <init type="DateTimeInit" addDuration="PT30M"/>
             <bean>deliveryService</bean>
             <method>ship</method>
-            <request>
-                <value type="Integer">1</value>
-            </request>
-            <response>ok</response>
+            <arg type="Integer">1</arg>
+            <result>ok</result>
         </test>
     </test>
 </test>
@@ -992,9 +984,9 @@ xml
 
         <bean>orderService</bean>
         <method>create</method>
-        <response type="Order">
+        <result type="Order">
             <id>ID-001</id>
-        </response>
+        </result>
     </test>
 
     <test type="Case" name="тест2">
@@ -1003,9 +995,9 @@ xml
 
         <bean>orderService</bean>
         <method>create</method>
-        <response type="Order">
+        <result type="Order">
             <id>ID-001</id>
-        </response>
+        </result>
     </test>
 </test>
 
@@ -1059,10 +1051,10 @@ xml
 ```
 xml
 <!-- ✅ Правильно: имя таблицы совпадает с БД -->
-<onTableChange tableName="users" beanName="userService" beanMethod="reloadUsers"/>
+<onTableChange tableName="users" bean="userService" method="reloadUsers"/>
 
 <!-- ❌ Ошибка: имя таблицы не совпадает -->
-<onTableChange tableName="User" beanName="userService" beanMethod="reloadUsers"/>
+<onTableChange tableName="User" bean="userService" method="reloadUsers"/>
 
 ```
 

@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Configuration
-@Import({StubService.class, TestExecutor.class})
+@Import({StubService.class, TestExecutor.class, BeanMethodInvoker.class})
 @EnableConfigurationProperties(StubProperties.class)
 public class StubConfig implements BeanFactoryPostProcessor, SmartInstantiationAwareBeanPostProcessor, PriorityOrdered {
     private StubService stubService;

@@ -17,7 +17,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Assumptions;
-import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -59,9 +58,9 @@ public class TestExecutor {
      */
     private static boolean testsTempDirCleared = false;
     /**
-     * Spring BeanFactory for accessing and instantiating beans during test execution.
+     * Invoker used to resolve beans and invoke their methods during test execution.
      */
-    private final BeanFactory beanFactory;
+    private final BeanMethodInvoker beanMethodInvoker;
     /**
      * Assertion service for comparing expected and actual test results.
      */
@@ -182,7 +181,7 @@ public class TestExecutor {
         expectedOutboundMessages = test.getOutboundMessages() == null
                 ? null : new ArrayList<>(test.getOutboundMessages());
         assertion.setExpected(test);
-        test.setResponse(null);
+        test.setResult(null);
         test.setDiff(null);
         test.setOutboundMessages(null);
         testMessages.resetInbound();
@@ -259,13 +258,13 @@ public class TestExecutor {
                     } catch (Exception e) {
                         log.error("", e);
                         if (selfTesting) {
-                            test.setResponse(e);
+                            test.setResult(e);
                         } else {
                             throw e;
                         }
                     }
                 } else {
-                    test.executeMethod(beanFactory, (m, r) -> cloner.clone(r));
+                    test.executeMethod(beanMethodInvoker, (m, r) -> cloner.clone(r));
                 }
             } finally {
                 waitCompletion.waitCompletion();
@@ -367,7 +366,7 @@ public class TestExecutor {
         if (stub.isDisabled()) {
             return true;
         }
-        List<Object> expected = stub.getArg();
+        List<Object> expected = stub.getArgs();
         if (expected == null || args == null) {
             return expected == args;
         }

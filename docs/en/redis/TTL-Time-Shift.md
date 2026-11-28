@@ -138,10 +138,10 @@ Below is a ready-to-use XML scenario demonstrating key expiration testing.
         <test type="Part" name="1. Writing a session with TTL 15 seconds">
             <bean>redisStringFacade</bean>
             <method>setEx</method>
-            <request>user:session:temp</request>
-            <request>ACTIVE_SESSION</request>
-            <request type="Long">15</request>
-            <response />
+            <arg>user:session:temp</arg>
+            <arg>ACTIVE_SESSION</arg>
+            <arg type="Long">15</arg>
+            <result />
             
             <!-- Expect the key to appear with a TTL of 15 seconds -->
             <diff storage="redissonConnectionFactory">
@@ -153,9 +153,9 @@ Below is a ready-to-use XML scenario demonstrating key expiration testing.
             <!-- Time shifted by +10s (10s from start). Key lives for another 5s -->
             <bean>redisStringFacade</bean>
             <method>pttl</method>
-            <request>user:session:temp</request>
+            <arg>user:session:temp</arg>
             <!-- The TTL in the database decreased to 5 seconds -->
-            <response type="Long">5000</response>
+            <result type="Long">5000</result>
 
             <!-- A TTL decrease alone is not a diff entry: the key value did not change -->
         </test>
@@ -164,9 +164,9 @@ Below is a ready-to-use XML scenario demonstrating key expiration testing.
             <!-- Time shifted by another +10s (20s from start). Key fully expired. -->
             <bean>redisStringFacade</bean>
             <method>get</method>
-            <request>user:session:temp</request>
+            <arg>user:session:temp</arg>
             <!-- The get method should return null (session deleted) -->
-            <response xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
+            <result xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
 
             <!-- The key is removed during part initialization (time shift), so it is not in the diff -->
         </test>

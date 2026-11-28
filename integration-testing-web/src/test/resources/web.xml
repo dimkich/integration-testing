@@ -131,7 +131,7 @@
         <test type="Case" name="url placeholder">
             <bean>urlHolder</bean>
             <method>isConfigured</method>
-            <response type="Boolean">true</response>
+            <result type="Boolean">true</result>
         </test>
         <test type="Case" name="wildcard endpoint and stub url">
             <webStubCall name="default">
@@ -146,14 +146,17 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/wild/branch/leaf</request>
-                <response type="HttpTestResult">
+                <arg>/api/wild/branch/leaf</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>wild</body>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="single character wildcard stub url">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <arg>/api/single/x/leaf</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/single/%3F/leaf</url>
@@ -163,225 +166,222 @@
                     <body>single</body>
                 </response>
             </webStubCall>
-            <bean>httpClient</bean>
-            <method>get</method>
-            <request>/api/single/x/leaf</request>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>single</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="post typed body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/charge</request>
-            <request>POST</request>
-            <request type="ChargeRequest">
+            <arg>default</arg>
+            <arg>/api/charge</arg>
+            <arg>POST</arg>
+            <arg type="ChargeRequest">
                 <amount>100</amount>
                 <currency>USD</currency>
-            </request>
-            <request>application/json</request>
-            <request>Bearer secret</request>
-            <response type="HttpTestResult">
+            </arg>
+            <arg>application/json</arg>
+            <arg>Bearer secret</arg>
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>{"transactionId":"tx-777","status":"SUCCESS"}</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="endpoint excludes request body fields">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/excluded-body</request>
-            <request>POST</request>
-            <request type="ChargeRequest">
+            <arg>default</arg>
+            <arg>/api/excluded-body</arg>
+            <arg>POST</arg>
+            <arg type="ChargeRequest">
                 <amount>100</amount>
                 <currency>USD</currency>
-            </request>
-            <request>application/json</request>
-            <request>Bearer secret</request>
-            <response type="HttpTestResult">
+            </arg>
+            <arg>application/json</arg>
+            <arg>Bearer secret</arg>
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>ok</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="endpoint excludes request header">
             <bean>httpClient</bean>
             <method>getWithHeader</method>
-            <request>/api/excluded-header</request>
-            <request>X-Endpoint-Transient</request>
-            <request>actual</request>
-            <response type="HttpTestResult">
+            <arg>/api/excluded-header</arg>
+            <arg>X-Endpoint-Transient</arg>
+            <arg>actual</arg>
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>ok</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="body mismatch">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/charge</request>
-            <request>POST</request>
-            <request type="ChargeRequest">
+            <arg>default</arg>
+            <arg>/api/charge</arg>
+            <arg>POST</arg>
+            <arg type="ChargeRequest">
                 <amount>999</amount>
                 <currency>USD</currency>
-            </request>
-            <request>application/json</request>
-            <request>Bearer secret</request>
-            <response type="HttpTestResult">
+            </arg>
+            <arg>application/json</arg>
+            <arg>Bearer secret</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="missing header">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/charge</request>
-            <request>POST</request>
-            <request type="ChargeRequest">
+            <arg>default</arg>
+            <arg>/api/charge</arg>
+            <arg>POST</arg>
+            <arg type="ChargeRequest">
                 <amount>100</amount>
                 <currency>USD</currency>
-            </request>
-            <request>application/json</request>
-            <request>Bearer wrong</request>
-            <response type="HttpTestResult">
+            </arg>
+            <arg>application/json</arg>
+            <arg>Bearer wrong</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="404 fallback">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/unknown</request>
-            <response type="HttpTestResult">
+            <arg>/api/unknown</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="404 logs large body">
             <bean>httpClient</bean>
             <method>postLarge</method>
-            <request>/api/unknown-large</request>
-            <response type="HttpTestResult">
+            <arg>/api/unknown-large</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="response queue">
             <test type="Part" name="first">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/retry</request>
-                <response type="HttpTestResult">
+                <arg>/api/retry</arg>
+                <result type="HttpTestResult">
                     <status>503</status>
                     <body>Temporary Unavailable</body>
-                </response>
+                </result>
             </test>
             <test type="Part" name="second">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/retry</request>
-                <response type="HttpTestResult">
+                <arg>/api/retry</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>ok</body>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="connection reset">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/reset</request>
-            <response type="HttpTestResult">
+            <arg>/api/reset</arg>
+            <result type="HttpTestResult">
                 <status>-1</status>
                 <body>IOException</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="drop connection">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/drop</request>
-            <response type="HttpTestResult">
+            <arg>/api/drop</arg>
+            <result type="HttpTestResult">
                 <status>-1</status>
                 <body>IOException</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="text body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/text</request>
-            <request>POST</request>
-            <request>hello</request>
-            <request>text/plain; charset=UTF-8</request>
-            <request>none</request>
-            <response type="HttpTestResult">
+            <arg>default</arg>
+            <arg>/api/text</arg>
+            <arg>POST</arg>
+            <arg>hello</arg>
+            <arg>text/plain; charset=UTF-8</arg>
+            <arg>none</arg>
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>world</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="method serde override">
             <bean>httpClient</bean>
             <method>post</method>
-            <request>/api/method</request>
-            <request type="ChargeRequest">
+            <arg>/api/method</arg>
+            <arg type="ChargeRequest">
                 <amount>100</amount>
                 <currency>USD</currency>
-            </request>
-            <response type="HttpTestResult">
+            </arg>
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>{"transactionId":"tx-method","status":"SUCCESS"}</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="billing gateway over ssl">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>billingGateway</request>
-            <request>/api/charge</request>
-            <request>POST</request>
-            <request type="ChargeRequest">
+            <arg>billingGateway</arg>
+            <arg>/api/charge</arg>
+            <arg>POST</arg>
+            <arg type="ChargeRequest">
                 <amount>100</amount>
                 <currency>USD</currency>
-            </request>
-            <request>application/json</request>
-            <request>none</request>
-            <response type="HttpTestResult">
+            </arg>
+            <arg>application/json</arg>
+            <arg>none</arg>
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>{"transactionId":"tx-billing","status":"SUCCESS"}</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="async request is awaited">
             <test type="Part" name="start">
                 <bean>httpClient</bean>
                 <method>getAsync</method>
-                <request>/api/async</request>
+                <arg>/api/async</arg>
             </test>
             <test type="Part" name="await">
                 <bean>httpClient</bean>
                 <method>awaitAsync</method>
-                <response type="HttpTestResult">
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>async</body>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="query matches">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/query?mode=fast&amp;extra=1</request>
-            <response type="HttpTestResult">
+            <arg>/api/query?mode=fast&amp;extra=1</arg>
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>fast</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="query mismatch">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/query?mode=slow</request>
-            <response type="HttpTestResult">
+            <arg>/api/query?mode=slow</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="query-only url">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/query?mode=fast2</request>
+            <arg>/api/query?mode=fast2</arg>
             <webStubCall name="default">
                 <request>
                     <url>?mode=fast2</url>
@@ -391,29 +391,29 @@
                     <body>fast2</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>fast2</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="stub without request">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/plain</request>
+            <arg>/api/plain</arg>
             <webStubCall name="default">
                 <response status="200">
                     <body>any</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>any</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="stub without url">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/plain</request>
+            <arg>/api/plain</arg>
             <webStubCall name="default">
                 <request>
                     <method>GET</method>
@@ -422,10 +422,10 @@
                     <body>no-url</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>no-url</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="stub without method">
             <webStubCall name="default">
@@ -439,36 +439,36 @@
             <test type="Part" name="get">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/plain</request>
-                <response type="HttpTestResult">
+                <arg>/api/plain</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>no-method</body>
-                </response>
+                </result>
             </test>
             <test type="Part" name="post">
                 <bean>httpClient</bean>
                 <method>request</method>
-                <request>default</request>
-                <request>/api/plain</request>
-                <request>POST</request>
-                <request>ignored</request>
-                <request>text/plain; charset=UTF-8</request>
-                <request>none</request>
-                <response type="HttpTestResult">
+                <arg>default</arg>
+                <arg>/api/plain</arg>
+                <arg>POST</arg>
+                <arg>ignored</arg>
+                <arg>text/plain; charset=UTF-8</arg>
+                <arg>none</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>no-method</body>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="unnamed stub on any server">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>billingGateway</request>
-            <request>/api/charge</request>
-            <request>GET</request>
-            <request>none</request>
-            <request>none</request>
-            <request>none</request>
+            <arg>billingGateway</arg>
+            <arg>/api/charge</arg>
+            <arg>GET</arg>
+            <arg>none</arg>
+            <arg>none</arg>
+            <arg>none</arg>
             <webStubCall>
                 <request>
                     <url>/api/charge</url>
@@ -481,15 +481,15 @@
                     </body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>{"transactionId":"tx-any","status":"SUCCESS"}</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="default response status">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/status-default</request>
+            <arg>/api/status-default</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/status-default</url>
@@ -499,15 +499,15 @@
                     <body>default-status</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>default-status</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="connection close">
             <bean>httpClient</bean>
             <method>getClose</method>
-            <request>/api/plain</request>
+            <arg>/api/plain</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/plain</url>
@@ -517,15 +517,15 @@
                     <body>closed</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>closed</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="missing response serializer">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/no-serializer</request>
+            <arg>/api/no-serializer</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/no-serializer</url>
@@ -535,11 +535,14 @@
                     <body>no-serializer</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>500</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="response without content type">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <arg>/api/no-serializer</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/no-serializer</url>
@@ -552,12 +555,9 @@
                     <body>no-serializer</body>
                 </response>
             </webStubCall>
-            <bean>httpClient</bean>
-            <method>get</method>
-            <request>/api/no-serializer</request>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>500</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="unrecognized content type">
             <webStubCall name="default">
@@ -573,38 +573,38 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>request</method>
-                <request>default</request>
-                <request>/api/no-deserializer</request>
-                <request>POST</request>
-                <request>hello</request>
-                <request>application/x-unknown</request>
-                <request>none</request>
-                <response type="HttpTestResult">
+                <arg>default</arg>
+                <arg>/api/no-deserializer</arg>
+                <arg>POST</arg>
+                <arg>hello</arg>
+                <arg>application/x-unknown</arg>
+                <arg>none</arg>
+                <result type="HttpTestResult">
                     <status>500</status>
-                </response>
+                </result>
             </test>
             <test type="Part" name="empty content type">
                 <bean>httpClient</bean>
                 <method>request</method>
-                <request>default</request>
-                <request>/api/no-deserializer</request>
-                <request>POST</request>
-                <request>hello</request>
-                <request>;</request>
-                <request>none</request>
-                <response type="HttpTestResult">
+                <arg>default</arg>
+                <arg>/api/no-deserializer</arg>
+                <arg>POST</arg>
+                <arg>hello</arg>
+                <arg>;</arg>
+                <arg>none</arg>
+                <result type="HttpTestResult">
                     <status>500</status>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="target class from stub body">
             <bean>httpClient</bean>
             <method>post</method>
-            <request>/api/no-target-class</request>
-            <request type="ChargeRequest">
+            <arg>/api/no-target-class</arg>
+            <arg type="ChargeRequest">
                 <amount>1</amount>
                 <currency>USD</currency>
-            </request>
+            </arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/no-target-class</url>
@@ -618,10 +618,10 @@
                     <body>inferred-target</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>inferred-target</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="request target class mismatch">
             <webStubCall name="default">
@@ -640,14 +640,14 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>post</method>
-                <request>/api/type-mismatch</request>
-                <request type="ChargeRequest">
+                <arg>/api/type-mismatch</arg>
+                <arg type="ChargeRequest">
                     <amount>1</amount>
                     <currency>USD</currency>
-                </request>
-                <response type="HttpTestResult">
+                </arg>
+                <result type="HttpTestResult">
                     <status>500</status>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="malformed request body">
@@ -667,21 +667,21 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>request</method>
-                <request>default</request>
-                <request>/api/typed</request>
-                <request>POST</request>
-                <request>not-json</request>
-                <request>text/plain; charset=UTF-8</request>
-                <request>none</request>
-                <response type="HttpTestResult">
+                <arg>default</arg>
+                <arg>/api/typed</arg>
+                <arg>POST</arg>
+                <arg>not-json</arg>
+                <arg>text/plain; charset=UTF-8</arg>
+                <arg>none</arg>
+                <result type="HttpTestResult">
                     <status>404</status>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="fault without type">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/plain</request>
+            <arg>/api/plain</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/plain</url>
@@ -689,22 +689,22 @@
                 </request>
                 <response fault=""/>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>500</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="unknown server">
             <bean>webServerManager</bean>
             <method>getUrl</method>
-            <request>unknown</request>
-            <response type="IllegalStateException">
+            <arg>unknown</arg>
+            <result type="IllegalStateException">
                 <message>Web server [unknown] is not configured. Known servers: [default, billingGateway]</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="method override uses endpoint serializer">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/method</request>
+            <arg>/api/method</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/method</url>
@@ -714,20 +714,20 @@
                     <body>method-get</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>method-get</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="method override uses endpoint deserializer">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/method</request>
-            <request>PUT</request>
-            <request>hello</request>
-            <request>text/plain; charset=UTF-8</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/method</arg>
+            <arg>PUT</arg>
+            <arg>hello</arg>
+            <arg>text/plain; charset=UTF-8</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/method</url>
@@ -738,20 +738,20 @@
                     <body>put-ok</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>put-ok</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="method without override">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/method</request>
-            <request>DELETE</request>
-            <request>none</request>
-            <request>text/plain; charset=UTF-8</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/method</arg>
+            <arg>DELETE</arg>
+            <arg>none</arg>
+            <arg>text/plain; charset=UTF-8</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/method</url>
@@ -761,18 +761,18 @@
                     <body>deleted</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>deleted</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="connection close on not found">
             <bean>httpClient</bean>
             <method>getClose</method>
-            <request>/api/unknown-close</request>
-            <response type="HttpTestResult">
+            <arg>/api/unknown-close</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="named stub on other server">
             <webStubCall name="default">
@@ -790,15 +790,15 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>request</method>
-                <request>billingGateway</request>
-                <request>/api/charge</request>
-                <request>GET</request>
-                <request>none</request>
-                <request>none</request>
-                <request>none</request>
-                <response type="HttpTestResult">
+                <arg>billingGateway</arg>
+                <arg>/api/charge</arg>
+                <arg>GET</arg>
+                <arg>none</arg>
+                <arg>none</arg>
+                <arg>none</arg>
+                <result type="HttpTestResult">
                     <status>404</status>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="named stub without request stays on its server">
@@ -810,16 +810,16 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/named-only</request>
-                <response type="HttpTestResult">
+                <arg>/api/named-only</arg>
+                <result type="HttpTestResult">
                     <status>404</status>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="response body for undeclared endpoint">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/undeclared-response</request>
+            <arg>/api/undeclared-response</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/undeclared-response</url>
@@ -829,11 +829,14 @@
                     <body>undeclared</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>500</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="response body inferred for undeclared endpoint">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <arg>/api/undeclared-inferred</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/undeclared-inferred</url>
@@ -848,13 +851,10 @@
                     </body>
                 </response>
             </webStubCall>
-            <bean>httpClient</bean>
-            <method>get</method>
-            <request>/api/undeclared-inferred</request>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>{"value":"inferred"}</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="request body for undeclared endpoint">
             <webStubCall name="default">
@@ -873,14 +873,14 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>post</method>
-                <request>/api/undeclared-request</request>
-                <request type="ChargeRequest">
+                <arg>/api/undeclared-request</arg>
+                <arg type="ChargeRequest">
                     <amount>1</amount>
                     <currency>USD</currency>
-                </request>
-                <response type="HttpTestResult">
+                </arg>
+                <result type="HttpTestResult">
                     <status>500</status>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="declared query parameter is absent">
@@ -896,16 +896,16 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/query</request>
-                <response type="HttpTestResult">
+                <arg>/api/query</arg>
+                <result type="HttpTestResult">
                     <status>404</status>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="empty headers declaration">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/plain</request>
+            <arg>/api/plain</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/plain</url>
@@ -915,15 +915,15 @@
                     <body>any-headers</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>any-headers</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="empty query in stub url">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/query?mode=any</request>
+            <arg>/api/query?mode=any</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/query?</url>
@@ -933,15 +933,15 @@
                     <body>any-query</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>any-query</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="endpoint path template">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/brace/42</request>
+            <arg>/api/brace/42</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/brace/42</url>
@@ -951,15 +951,15 @@
                     <body>brace</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>brace</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="endpoint path single char wildcard">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/single/a/leaf</request>
+            <arg>/api/single/a/leaf</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/single/a/leaf</url>
@@ -969,40 +969,40 @@
                     <body>single</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>single</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="websocket endpoint requires upgrade">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/ws/chat</request>
-            <response type="HttpTestResult">
+            <arg>/api/ws/chat</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="sse endpoint requires get">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/stream/quotes</request>
-            <request>POST</request>
-            <request>ping</request>
-            <request>text/plain; charset=UTF-8</request>
-            <request>none</request>
-            <response type="HttpTestResult">
+            <arg>default</arg>
+            <arg>/api/stream/quotes</arg>
+            <arg>POST</arg>
+            <arg>ping</arg>
+            <arg>text/plain; charset=UTF-8</arg>
+            <arg>none</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer json body">
             <bean>httpClient</bean>
             <method>post</method>
-            <request>/api/infer-json</request>
-            <request type="ChargeRequest">
+            <arg>/api/infer-json</arg>
+            <arg type="ChargeRequest">
                 <amount>1</amount>
                 <currency>USD</currency>
-            </request>
+            </arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-json</url>
@@ -1016,20 +1016,20 @@
                     <body>json-inferred</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>json-inferred</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer text body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-text</request>
-            <request>POST</request>
-            <request>hello</request>
-            <request>text/plain; charset=UTF-8</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-text</arg>
+            <arg>POST</arg>
+            <arg>hello</arg>
+            <arg>text/plain; charset=UTF-8</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-text</url>
@@ -1040,20 +1040,20 @@
                     <body>text-inferred</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>text-inferred</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer form body to pojo">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-form</request>
-            <request>POST</request>
-            <request>amount=1.00&amp;currency=USD</request>
-            <request>application/x-www-form-urlencoded; charset=UTF-8</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-form</arg>
+            <arg>POST</arg>
+            <arg>amount=1.00&amp;currency=USD</arg>
+            <arg>application/x-www-form-urlencoded; charset=UTF-8</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-form</url>
@@ -1067,20 +1067,20 @@
                     <body>form-inferred</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>form-inferred</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer form body to map">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-form-map</request>
-            <request>POST</request>
-            <request>amount=1.00&amp;note=hello+world&amp;tag=a&amp;tag=b</request>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-form-map</arg>
+            <arg>POST</arg>
+            <arg>amount=1.00&amp;note=hello+world&amp;tag=a&amp;tag=b</arg>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-form-map</url>
@@ -1096,15 +1096,15 @@
                     <body>map-inferred</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>map-inferred</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form response serialization">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/form-response</request>
+            <arg>/api/form-response</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-response</url>
@@ -1117,20 +1117,20 @@
                     </body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>amount=1.00&amp;note=hello+world</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer xml body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-xml</request>
-            <request>POST</request>
-            <request>&lt;ChargeRequest>&lt;amount>1.00&lt;/amount>&lt;currency>USD&lt;/currency>&lt;/ChargeRequest></request>
-            <request>application/xml</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-xml</arg>
+            <arg>POST</arg>
+            <arg>&lt;ChargeRequest>&lt;amount>1.00&lt;/amount>&lt;currency>USD&lt;/currency>&lt;/ChargeRequest></arg>
+            <arg>application/xml</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-xml</url>
@@ -1144,20 +1144,20 @@
                     <body>xml-inferred</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>xml-inferred</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="explicit type wins over content type">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/text</request>
-            <request>POST</request>
-            <request>hello</request>
-            <request>application/json</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/text</arg>
+            <arg>POST</arg>
+            <arg>hello</arg>
+            <arg>application/json</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/text</url>
@@ -1168,15 +1168,15 @@
                     <body>explicit</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>explicit</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="response format inferred from content type">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/infer-response</request>
+            <arg>/api/infer-response</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-response</url>
@@ -1192,15 +1192,15 @@
                     </body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>{"transactionId":"tx-1","status":"SUCCESS"}</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="empty response body">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/status-default</request>
+            <arg>/api/status-default</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/status-default</url>
@@ -1212,9 +1212,9 @@
                     </headers>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="stub priority on shared path">
             <webStubCall name="default">
@@ -1238,20 +1238,20 @@
             <test type="Part" name="first stub does not match">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/query?mode=fast</request>
-                <response type="HttpTestResult">
+                <arg>/api/query?mode=fast</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>fast</body>
-                </response>
+                </result>
             </test>
             <test type="Part" name="second stub does not match">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/query?mode=slow</request>
-                <response type="HttpTestResult">
+                <arg>/api/query?mode=slow</arg>
+                <result type="HttpTestResult">
                     <status>409</status>
                     <body>slow</body>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="percent-encoded query value">
@@ -1267,20 +1267,20 @@
             <test type="Part" name="escaped space">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/query?name=John%20Doe</request>
-                <response type="HttpTestResult">
+                <arg>/api/query?name=John%20Doe</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>encoded</body>
-                </response>
+                </result>
             </test>
             <test type="Part" name="plus sign">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/query?name=John+Doe</request>
-                <response type="HttpTestResult">
+                <arg>/api/query?name=John+Doe</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>encoded</body>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="exact stub is preferred over pattern">
@@ -1305,26 +1305,26 @@
             <test type="Part" name="exact path">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/wild/leaf</request>
-                <response type="HttpTestResult">
+                <arg>/api/wild/leaf</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>exact</body>
-                </response>
+                </result>
             </test>
             <test type="Part" name="pattern path">
                 <bean>httpClient</bean>
                 <method>get</method>
-                <request>/api/wild/other</request>
-                <response type="HttpTestResult">
+                <arg>/api/wild/other</arg>
+                <result type="HttpTestResult">
                     <status>200</status>
                     <body>pattern</body>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="unicode response body">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/query?lang=ru</request>
+            <arg>/api/query?lang=ru</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/query?lang=ru</url>
@@ -1337,22 +1337,22 @@
                     <body>Привет, мир! Тест ✓</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>Привет, мир! Тест ✓</body>
-            </response>
+            </result>
         </test>
     </test>
     <test type="Container" name="form">
         <test type="Case" name="form body to map">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/form-map</request>
-            <request>POST</request>
-            <request>amount=1.00&amp;note=hello+world&amp;tag=a&amp;tag=b</request>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/form-map</arg>
+            <arg>POST</arg>
+            <arg>amount=1.00&amp;note=hello+world&amp;tag=a&amp;tag=b</arg>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-map</url>
@@ -1361,8 +1361,8 @@
                         <amount>1.00</amount>
                         <note>hello world</note>
                         <tag type="ArrayList">
-                            <item>a</item>
-                            <item>b</item>
+                            <tag>a</tag>
+                            <tag>b</tag>
                         </tag>
                     </body>
                 </request>
@@ -1370,20 +1370,20 @@
                     <body>map</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>map</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form body to nested pojo">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/form-nested</request>
-            <request>POST</request>
-            <request>amount=10.00&amp;address.city=Moscow&amp;address.zip=101&amp;tags=a&amp;tags=b&amp;codes=x&amp;codes=y</request>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/form-nested</arg>
+            <arg>POST</arg>
+            <arg>amount=10.00&amp;address.city=Moscow&amp;address.zip=101&amp;tags=a&amp;tags=b&amp;codes=x&amp;codes=y</arg>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-nested</url>
@@ -1404,20 +1404,20 @@
                     <body>nested</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>nested</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form parsing edges">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/form-map</request>
-            <request>POST</request>
-            <request>note=hello%20world&amp;plus=a+b&amp;flag&amp;&amp;</request>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/form-map</arg>
+            <arg>POST</arg>
+            <arg>note=hello%20world&amp;plus=a+b&amp;flag&amp;&amp;</arg>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-map</url>
@@ -1432,28 +1432,28 @@
                     <body>edges</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>edges</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form conflicting path">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/form-conflict</request>
-            <request>POST</request>
-            <request>amount=1&amp;amount.currency=USD</request>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
-            <response type="HttpTestResult">
+            <arg>default</arg>
+            <arg>/api/form-conflict</arg>
+            <arg>POST</arg>
+            <arg>amount=1&amp;amount.currency=USD</arg>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
+            <result type="HttpTestResult">
                 <status>404</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form response from map">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/form-response-map</request>
+            <arg>/api/form-response-map</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-response-map</url>
@@ -1464,22 +1464,22 @@
                         <amount>1.00</amount>
                         <note>hello world</note>
                         <tag type="ArrayList">
-                            <item>a</item>
-                            <item>b</item>
+                            <tag>a</tag>
+                            <tag>b</tag>
                         </tag>
                         <empty></empty>
                     </body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>amount=1.00&amp;note=hello+world&amp;tag=a&amp;tag=b&amp;empty=</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form response from pojo">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/form-response-pojo</request>
+            <arg>/api/form-response-pojo</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-response-pojo</url>
@@ -1499,20 +1499,20 @@
                     </body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>amount=10.00&amp;address.city=Moscow&amp;address.zip=101&amp;tags=a&amp;tags=b&amp;codes=x&amp;codes=y</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer vendor json body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-vendor-json</request>
-            <request>POST</request>
-            <request>{"amount":"1","currency":"USD"}</request>
-            <request>application/vnd.test+json</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-vendor-json</arg>
+            <arg>POST</arg>
+            <arg>{"amount":"1","currency":"USD"}</arg>
+            <arg>application/vnd.test+json</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-vendor-json</url>
@@ -1526,20 +1526,20 @@
                     <body>vendor-json</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>vendor-json</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer vendor xml body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-vendor-xml</request>
-            <request>POST</request>
-            <request>&lt;ChargeRequest>&lt;amount>1.00&lt;/amount>&lt;currency>USD&lt;/currency>&lt;/ChargeRequest></request>
-            <request>application/problem+xml</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-vendor-xml</arg>
+            <arg>POST</arg>
+            <arg>&lt;ChargeRequest>&lt;amount>1.00&lt;/amount>&lt;currency>USD&lt;/currency>&lt;/ChargeRequest></arg>
+            <arg>application/problem+xml</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-vendor-xml</url>
@@ -1553,20 +1553,20 @@
                     <body>vendor-xml</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>vendor-xml</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer binary body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-bytes</request>
-            <request>POST</request>
-            <request>abc</request>
-            <request>application/octet-stream</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-bytes</arg>
+            <arg>POST</arg>
+            <arg>abc</arg>
+            <arg>application/octet-stream</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-bytes</url>
@@ -1577,20 +1577,20 @@
                     <body>binary</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>binary</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form empty body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/form-map</request>
-            <request>POST</request>
-            <request xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/form-map</arg>
+            <arg>POST</arg>
+            <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-map</url>
@@ -1601,20 +1601,20 @@
                     <body>empty</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>empty</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form empty pair">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/form-map</request>
-            <request>POST</request>
-            <request>a=1&amp;&amp;b=2</request>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/form-map</arg>
+            <arg>POST</arg>
+            <arg>a=1&amp;&amp;b=2</arg>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-map</url>
@@ -1628,20 +1628,20 @@
                     <body>empty-pair</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>empty-pair</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form request to multimap">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/form-multimap</request>
-            <request>POST</request>
-            <request>a=1&amp;a=2</request>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/form-multimap</arg>
+            <arg>POST</arg>
+            <arg>a=1&amp;a=2</arg>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-multimap</url>
@@ -1655,15 +1655,15 @@
                     <body>multimap</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>multimap</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form response from multimap">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/form-response-multi</request>
+            <arg>/api/form-response-multi</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-response-multi</url>
@@ -1676,15 +1676,15 @@
                     </body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>amount=1.00&amp;tag=a</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form response with array">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/form-response-array</request>
+            <arg>/api/form-response-array</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-response-array</url>
@@ -1693,21 +1693,21 @@
                 <response status="200">
                     <body type="LinkedHashMap">
                         <codes type="String[]">
-                            <item>x</item>
-                            <item>y</item>
+                            <codes>x</codes>
+                            <codes>y</codes>
                         </codes>
                     </body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>codes=x&amp;codes=y</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form response with null field">
             <bean>httpClient</bean>
             <method>get</method>
-            <request>/api/form-response-profile</request>
+            <arg>/api/form-response-profile</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-response-profile</url>
@@ -1719,20 +1719,20 @@
                     </body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>name=Ivan&amp;note=</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer text json body">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-json</request>
-            <request>POST</request>
-            <request>{"amount":"1","currency":"USD"}</request>
-            <request>text/json</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-json</arg>
+            <arg>POST</arg>
+            <arg>{"amount":"1","currency":"USD"}</arg>
+            <arg>text/json</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-json</url>
@@ -1746,20 +1746,20 @@
                     <body>text-json</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>text-json</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer text body with charset">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/infer-text</request>
-            <request>POST</request>
-            <request>hello</request>
-            <request>text/plain;charset=UTF-8</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/infer-text</arg>
+            <arg>POST</arg>
+            <arg>hello</arg>
+            <arg>text/plain;charset=UTF-8</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-text</url>
@@ -1770,12 +1770,15 @@
                     <body>text-charset</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>text-charset</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer yaml response">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <arg>/api/infer-yaml</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-yaml</url>
@@ -1788,14 +1791,14 @@
                     <body>yaml</body>
                 </response>
             </webStubCall>
-            <bean>httpClient</bean>
-            <method>get</method>
-            <request>/api/infer-yaml</request>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>500</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="infer vendor yaml response">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <arg>/api/infer-vendor-yaml</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/infer-vendor-yaml</url>
@@ -1808,22 +1811,19 @@
                     <body>yaml</body>
                 </response>
             </webStubCall>
-            <bean>httpClient</bean>
-            <method>get</method>
-            <request>/api/infer-vendor-yaml</request>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>500</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form request to generic map">
             <bean>httpClient</bean>
             <method>request</method>
-            <request>default</request>
-            <request>/api/form-generic</request>
-            <request>POST</request>
-            <request>a=1</request>
-            <request>application/x-www-form-urlencoded</request>
-            <request>none</request>
+            <arg>default</arg>
+            <arg>/api/form-generic</arg>
+            <arg>POST</arg>
+            <arg>a=1</arg>
+            <arg>application/x-www-form-urlencoded</arg>
+            <arg>none</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/form-generic</url>
@@ -1836,10 +1836,10 @@
                     <body>generic</body>
                 </response>
             </webStubCall>
-            <response type="HttpTestResult">
+            <result type="HttpTestResult">
                 <status>200</status>
                 <body>generic</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form conflicting nested path">
             <webStubCall name="default">
@@ -1855,15 +1855,15 @@
             <test type="Part" name="call">
                 <bean>httpClient</bean>
                 <method>request</method>
-                <request>default</request>
-                <request>/api/form-conflict</request>
-                <request>POST</request>
-                <request>amount=10&amp;amount.currency=USD</request>
-                <request>application/x-www-form-urlencoded</request>
-                <request>none</request>
-                <response type="HttpTestResult">
+                <arg>default</arg>
+                <arg>/api/form-conflict</arg>
+                <arg>POST</arg>
+                <arg>amount=10&amp;amount.currency=USD</arg>
+                <arg>application/x-www-form-urlencoded</arg>
+                <arg>none</arg>
+                <result type="HttpTestResult">
                     <status>404</status>
-                </response>
+                </result>
             </test>
         </test>
     </test>
@@ -1875,15 +1875,15 @@
                     <text>lost</text>
                 </data>
             </inboundMessage>
-            <response type="IllegalStateException">
+            <result type="IllegalStateException">
                 <message>No active SSE connection for server [default] and url [/api/stream/quotes]</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="stream events">
             <test type="Part" name="subscribe">
                 <bean>sseClient</bean>
                 <method>subscribe</method>
-                <request>/api/stream/quotes</request>
+                <arg>/api/stream/quotes</arg>
             </test>
             <test type="Part" name="send event">
                 <inboundMessage type="Sse" connection="default" url="/api/stream/quotes">
@@ -1897,11 +1897,11 @@
             <test type="Part" name="await event">
                 <bean>sseClient</bean>
                 <method>awaitEvent</method>
-                <response type="SseReceivedEvent">
+                <result type="SseReceivedEvent">
                     <id>1</id>
                     <event>quote</event>
                     <data>{"text":"hello"}</data>
-                </response>
+                </result>
             </test>
             <test type="Part" name="close">
                 <bean>sseClient</bean>
@@ -1912,7 +1912,7 @@
             <test type="Part" name="subscribe">
                 <bean>sseClient</bean>
                 <method>subscribe</method>
-                <request>/api/stream/plain</request>
+                <arg>/api/stream/plain</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="Sse" connection="default" url="/api/stream/plain">
@@ -1925,12 +1925,12 @@ b</data>
             <test type="Part" name="await">
                 <bean>sseClient</bean>
                 <method>awaitEvent</method>
-                <response type="SseReceivedEvent">
+                <result type="SseReceivedEvent">
                     <event>note</event>
                     <data>a
 b</data>
                     <comment>ping</comment>
-                </response>
+                </result>
             </test>
             <test type="Part" name="close">
                 <bean>sseClient</bean>
@@ -1941,7 +1941,7 @@ b</data>
             <test type="Part" name="subscribe">
                 <bean>sseClient</bean>
                 <method>subscribe</method>
-                <request>/api/stream/plain</request>
+                <arg>/api/stream/plain</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="Sse" connection="default" url="/api/stream/plain">
@@ -1951,9 +1951,9 @@ b</data>
             <test type="Part" name="await">
                 <bean>sseClient</bean>
                 <method>awaitEvent</method>
-                <response type="SseReceivedEvent">
+                <result type="SseReceivedEvent">
                     <comment>keep-alive</comment>
-                </response>
+                </result>
             </test>
             <test type="Part" name="close">
                 <bean>sseClient</bean>
@@ -1964,19 +1964,22 @@ b</data>
             <test type="Part" name="subscribe">
                 <bean>sseClient</bean>
                 <method>subscribe</method>
-                <request>/api/stream/plain</request>
+                <arg>/api/stream/plain</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="Sse" connection="default" url="/api/stream/plain">
                     <event>note</event>
-                    <data>first&#13;&#10;second&#13;third&#8232;fourth</data>
-                    <comment>ping&#13;&#10;pong</comment>
+                    <data>first&#xd;
+second&#xd;third
+fourth</data>
+                    <comment>ping&#xd;
+pong</comment>
                 </inboundMessage>
             </test>
             <test type="Part" name="await">
                 <bean>sseClient</bean>
                 <method>awaitEvent</method>
-                <response type="SseReceivedEvent">
+                <result type="SseReceivedEvent">
                     <event>note</event>
                     <data>first
 second
@@ -1984,7 +1987,7 @@ third
 fourth</data>
                     <comment>ping
 pong</comment>
-                </response>
+                </result>
             </test>
             <test type="Part" name="close">
                 <bean>sseClient</bean>
@@ -1995,21 +1998,23 @@ pong</comment>
             <test type="Part" name="subscribe">
                 <bean>sseClient</bean>
                 <method>subscribe</method>
-                <request>/api/stream/plain</request>
+                <arg>/api/stream/plain</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="Sse" connection="default" url="/api/stream/plain">
                     <event>note</event>
-                    <data>value&#10;</data>
+                    <data>value
+</data>
                 </inboundMessage>
             </test>
             <test type="Part" name="await">
                 <bean>sseClient</bean>
                 <method>awaitEvent</method>
-                <response type="SseReceivedEvent">
+                <result type="SseReceivedEvent">
                     <event>note</event>
-                    <data>value&#10;</data>
-                </response>
+                    <data>value
+</data>
+                </result>
             </test>
             <test type="Part" name="close">
                 <bean>sseClient</bean>
@@ -2020,16 +2025,16 @@ pong</comment>
             <test type="Part" name="subscribe">
                 <bean>sseClient</bean>
                 <method>subscribe</method>
-                <request>/api/stream/no-serializer</request>
+                <arg>/api/stream/no-serializer</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="Sse" connection="default" url="/api/stream/no-serializer">
                     <event>x</event>
                     <data>payload</data>
                 </inboundMessage>
-                <response type="IllegalStateException">
+                <result type="IllegalStateException">
                     <message>No SSE serializer configured for /api/stream/no-serializer on server [default]</message>
-                </response>
+                </result>
             </test>
             <test type="Part" name="close">
                 <bean>sseClient</bean>
@@ -2044,21 +2049,21 @@ pong</comment>
                     <text>lost</text>
                 </payload>
             </inboundMessage>
-            <response type="IllegalStateException">
+            <result type="IllegalStateException">
                 <message>No active WebSocket connection for server [default] and url [/api/ws/chat]</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="text frames">
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/chat</request>
+                <arg>default</arg>
+                <arg>/api/ws/chat</arg>
             </test>
             <test type="Part" name="send">
                 <bean>wsClient</bean>
                 <method>sendText</method>
-                <request>{"text":"hello"}</request>
+                <arg>{"text":"hello"}</arg>
                 <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
                     <frameType>TEXT</frameType>
                     <payload type="ChatMessage">
@@ -2077,7 +2082,7 @@ pong</comment>
             <test type="Part" name="await">
                 <bean>wsClient</bean>
                 <method>awaitText</method>
-                <response>{"text":"мир"}</response>
+                <result>{"text":"мир"}</result>
             </test>
             <test type="Part" name="close">
                 <bean>wsClient</bean>
@@ -2088,14 +2093,14 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/chat</request>
+                <arg>default</arg>
+                <arg>/api/ws/chat</arg>
             </test>
             <test type="Part" name="send">
                 <bean>wsClient</bean>
                 <method>sendTextFragmented</method>
-                <request>{"text":"hel</request>
-                <request>lo"}</request>
+                <arg>{"text":"hel</arg>
+                <arg>lo"}</arg>
                 <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
                     <frameType>TEXT</frameType>
                     <payload type="ChatMessage">
@@ -2112,13 +2117,13 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/binary</request>
+                <arg>default</arg>
+                <arg>/api/ws/binary</arg>
             </test>
             <test type="Part" name="send">
                 <bean>wsClient</bean>
                 <method>sendBinary</method>
-                <request type="byte[]">AQID</request>
+                <arg type="byte[]">AQID</arg>
                 <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/binary">
                     <frameType>BINARY</frameType>
                     <payload type="byte[]">AQID</payload>
@@ -2133,7 +2138,7 @@ pong</comment>
             <test type="Part" name="await">
                 <bean>wsClient</bean>
                 <method>awaitBinary</method>
-                <response type="byte[]">BAUG</response>
+                <result type="byte[]">BAUG</result>
             </test>
             <test type="Part" name="close">
                 <bean>wsClient</bean>
@@ -2144,8 +2149,8 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/chat</request>
+                <arg>default</arg>
+                <arg>/api/ws/chat</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/chat">
@@ -2157,7 +2162,7 @@ pong</comment>
             <test type="Part" name="await">
                 <bean>wsClient</bean>
                 <method>awaitText</method>
-                <response>{"text":"auto"}</response>
+                <result>{"text":"auto"}</result>
             </test>
             <test type="Part" name="close">
                 <bean>wsClient</bean>
@@ -2168,8 +2173,8 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/binary</request>
+                <arg>default</arg>
+                <arg>/api/ws/binary</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/binary">
@@ -2179,7 +2184,7 @@ pong</comment>
             <test type="Part" name="await">
                 <bean>wsClient</bean>
                 <method>awaitBinary</method>
-                <response type="byte[]">AQID</response>
+                <result type="byte[]">AQID</result>
             </test>
             <test type="Part" name="close">
                 <bean>wsClient</bean>
@@ -2190,8 +2195,8 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/chat</request>
+                <arg>default</arg>
+                <arg>/api/ws/chat</arg>
             </test>
             <test type="Part" name="pong">
                 <bean>wsClient</bean>
@@ -2207,7 +2212,7 @@ pong</comment>
             <test type="Part" name="await">
                 <bean>wsClient</bean>
                 <method>awaitText</method>
-                <response>{"text":"after-pong"}</response>
+                <result>{"text":"after-pong"}</result>
             </test>
             <test type="Part" name="close">
                 <bean>wsClient</bean>
@@ -2218,19 +2223,19 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/raw</request>
+                <arg>default</arg>
+                <arg>/api/ws/raw</arg>
             </test>
             <test type="Part" name="send">
                 <bean>wsClient</bean>
                 <method>sendText</method>
-                <request>raw</request>
+                <arg>raw</arg>
                 <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/raw">
-                    <frameType>TEXT</frameType>
                     <exception>
                         <exceptionType>IllegalStateException</exceptionType>
                         <message>No WebSocket deserializer configured for /api/ws/raw</message>
                     </exception>
+                    <frameType>TEXT</frameType>
                     <payload>raw</payload>
                 </outboundMessage>
             </test>
@@ -2243,8 +2248,8 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/no-serializer</request>
+                <arg>default</arg>
+                <arg>/api/ws/no-serializer</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/no-serializer">
@@ -2252,9 +2257,9 @@ pong</comment>
                         <text>auto</text>
                     </payload>
                 </inboundMessage>
-                <response type="IllegalStateException">
+                <result type="IllegalStateException">
                     <message>No WebSocket serializer configured for /api/ws/no-serializer on server [default]</message>
-                </response>
+                </result>
             </test>
             <test type="Part" name="close">
                 <bean>wsClient</bean>
@@ -2265,8 +2270,8 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/raw</request>
+                <arg>default</arg>
+                <arg>/api/ws/raw</arg>
             </test>
             <test type="Part" name="send">
                 <inboundMessage type="WebSocketMessage" connection="default" url="/api/ws/raw">
@@ -2276,7 +2281,7 @@ pong</comment>
             <test type="Part" name="await">
                 <bean>wsClient</bean>
                 <method>awaitText</method>
-                <response type="String"></response>
+                <result></result>
             </test>
             <test type="Part" name="close">
                 <bean>wsClient</bean>
@@ -2286,16 +2291,16 @@ pong</comment>
         <test type="Case" name="unsupported version">
             <bean>wsClient</bean>
             <method>handshakeVersion</method>
-            <request>default</request>
-            <request>/api/ws/chat</request>
-            <request>14</request>
-            <response>426</response>
+            <arg>default</arg>
+            <arg>/api/ws/chat</arg>
+            <arg>14</arg>
+            <result>426</result>
         </test>
         <test type="Case" name="handshake rejected">
             <bean>wsClient</bean>
             <method>connectExpectError</method>
-            <request>default</request>
-            <request>/api/ws/chat</request>
+            <arg>default</arg>
+            <arg>/api/ws/chat</arg>
             <webStubCall name="default">
                 <request>
                     <url>/api/ws/chat</url>
@@ -2303,25 +2308,25 @@ pong</comment>
                 </request>
                 <response status="401"/>
             </webStubCall>
-            <response>WebSocketHandshakeException</response>
+            <result>WebSocketHandshakeException</result>
         </test>
         <test type="Case" name="malformed binary frame">
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>default</request>
-                <request>/api/ws/envelope</request>
+                <arg>default</arg>
+                <arg>/api/ws/envelope</arg>
             </test>
             <test type="Part" name="send">
                 <bean>wsClient</bean>
                 <method>sendBinary</method>
-                <request type="byte[]">cG9uZw==</request>
+                <arg type="byte[]">cG9uZw==</arg>
                 <outboundMessage type="WebSocketMessage" connection="default" url="/api/ws/envelope">
-                    <frameType>BINARY</frameType>
                     <exception>
                         <exceptionType>RuntimeException</exceptionType>
                         <message>Static bytes mismatch. Expected: 70696E67, got: 706F6E67</message>
                     </exception>
+                    <frameType>BINARY</frameType>
                     <payload type="byte[]">cG9uZw==</payload>
                 </outboundMessage>
             </test>
@@ -2334,13 +2339,13 @@ pong</comment>
             <test type="Part" name="connect">
                 <bean>wsClient</bean>
                 <method>connect</method>
-                <request>billingGateway</request>
-                <request>/api/ws/secure</request>
+                <arg>billingGateway</arg>
+                <arg>/api/ws/secure</arg>
             </test>
             <test type="Part" name="send">
                 <bean>wsClient</bean>
                 <method>sendText</method>
-                <request>{"text":"secure"}</request>
+                <arg>{"text":"secure"}</arg>
                 <outboundMessage type="WebSocketMessage" connection="billingGateway" url="/api/ws/secure">
                     <frameType>TEXT</frameType>
                     <payload type="ChatMessage">
@@ -2358,8 +2363,8 @@ pong</comment>
         <test type="Case" name="openapi response entity">
             <bean>miniApi</bean>
             <method>getCharge</method>
-            <request>tx-1</request>
-            <response type="ResponseEntity">
+            <arg>tx-1</arg>
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
@@ -2369,13 +2374,13 @@ pong</comment>
                     <transactionId>tx-tx-1</transactionId>
                     <status>SUCCESS</status>
                 </body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="openapi error response entity">
             <bean>miniApi</bean>
             <method>getCharge</method>
-            <request>bad</request>
-            <response type="ResponseEntity">
+            <arg>bad</arg>
+            <result type="ResponseEntity">
                 <statusCode>BAD_REQUEST</statusCode>
                 <statusCodeValue>400</statusCodeValue>
                 <headers>
@@ -2396,31 +2401,31 @@ pong</comment>
                     </errors>
                     <path>/mini/charge/bad</path>
                 </body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="openapi multipart">
             <bean>miniApi</bean>
             <method>upload</method>
-            <request>payload</request>
-            <response>file.txt:7</response>
+            <arg>payload</arg>
+            <result>file.txt:7</result>
         </test>
         <test type="Case" name="openapi plain method throws">
             <bean>miniApi</bean>
             <method>getChargePlain</method>
-            <request>bad</request>
-            <response type="HttpClientErrorException.BadRequest">
+            <arg>bad</arg>
+            <result type="HttpClientErrorException.BadRequest">
                 <statusCode>BAD_REQUEST</statusCode>
                 <rawStatusCode>400</rawStatusCode>
                 <responseHeaders>
                     <Content-Type>application/json</Content-Type>
                 </responseHeaders>
                 <message>400 Bad Request: "{"status":400,"error":"Bad Request","message":"Validation failed","errors":[{"codes":["Positive"],"arguments":null,"defaultMessage":"must be positive","objectName":"charge","field":"amount","rejectedValue":"abc","bindingFailure":false,"code":"Positive"}],"path":"/mini/charge/bad"}"</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="openapi excludes response body fields">
             <bean>miniApi</bean>
             <method>getExcluded</method>
-            <response type="ResponseEntity">
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
@@ -2430,12 +2435,12 @@ pong</comment>
                 <body type="LinkedHashMap">
                     <kept>value</kept>
                 </body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="test rest template request entity">
             <bean>miniRestClient</bean>
             <method>exchange</method>
-            <request type="RequestEntity">
+            <arg type="RequestEntity">
                 <url>/mini/echo</url>
                 <method>POST</method>
                 <headers>
@@ -2443,21 +2448,21 @@ pong</comment>
                     <X-Test>two</X-Test>
                 </headers>
                 <body>payload</body>
-            </request>
-            <response type="ResponseEntity">
+            </arg>
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
-                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                     <Content-Length>7</Content-Length>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 </headers>
                 <body>payload</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="test rest template excludes response body fields">
             <bean>miniRestClient</bean>
             <method>excluded</method>
-            <response type="ResponseEntity">
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
@@ -2467,117 +2472,117 @@ pong</comment>
                 <body type="LinkedHashMap">
                     <kept>value</kept>
                 </body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="test rest template http entity">
             <bean>miniRestClient</bean>
             <method>httpEntity</method>
-            <response type="HttpEntity">
+            <result type="HttpEntity">
                 <body>payload</body>
                 <headers>
                     <Accept-Language>en</Accept-Language>
                 </headers>
-            </response>
+            </result>
         </test>
         <test type="Case" name="test rest template multipart">
             <bean>miniRestClient</bean>
             <method>upload</method>
-            <request>payload</request>
-            <response type="ResponseEntity">
+            <arg>payload</arg>
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
-                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                     <Content-Length>10</Content-Length>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 </headers>
                 <body>file.txt:7</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="test rest template http client error">
             <bean>miniRestClient</bean>
             <method>badRequest</method>
-            <response type="HttpClientErrorException.BadRequest">
+            <result type="HttpClientErrorException.BadRequest">
                 <statusCode>BAD_REQUEST</statusCode>
                 <rawStatusCode>400</rawStatusCode>
                 <responseHeaders>
                     <Content-Type>application/json</Content-Type>
                 </responseHeaders>
                 <message>400 Bad Request: "{"status":400,"error":"Bad Request","message":"Validation failed","errors":[{"codes":["Positive"],"arguments":null,"defaultMessage":"must be positive","objectName":"charge","field":"amount","rejectedValue":"abc","bindingFailure":false,"code":"Positive"}],"path":"/mini/charge/bad"}"</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="test rest template repeated error header">
             <bean>miniRestClient</bean>
             <method>multiHeaderError</method>
-            <response type="HttpClientErrorException.BadRequest">
+            <result type="HttpClientErrorException.BadRequest">
                 <statusCode>BAD_REQUEST</statusCode>
                 <rawStatusCode>400</rawStatusCode>
                 <responseHeaders>
+                    <Content-Length>7</Content-Length>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                     <Warning>299 a</Warning>
                     <Warning>299 b</Warning>
-                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
-                    <Content-Length>7</Content-Length>
                 </responseHeaders>
                 <message>400 Bad Request: "invalid"</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="test rest template error excludes response header">
             <bean>miniRestClient</bean>
             <method>excludedError</method>
-            <response type="HttpClientErrorException.BadRequest">
+            <result type="HttpClientErrorException.BadRequest">
                 <statusCode>BAD_REQUEST</statusCode>
                 <rawStatusCode>400</rawStatusCode>
                 <responseHeaders>
-                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                     <Content-Length>7</Content-Length>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 </responseHeaders>
                 <message>400 Bad Request: "invalid"</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="openapi mock without base path">
             <bean>miniApiNoBasePath</bean>
             <method>getChargePlain</method>
-            <request>1</request>
-            <response type="ChargeResponse">
+            <arg>1</arg>
+            <result type="ChargeResponse">
                 <transactionId>tx-1</transactionId>
                 <status>SUCCESS</status>
-            </response>
+            </result>
         </test>
         <test type="Case" name="openapi with explicit rest template">
             <bean>miniApiExternal</bean>
             <method>getChargePlain</method>
-            <request>2</request>
-            <response type="ChargeResponse">
+            <arg>2</arg>
+            <result type="ChargeResponse">
                 <transactionId>tx-2</transactionId>
                 <status>SUCCESS</status>
-            </response>
+            </result>
         </test>
     </test>
     <test type="Container" name="http client">
         <test type="Case" name="request entity">
             <bean>miniHttpClient</bean>
             <method>exchange</method>
-            <request type="RequestEntity">
+            <arg type="RequestEntity">
                 <url>/mini/echo</url>
                 <method>POST</method>
                 <headers>
                     <X-Test>one</X-Test>
                 </headers>
                 <body>payload</body>
-            </request>
-            <response type="ResponseEntity">
+            </arg>
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
-                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                     <Content-Length>7</Content-Length>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 </headers>
                 <body>payload</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="client excludes response fields">
             <bean>miniHttpClient</bean>
             <method>excluded</method>
-            <response type="ResponseEntity">
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
@@ -2587,107 +2592,107 @@ pong</comment>
                 <body type="LinkedHashMap">
                     <kept>value</kept>
                 </body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="multipart">
             <bean>miniHttpClient</bean>
             <method>upload</method>
-            <request>payload</request>
-            <response type="ResponseEntity">
+            <arg>payload</arg>
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
-                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                     <Content-Length>10</Content-Length>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 </headers>
                 <body>file.txt:7</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="form urlencoded">
             <bean>miniHttpClient</bean>
             <method>form</method>
-            <request>hello</request>
-            <response type="ResponseEntity">
+            <arg>hello</arg>
+            <result type="ResponseEntity">
                 <statusCode>OK</statusCode>
                 <statusCodeValue>200</statusCodeValue>
                 <headers>
-                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                     <Content-Length>10</Content-Length>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 </headers>
                 <body>form:hello</body>
-            </response>
+            </result>
         </test>
         <test type="Case" name="statuses">
             <test type="Part" name="bad request">
                 <bean>miniHttpClient</bean>
                 <method>status</method>
-                <request>/mini/charge/bad</request>
-                <response>400</response>
+                <arg>/mini/charge/bad</arg>
+                <result>400</result>
             </test>
             <test type="Part" name="server error">
                 <bean>miniHttpClient</bean>
                 <method>status</method>
-                <request>/mini/fail</request>
-                <response>500</response>
+                <arg>/mini/fail</arg>
+                <result>500</result>
             </test>
         </test>
         <test type="Case" name="generic response">
             <bean>miniHttpClient</bean>
             <method>list</method>
-            <response>alpha,beta</response>
+            <result>alpha,beta</result>
         </test>
         <test type="Case" name="url variables">
             <bean>miniHttpClient</bean>
             <method>plainWithVariables</method>
-            <request>7</request>
-            <response>id-7</response>
+            <arg>7</arg>
+            <result>id-7</result>
         </test>
         <test type="Case" name="absolute url">
             <bean>miniHttpClient</bean>
             <method>absolute</method>
-            <response>id-1</response>
+            <result>id-1</result>
         </test>
         <test type="Case" name="bytes without content type">
             <bean>miniHttpClient</bean>
             <method>bytes</method>
-            <response>3</response>
+            <result>3</result>
         </test>
         <test type="Case" name="no content">
             <bean>miniHttpClient</bean>
             <method>noContent</method>
-            <response>204</response>
+            <result>204</result>
         </test>
         <test type="Case" name="customizer header">
             <bean>miniHttpClient</bean>
             <method>header</method>
-            <response>token-testHttpClient</response>
+            <result>token-testHttpClient</result>
         </test>
         <test type="Case" name="unsupported body">
             <bean>miniHttpClient</bean>
             <method>unsupportedBody</method>
-            <response>No HttpMessageConverter for io.github.dimkich.integration.testing.web.dto.ChatMessage and text/plain</response>
+            <result>No HttpMessageConverter for io.github.dimkich.integration.testing.web.dto.ChatMessage and text/plain</result>
         </test>
     </test>
     <test type="Container" name="client connections">
         <test type="Case" name="unknown test http client">
             <bean>miniConnectionProbe</bean>
             <method>unknownClient</method>
-            <response>Unknown test HTTP client [unknown]; declared clients: [testHttpClient]</response>
+            <result>Unknown test HTTP client [unknown]; declared clients: [testHttpClient]</result>
         </test>
         <test type="Case" name="unknown web server configuration">
             <bean>miniConnectionProbe</bean>
             <method>unknownServer</method>
-            <response>Web server 'unknown' is not configured. Known servers: [default, billingGateway]</response>
+            <result>Web server 'unknown' is not configured. Known servers: [default, billingGateway]</result>
         </test>
         <test type="Case" name="sse requires embedded environment">
             <bean>miniConnectionProbe</bean>
             <method>sseInMock</method>
-            <response>SSE and WebSocket connections require an embedded servlet web environment (RANDOM_PORT or DEFINED_PORT); the MOCK environment cannot stream</response>
+            <result>SSE and WebSocket connections require an embedded servlet web environment (RANDOM_PORT or DEFINED_PORT); the MOCK environment cannot stream</result>
         </test>
         <test type="Case" name="websocket without active connection">
             <bean>miniConnectionProbe</bean>
             <method>sendWebSocketWithoutConnection</method>
-            <response>No active WebSocket connection [default]</response>
+            <result>No active WebSocket connection [default]</result>
         </test>
     </test>
 </test>

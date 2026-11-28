@@ -81,8 +81,8 @@ Create the file `src/test/resources/tests/redis-user.xml`. In this example we wi
             <!-- Call the set method on the redisStringFacade bean -->
             <bean>redisStringFacade</bean>
             <method>set</method>
-            <request>user:session:100</request>
-            <request>ACTIVE</request>
+            <arg>user:session:100</arg>
+            <arg>ACTIVE</arg>
             
             <!-- Verify that the key was added to Redis -->
             <diff storage="redissonConnectionFactory">
@@ -93,17 +93,17 @@ Create the file `src/test/resources/tests/redis-user.xml`. In this example we wi
         <test type="Part" name="Step 2: Verifying session read">
             <bean>redisStringFacade</bean>
             <method>get</method>
-            <request>user:session:100</request>
+            <arg>user:session:100</arg>
             <!-- The method should return ACTIVE -->
-            <response>ACTIVE</response>
+            <result>ACTIVE</result>
         </test>
 
         <test type="Part" name="Step 3: Deleting the session">
             <bean>redisStringFacade</bean>
             <method>delete</method>
-            <request>user:session:100</request>
+            <arg>user:session:100</arg>
             <!-- The delete method returned true (success) -->
-            <response type="Boolean">true</response>
+            <result type="Boolean">true</result>
             
             <!-- Verify that the key was actually removed from Redis -->
             <diff storage="redissonConnectionFactory">

@@ -259,7 +259,7 @@ public class InitializationTest {
         TestConverter converter() {
             return t -> {
                 if (!t.isContainer()) {
-                    t.setName(t.getResponse().toString());
+                    t.setName(t.getResult().toString());
                 }
             };
         }
@@ -297,9 +297,18 @@ public class InitializationTest {
 
     public static class Bean1 {
         private int count;
+        private String lastArgs;
 
         public void init() {
             count++;
+        }
+
+        public void initWithArgs(String text, Integer number) {
+            lastArgs = text + ":" + number;
+        }
+
+        public String lastArgs() {
+            return lastArgs;
         }
 
         public int count() {

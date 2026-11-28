@@ -4,167 +4,167 @@
     <test type="Case" name="all">
         <bean>launcher</bean>
         <method>execute</method>
-        <request type="ArrayList">
+        <arg type="ArrayList">
             <item type="SelClass">io.github.dimkich.integration.testing.junit.SimpleTest</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #1</response>
-            <response>#1</response>
-            <response>after #1</response>
-            <response>before #2</response>
-            <response>before #2#1</response>
-            <response>#2#1</response>
-            <response>after #2#1</response>
-            <response>before #2#2</response>
-            <response>before #2#2#1</response>
-            <response>#2#2#1</response>
-            <response>after #2#2#1</response>
-            <response>before #2#2#2</response>
-            <response>#2#2#2</response>
-            <response>after #2#2#2</response>
-            <response>after #2#2</response>
-            <response>before #2#3</response>
-            <response>#2#3</response>
-            <response>after #2#3</response>
-            <response>after #2</response>
-            <response>before #3</response>
-            <response>#3</response>
-            <response>after #3</response>
-            <response>before #4</response>
-            <response>before #4#1</response>
-            <response>#4#1</response>
-            <response>after #4#1</response>
-            <response>before #4#2</response>
-            <response>before #4#2#1</response>
-            <response>#4#2#1</response>
-            <response>after #4#2#1</response>
-            <response>before #4#2#2</response>
-            <response>#4#2#2</response>
-            <response>after #4#2#2</response>
-            <response>after #4#2</response>
-            <response>before #4#3</response>
-            <response>#4#3</response>
-            <response>after #4#3</response>
-            <response>after #4</response>
-            <response>before #5</response>
-            <response>#5</response>
-            <response>after #5</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #1</result>
+            <result>#1</result>
+            <result>after #1</result>
+            <result>before #2</result>
+            <result>before #2#1</result>
+            <result>#2#1</result>
+            <result>after #2#1</result>
+            <result>before #2#2</result>
+            <result>before #2#2#1</result>
+            <result>#2#2#1</result>
+            <result>after #2#2#1</result>
+            <result>before #2#2#2</result>
+            <result>#2#2#2</result>
+            <result>after #2#2#2</result>
+            <result>after #2#2</result>
+            <result>before #2#3</result>
+            <result>#2#3</result>
+            <result>after #2#3</result>
+            <result>after #2</result>
+            <result>before #3</result>
+            <result>#3</result>
+            <result>after #3</result>
+            <result>before #4</result>
+            <result>before #4#1</result>
+            <result>#4#1</result>
+            <result>after #4#1</result>
+            <result>before #4#2</result>
+            <result>before #4#2#1</result>
+            <result>#4#2#1</result>
+            <result>after #4#2#1</result>
+            <result>before #4#2#2</result>
+            <result>#4#2#2</result>
+            <result>after #4#2#2</result>
+            <result>after #4#2</result>
+            <result>before #4#3</result>
+            <result>#4#3</result>
+            <result>after #4#3</result>
+            <result>after #4</result>
+            <result>before #5</result>
+            <result>#5</result>
+            <result>after #5</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
     <test type="Case" name="first">
         <bean>launcher</bean>
         <method>execute</method>
-        <request type="ArrayList">
+        <arg type="ArrayList">
             <item type="SelUniqueId">[dynamic-test:#1]</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #1</response>
-            <response>#1</response>
-            <response>after #1</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #1</result>
+            <result>#1</result>
+            <result>after #1</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
     <test type="Case" name="several">
         <bean>launcher</bean>
         <method>execute</method>
-        <request type="ArrayList">
+        <arg type="ArrayList">
             <item type="SelUniqueId">[dynamic-test:#1]</item>
             <item type="SelUniqueId">[dynamic-container:#2]/[dynamic-container:#2]</item>
             <item type="SelUniqueId">[dynamic-container:#4]</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #1</response>
-            <response>#1</response>
-            <response>after #1</response>
-            <response>before #2</response>
-            <response>before #2#2</response>
-            <response>before #2#2#1</response>
-            <response>#2#2#1</response>
-            <response>after #2#2#1</response>
-            <response>before #2#2#2</response>
-            <response>#2#2#2</response>
-            <response>after #2#2#2</response>
-            <response>after #2#2</response>
-            <response>after #2</response>
-            <response>before #4</response>
-            <response>before #4#1</response>
-            <response>#4#1</response>
-            <response>after #4#1</response>
-            <response>before #4#2</response>
-            <response>before #4#2#1</response>
-            <response>#4#2#1</response>
-            <response>after #4#2#1</response>
-            <response>before #4#2#2</response>
-            <response>#4#2#2</response>
-            <response>after #4#2#2</response>
-            <response>after #4#2</response>
-            <response>before #4#3</response>
-            <response>#4#3</response>
-            <response>after #4#3</response>
-            <response>after #4</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #1</result>
+            <result>#1</result>
+            <result>after #1</result>
+            <result>before #2</result>
+            <result>before #2#2</result>
+            <result>before #2#2#1</result>
+            <result>#2#2#1</result>
+            <result>after #2#2#1</result>
+            <result>before #2#2#2</result>
+            <result>#2#2#2</result>
+            <result>after #2#2#2</result>
+            <result>after #2#2</result>
+            <result>after #2</result>
+            <result>before #4</result>
+            <result>before #4#1</result>
+            <result>#4#1</result>
+            <result>after #4#1</result>
+            <result>before #4#2</result>
+            <result>before #4#2#1</result>
+            <result>#4#2#1</result>
+            <result>after #4#2#1</result>
+            <result>before #4#2#2</result>
+            <result>#4#2#2</result>
+            <result>after #4#2#2</result>
+            <result>after #4#2</result>
+            <result>before #4#3</result>
+            <result>#4#3</result>
+            <result>after #4#3</result>
+            <result>after #4</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
     <test type="Case" name="one first test in container">
         <bean>launcher</bean>
         <method>execute</method>
-        <request type="ArrayList">
+        <arg type="ArrayList">
             <item type="SelUniqueId">[dynamic-container:#2]/[dynamic-container:#2]/[dynamic-test:#1]</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #2</response>
-            <response>before #2#2</response>
-            <response>before #2#2#1</response>
-            <response>#2#2#1</response>
-            <response>after #2#2#1</response>
-            <response>after #2#2</response>
-            <response>after #2</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #2</result>
+            <result>before #2#2</result>
+            <result>before #2#2#1</result>
+            <result>#2#2#1</result>
+            <result>after #2#2#1</result>
+            <result>after #2#2</result>
+            <result>after #2</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
     <test type="Case" name="last">
         <bean>launcher</bean>
         <method>execute</method>
-        <request type="ArrayList">
+        <arg type="ArrayList">
             <item type="SelUniqueId">[dynamic-test:#5]</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #5</response>
-            <response>#5</response>
-            <response>after #5</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #5</result>
+            <result>#5</result>
+            <result>after #5</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
     <test type="Case" name="filter first">
         <bean>launcher</bean>
         <method>filter</method>
-        <request type="TreeSet">
+        <arg type="TreeSet">
             <item>#1</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #1</response>
-            <response>#1</response>
-            <response>after #1</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #1</result>
+            <result>#1</result>
+            <result>after #1</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
     <test type="Case" name="filter several">
         <bean>launcher</bean>
         <method>filter</method>
-        <request type="TreeSet">
+        <arg type="TreeSet">
             <item>#1</item>
             <item>#2</item>
             <item>#2#2</item>
@@ -176,76 +176,76 @@
             <item>#4#2#1</item>
             <item>#4#2#2</item>
             <item>#4#3</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #1</response>
-            <response>#1</response>
-            <response>after #1</response>
-            <response>before #2</response>
-            <response>before #2#2</response>
-            <response>before #2#2#1</response>
-            <response>#2#2#1</response>
-            <response>after #2#2#1</response>
-            <response>before #2#2#2</response>
-            <response>#2#2#2</response>
-            <response>after #2#2#2</response>
-            <response>after #2#2</response>
-            <response>after #2</response>
-            <response>before #4</response>
-            <response>before #4#1</response>
-            <response>#4#1</response>
-            <response>after #4#1</response>
-            <response>before #4#2</response>
-            <response>before #4#2#1</response>
-            <response>#4#2#1</response>
-            <response>after #4#2#1</response>
-            <response>before #4#2#2</response>
-            <response>#4#2#2</response>
-            <response>after #4#2#2</response>
-            <response>after #4#2</response>
-            <response>before #4#3</response>
-            <response>#4#3</response>
-            <response>after #4#3</response>
-            <response>after #4</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #1</result>
+            <result>#1</result>
+            <result>after #1</result>
+            <result>before #2</result>
+            <result>before #2#2</result>
+            <result>before #2#2#1</result>
+            <result>#2#2#1</result>
+            <result>after #2#2#1</result>
+            <result>before #2#2#2</result>
+            <result>#2#2#2</result>
+            <result>after #2#2#2</result>
+            <result>after #2#2</result>
+            <result>after #2</result>
+            <result>before #4</result>
+            <result>before #4#1</result>
+            <result>#4#1</result>
+            <result>after #4#1</result>
+            <result>before #4#2</result>
+            <result>before #4#2#1</result>
+            <result>#4#2#1</result>
+            <result>after #4#2#1</result>
+            <result>before #4#2#2</result>
+            <result>#4#2#2</result>
+            <result>after #4#2#2</result>
+            <result>after #4#2</result>
+            <result>before #4#3</result>
+            <result>#4#3</result>
+            <result>after #4#3</result>
+            <result>after #4</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
     <test type="Case" name="filter one first test in container">
         <bean>launcher</bean>
         <method>filter</method>
-        <request type="TreeSet">
+        <arg type="TreeSet">
             <item>#2</item>
             <item>#2#2</item>
             <item>#2#2#1</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #2</response>
-            <response>before #2#2</response>
-            <response>before #2#2#1</response>
-            <response>#2#2#1</response>
-            <response>after #2#2#1</response>
-            <response>after #2#2</response>
-            <response>after #2</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #2</result>
+            <result>before #2#2</result>
+            <result>before #2#2#1</result>
+            <result>#2#2#1</result>
+            <result>after #2#2#1</result>
+            <result>after #2#2</result>
+            <result>after #2</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
     <test type="Case" name="filter last">
         <bean>launcher</bean>
         <method>filter</method>
-        <request type="TreeSet">
+        <arg type="TreeSet">
             <item>#5</item>
-        </request>
-        <response type="ArrayList">
-            <response>before root</response>
-            <response>before #5</response>
-            <response>#5</response>
-            <response>after #5</response>
-            <response>after root</response>
-            <response>afterTests root</response>
-        </response>
+        </arg>
+        <result type="ArrayList">
+            <result>before root</result>
+            <result>before #5</result>
+            <result>#5</result>
+            <result>after #5</result>
+            <result>after root</result>
+            <result>afterTests root</result>
+        </result>
     </test>
 </test>

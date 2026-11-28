@@ -1,8 +1,11 @@
 package io.github.dimkich.integration.testing.initialization.sql;
 
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import io.github.dimkich.integration.testing.execution.BeanMethodCall;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -22,8 +25,8 @@ import java.util.List;
  * <p>Example XML configuration:
  * <pre>{@code
  * <init type="OnTableChangeInit" name="dataSource" applyTo="TestCase">
- *     <onTableChange tableName="users" beanName="cacheHook" beanMethod="reloadUsers"/>
- *     <onTableChange tableName="orders" beanName="cacheHook" beanMethod="reloadOrders"/>
+ *     <onTableChange tableName="users" bean="cacheHook" method="reloadUsers"/>
+ *     <onTableChange tableName="orders" bean="cacheHook" method="reloadOrders"/>
  * </init>
  * }</pre>
  *
@@ -48,18 +51,14 @@ public class OnTableChangeInit extends TestInit {
     private List<TableChangeAction> onTableChange;
 
     /**
-     * Associates a database table with a no-argument bean method invoked to refresh the cache of
-     * that table.
+     * Associates a database table with a bean method invoked to refresh the cache of that table.
      */
     @Data
-    public static class TableChangeAction {
+    @EqualsAndHashCode(callSuper = true)
+    @ToString(callSuper = true)
+    @JsonPropertyOrder({"tableName", "bean", "method", "args"})
+    public static class TableChangeAction extends BeanMethodCall {
         @JacksonXmlProperty(isAttribute = true)
         private String tableName;
-
-        @JacksonXmlProperty(isAttribute = true)
-        private String beanName;
-
-        @JacksonXmlProperty(isAttribute = true)
-        private String beanMethod;
     }
 }

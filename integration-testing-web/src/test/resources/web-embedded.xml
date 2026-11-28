@@ -4,20 +4,22 @@
     <test type="Case" name="login">
         <bean>miniHttpClient</bean>
         <method>login</method>
-        <response>ok</response>
+        <result>ok</result>
     </test>
     <test type="Case" name="subscribe and push">
-        <init type="SseConnect" connection="sut">
+        <init type="SseConnect" clear="false">
+            <connection>sut</connection>
             <request>
                 <url>/sut/sse</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <bean>miniHttpClient</bean>
         <method>push</method>
-        <request>привет</request>
-        <response>sent</response>
+        <arg>привет</arg>
+        <result>sent</result>
         <outboundMessage type="Sse" connection="sut" url="/sut/sse">
             <event>ping</event>
             <id>abc:0</id>
@@ -34,17 +36,19 @@
         </outboundMessage>
     </test>
     <test type="Case" name="reconnect and push">
-        <init type="SseConnect" connection="sut" clear="true">
+        <init type="SseConnect" clear="true">
+            <connection>sut</connection>
             <request>
                 <url>/sut/sse</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <bean>miniHttpClient</bean>
         <method>push</method>
-        <request>again</request>
-        <response>sent</response>
+        <arg>again</arg>
+        <result>sent</result>
         <outboundMessage type="Sse" connection="sut" url="/sut/sse">
             <event>ping</event>
             <id>abc:0</id>
@@ -61,19 +65,21 @@
         </outboundMessage>
     </test>
     <test type="Case" name="websocket connect and echo">
-        <init type="WebSocketConnect" connection="ws">
+        <init type="WebSocketConnect" clear="false">
+            <connection>ws</connection>
             <request>
                 <url>/sut/ws</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <inboundMessage type="WebSocketMessage" connection="ws" url="/sut/ws">
             <frameType>TEXT</frameType>
-            <expectResponse>true</expectResponse>
             <payload type="ChatMessage">
                 <text>привет</text>
             </payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="ws" url="/sut/ws">
             <frameType>TEXT</frameType>
@@ -89,19 +95,21 @@
         </outboundMessage>
     </test>
     <test type="Case" name="websocket wrapped message echo">
-        <init type="WebSocketConnect" connection="wrapped">
+        <init type="WebSocketConnect" clear="false">
+            <connection>wrapped</connection>
             <request>
                 <url>/sut/ws-wrap</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <inboundMessage type="WebSocketMessage" connection="wrapped" url="/sut/ws-wrap">
             <frameType>TEXT</frameType>
-            <expectResponse>true</expectResponse>
             <payload type="ChatMessage">
                 <text>wrapped</text>
             </payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="wrapped" url="/sut/ws-wrap">
             <frameType>TEXT</frameType>
@@ -119,14 +127,12 @@
     <test type="Case" name="websocket concurrent readiness">
         <bean>miniConnectionProbe</bean>
         <method>concurrentReady</method>
-        <response>fast</response>
-        <outboundMessage type="WebSocketMessage" connection="ready-a"
-                        url="/sut/ws-ready?frames=2&amp;order=first">
+        <result>fast</result>
+        <outboundMessage type="WebSocketMessage" connection="ready-a" url="/sut/ws-ready?frames=2&amp;order=first">
             <frameType>TEXT</frameType>
             <payload>welcome-1</payload>
         </outboundMessage>
-        <outboundMessage type="WebSocketMessage" connection="ready-a"
-                        url="/sut/ws-ready?frames=2&amp;order=first">
+        <outboundMessage type="WebSocketMessage" connection="ready-a" url="/sut/ws-ready?frames=2&amp;order=first">
             <frameType>TEXT</frameType>
             <payload>welcome-2</payload>
         </outboundMessage>
@@ -134,44 +140,45 @@
     <test type="Case" name="rest template uses application base url">
         <bean>embeddedRestClient</bean>
         <method>exchange</method>
-        <request type="RequestEntity">
+        <arg type="RequestEntity">
             <url>/mini/echo</url>
             <method>POST</method>
+            <headers/>
             <body>payload</body>
-        </request>
-        <response type="ResponseEntity">
+        </arg>
+        <result type="ResponseEntity">
             <statusCode>OK</statusCode>
             <statusCodeValue>200</statusCodeValue>
             <headers>
-                <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 <Content-Length>7</Content-Length>
+                <Content-Type>text/plain;charset=UTF-8</Content-Type>
             </headers>
             <body>payload</body>
-        </response>
+        </result>
     </test>
     <test type="Case" name="rest template patches">
         <bean>embeddedRestClient</bean>
         <method>patch</method>
-        <request>payload</request>
-        <response type="ResponseEntity">
+        <arg>payload</arg>
+        <result type="ResponseEntity">
             <statusCode>OK</statusCode>
             <statusCodeValue>200</statusCodeValue>
             <headers>
-                <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 <Content-Length>15</Content-Length>
+                <Content-Type>text/plain;charset=UTF-8</Content-Type>
             </headers>
             <body>patched:payload</body>
-        </response>
+        </result>
     </test>
     <test type="Case" name="rest template customizer header">
         <bean>embeddedRestClient</bean>
         <method>restTemplateHeader</method>
-        <response>yes</response>
+        <result>yes</result>
     </test>
     <test type="Case" name="rest template excludes response body fields">
         <bean>embeddedRestClient</bean>
         <method>excluded</method>
-        <response type="ResponseEntity">
+        <result type="ResponseEntity">
             <statusCode>OK</statusCode>
             <statusCodeValue>200</statusCodeValue>
             <headers>
@@ -181,27 +188,29 @@
             <body type="LinkedHashMap">
                 <kept>value</kept>
             </body>
-        </response>
+        </result>
     </test>
     <test type="Case" name="openapi uses application base url">
         <bean>miniApi</bean>
         <method>getChargePlain</method>
-        <request>1</request>
-        <response type="ChargeResponse">
+        <arg>1</arg>
+        <result type="ChargeResponse">
             <transactionId>tx-1</transactionId>
             <status>SUCCESS</status>
-        </response>
+        </result>
     </test>
     <test type="Case" name="sse raw stream format">
-        <init type="SseConnect" connection="raw">
+        <init type="SseConnect" clear="false">
+            <connection>raw</connection>
             <request>
                 <url>/sut/sse-raw</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniHttpClient</bean>
         <method>bytes</method>
-        <response>3</response>
+        <result>3</result>
         <outboundMessage type="Sse" connection="raw" url="/sut/sse-raw">
             <event>note</event>
             <data>first
@@ -224,17 +233,19 @@ still alive</comment>
     </test>
     <test type="Case" name="sse reuses connection name">
         <test type="Part" name="first subscription">
-            <init type="SseConnect" connection="sut">
+            <init type="SseConnect" clear="false">
+                <connection>sut</connection>
                 <request>
                     <url>/sut/sse</url>
                     <method>GET</method>
+                    <headers/>
                 </request>
                 <dataType>ChatMessage</dataType>
             </init>
             <bean>miniHttpClient</bean>
             <method>push</method>
-            <request>one</request>
-            <response>sent</response>
+            <arg>one</arg>
+            <result>sent</result>
             <outboundMessage type="Sse" connection="sut" url="/sut/sse">
                 <event>ping</event>
                 <id>abc:0</id>
@@ -251,17 +262,19 @@ still alive</comment>
             </outboundMessage>
         </test>
         <test type="Part" name="second subscription">
-            <init type="SseConnect" connection="sut">
+            <init type="SseConnect" clear="false">
+                <connection>sut</connection>
                 <request>
                     <url>/sut/sse</url>
                     <method>GET</method>
+                    <headers/>
                 </request>
                 <dataType>ChatMessage</dataType>
             </init>
             <bean>miniHttpClient</bean>
             <method>push</method>
-            <request>two</request>
-            <response>sent</response>
+            <arg>two</arg>
+            <result>sent</result>
             <outboundMessage type="Sse" connection="sut" url="/sut/sse">
                 <event>ping</event>
                 <id>abc:0</id>
@@ -280,17 +293,19 @@ still alive</comment>
     </test>
     <test type="Case" name="sse clear without request">
         <test type="Part" name="subscribe and push">
-            <init type="SseConnect" connection="sut">
+            <init type="SseConnect" clear="false">
+                <connection>sut</connection>
                 <request>
                     <url>/sut/sse</url>
                     <method>GET</method>
+                    <headers/>
                 </request>
                 <dataType>ChatMessage</dataType>
             </init>
             <bean>miniHttpClient</bean>
             <method>push</method>
-            <request>before</request>
-            <response>sent</response>
+            <arg>before</arg>
+            <result>sent</result>
             <outboundMessage type="Sse" connection="sut" url="/sut/sse">
                 <event>ping</event>
                 <id>abc:0</id>
@@ -310,20 +325,22 @@ still alive</comment>
             <init type="SseConnect" clear="true"/>
             <bean>miniHttpClient</bean>
             <method>bytes</method>
-            <response>3</response>
+            <result>3</result>
         </test>
         <test type="Part" name="subscribe again">
-            <init type="SseConnect" connection="sut">
+            <init type="SseConnect" clear="false">
+                <connection>sut</connection>
                 <request>
                     <url>/sut/sse</url>
                     <method>GET</method>
+                    <headers/>
                 </request>
                 <dataType>ChatMessage</dataType>
             </init>
             <bean>miniHttpClient</bean>
             <method>push</method>
-            <request>after</request>
-            <response>sent</response>
+            <arg>after</arg>
+            <result>sent</result>
             <outboundMessage type="Sse" connection="sut" url="/sut/sse">
                 <event>ping</event>
                 <id>abc:0</id>
@@ -343,23 +360,25 @@ still alive</comment>
     <test type="Case" name="sse waits for event publication">
         <bean>miniSseOrderingProbe</bean>
         <method>receivedOnlyAfterPublish</method>
-        <response>waited</response>
+        <result>waited</result>
     </test>
     <test type="Case" name="sse unauthorized status">
         <bean>miniConnectionProbe</bean>
         <method>sseWithoutLogin</method>
-        <response>status 401</response>
+        <result>status 401</result>
     </test>
     <test type="Case" name="websocket binary echo">
-        <init type="WebSocketConnect" connection="bin">
+        <init type="WebSocketConnect" clear="false">
+            <connection>bin</connection>
             <request>
                 <url>/sut/ws-binary</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <inboundMessage type="WebSocketMessage" connection="bin" url="/sut/ws-binary">
-            <expectResponse>true</expectResponse>
             <payload type="byte[]">AQID</payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="bin" url="/sut/ws-binary">
             <frameType>BINARY</frameType>
@@ -367,19 +386,21 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket binary with data type">
-        <init type="WebSocketConnect" connection="bin-json">
+        <init type="WebSocketConnect" clear="false">
+            <connection>bin-json</connection>
             <request>
                 <url>/sut/ws-binary</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <inboundMessage type="WebSocketMessage" connection="bin-json" url="/sut/ws-binary">
             <frameType>TEXT</frameType>
-            <expectResponse>true</expectResponse>
             <payload type="ChatMessage">
                 <text>hello</text>
             </payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="bin-json" url="/sut/ws-binary">
             <frameType>BINARY</frameType>
@@ -389,15 +410,17 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket string payload">
-        <init type="WebSocketConnect" connection="raw-ws">
+        <init type="WebSocketConnect" clear="false">
+            <connection>raw-ws</connection>
             <request>
                 <url>/sut/ws-text</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <inboundMessage type="WebSocketMessage" connection="raw-ws" url="/sut/ws-text">
-            <expectResponse>true</expectResponse>
             <payload>hello</payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="raw-ws" url="/sut/ws-text">
             <frameType>TEXT</frameType>
@@ -405,15 +428,17 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket fragmented inbound frame">
-        <init type="WebSocketConnect" connection="fragments">
+        <init type="WebSocketConnect" clear="false">
+            <connection>fragments</connection>
             <request>
                 <url>/sut/ws-fragments</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <inboundMessage type="WebSocketMessage" connection="fragments" url="/sut/ws-fragments">
-            <expectResponse>true</expectResponse>
             <payload>hello</payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="fragments" url="/sut/ws-fragments">
             <frameType>TEXT</frameType>
@@ -421,27 +446,31 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket without initial frame">
-        <init type="WebSocketConnect" connection="silent">
+        <init type="WebSocketConnect" clear="false">
+            <connection>silent</connection>
             <request>
                 <url>/sut/ws-text</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniHttpClient</bean>
         <method>bytes</method>
-        <response>3</response>
+        <result>3</result>
     </test>
     <test type="Case" name="websocket without instrumentation">
-        <init type="WebSocketConnect" connection="raw-native">
+        <init type="WebSocketConnect" clear="false">
+            <connection>raw-native</connection>
             <request>
                 <url>/sut/raw-ws</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <inboundMessage type="WebSocketMessage" connection="raw-native" url="/sut/raw-ws">
             <frameType>TEXT</frameType>
-            <expectResponse>true</expectResponse>
             <payload>hello</payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="raw-native" url="/sut/raw-ws">
             <frameType>TEXT</frameType>
@@ -449,10 +478,12 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket watch is handled before push">
-        <init type="WebSocketConnect" connection="watch">
+        <init type="WebSocketConnect" clear="false">
+            <connection>watch</connection>
             <request>
                 <url>/sut/ws-watch</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <test type="Part" name="watch">
@@ -464,8 +495,8 @@ still alive</comment>
         <test type="Part" name="push to subscriber">
             <bean>miniWatchWebSocketHandler</bean>
             <method>push</method>
-            <request>quotes</request>
-            <request>tick</request>
+            <arg>quotes</arg>
+            <arg>tick</arg>
             <outboundMessage type="WebSocketMessage" connection="watch" url="/sut/ws-watch">
                 <frameType>TEXT</frameType>
                 <payload>tick</payload>
@@ -480,30 +511,34 @@ still alive</comment>
         <test type="Part" name="push without subscribers">
             <bean>miniWatchWebSocketHandler</bean>
             <method>push</method>
-            <request>quotes</request>
-            <request>tick</request>
+            <arg>quotes</arg>
+            <arg>tick</arg>
         </test>
     </test>
     <test type="Case" name="websocket decorated send is counted once">
-        <init type="WebSocketConnect" connection="decorated">
+        <init type="WebSocketConnect" clear="false">
+            <connection>decorated</connection>
             <request>
                 <url>/sut/ws-decorated</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniHttpClient</bean>
         <method>bytes</method>
-        <response>3</response>
+        <result>3</result>
         <outboundMessage type="WebSocketMessage" connection="decorated" url="/sut/ws-decorated">
             <frameType>TEXT</frameType>
             <payload>decorated</payload>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket handling failure is still a handled frame">
-        <init type="WebSocketConnect" connection="throwing">
+        <init type="WebSocketConnect" clear="false">
+            <connection>throwing</connection>
             <request>
                 <url>/sut/ws-throw</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <test type="Part" name="send">
@@ -515,26 +550,28 @@ still alive</comment>
         <test type="Part" name="attempts">
             <bean>miniThrowingWebSocketHandler</bean>
             <method>getAttempts</method>
-            <response type="Integer">1</response>
+            <result type="Integer">1</result>
         </test>
     </test>
     <test type="Case" name="websocket two frames are handled before next part">
-        <init type="WebSocketConnect" connection="watch-many">
+        <init type="WebSocketConnect" clear="false">
+            <connection>watch-many</connection>
             <request>
                 <url>/sut/ws-watch</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <test type="Part" name="send two">
             <bean>miniConnectionProbe</bean>
             <method>sendTwoWatchFrames</method>
-            <response>sent</response>
+            <result>sent</result>
         </test>
         <test type="Part" name="push second subscription">
             <bean>miniWatchWebSocketHandler</bean>
             <method>push</method>
-            <request>beta</request>
-            <request>tick-beta</request>
+            <arg>beta</arg>
+            <arg>tick-beta</arg>
             <outboundMessage type="WebSocketMessage" connection="watch-many" url="/sut/ws-watch">
                 <frameType>TEXT</frameType>
                 <payload>tick-beta</payload>
@@ -543,8 +580,8 @@ still alive</comment>
         <test type="Part" name="push first subscription">
             <bean>miniWatchWebSocketHandler</bean>
             <method>push</method>
-            <request>alpha</request>
-            <request>tick-alpha</request>
+            <arg>alpha</arg>
+            <arg>tick-alpha</arg>
             <outboundMessage type="WebSocketMessage" connection="watch-many" url="/sut/ws-watch">
                 <frameType>TEXT</frameType>
                 <payload>tick-alpha</payload>
@@ -557,7 +594,8 @@ still alive</comment>
             <method>clearCookies</method>
         </test>
         <test type="Part" name="connect with subprotocol">
-            <init type="WebSocketConnect" connection="proto">
+            <init type="WebSocketConnect" clear="false">
+                <connection>proto</connection>
                 <request>
                     <url>/sut/ws-protocol</url>
                     <method>GET</method>
@@ -569,7 +607,7 @@ still alive</comment>
             </init>
             <bean>miniHttpClient</bean>
             <method>bytes</method>
-            <response>3</response>
+            <result>3</result>
             <outboundMessage type="WebSocketMessage" connection="proto" url="/sut/ws-protocol">
                 <frameType>TEXT</frameType>
                 <payload type="ChatMessage">
@@ -581,71 +619,71 @@ still alive</comment>
     <test type="Case" name="websocket handshake error">
         <bean>miniConnectionProbe</bean>
         <method>webSocketHandshakeError</method>
-        <response>WebSocket handshake with /mini/fail failed, status 500</response>
+        <result>WebSocket handshake with /mini/fail failed, status 500</result>
     </test>
     <test type="Case" name="http client statuses">
         <test type="Part" name="bad request">
             <bean>miniHttpClient</bean>
             <method>status</method>
-            <request>/mini/charge/bad</request>
-            <response>400</response>
+            <arg>/mini/charge/bad</arg>
+            <result>400</result>
         </test>
         <test type="Part" name="server error">
             <bean>miniHttpClient</bean>
             <method>status</method>
-            <request>/mini/fail</request>
-            <response>500</response>
+            <arg>/mini/fail</arg>
+            <result>500</result>
         </test>
     </test>
     <test type="Case" name="http client error excludes response header">
         <bean>miniHttpClient</bean>
         <method>excludedError</method>
-        <response type="HttpClientErrorException.BadRequest">
+        <result type="HttpClientErrorException.BadRequest">
             <statusCode>BAD_REQUEST</statusCode>
             <rawStatusCode>400</rawStatusCode>
             <responseHeaders>
-                <Content-Type>text/plain;charset=UTF-8</Content-Type>
                 <Content-Length>7</Content-Length>
+                <Content-Type>text/plain;charset=UTF-8</Content-Type>
             </responseHeaders>
             <message>400 Bad Request</message>
-        </response>
+        </result>
     </test>
     <test type="Case" name="http client generic response">
         <bean>miniHttpClient</bean>
         <method>list</method>
-        <response>alpha,beta</response>
+        <result>alpha,beta</result>
     </test>
     <test type="Case" name="http client url variables">
         <bean>miniHttpClient</bean>
         <method>plainWithVariables</method>
-        <request>7</request>
-        <response>id-7</response>
+        <arg>7</arg>
+        <result>id-7</result>
     </test>
     <test type="Case" name="http client absolute url">
         <bean>miniHttpClient</bean>
         <method>absolute</method>
-        <response>id-1</response>
+        <result>id-1</result>
     </test>
     <test type="Case" name="http client bytes without content type">
         <bean>miniHttpClient</bean>
         <method>bytes</method>
-        <response>3</response>
+        <result>3</result>
     </test>
     <test type="Case" name="http client no content">
         <bean>miniHttpClient</bean>
         <method>noContent</method>
-        <response>204</response>
+        <result>204</result>
     </test>
     <test type="Case" name="http client cookies">
         <test type="Part" name="login">
             <bean>miniHttpClient</bean>
             <method>login</method>
-            <response>ok</response>
+            <result>ok</result>
         </test>
         <test type="Part" name="cookie is sent">
             <bean>miniHttpClient</bean>
             <method>whoami</method>
-            <response>abc</response>
+            <result>abc</result>
         </test>
         <test type="Part" name="clear cookies">
             <bean>miniHttpClient</bean>
@@ -654,77 +692,79 @@ still alive</comment>
         <test type="Part" name="cookie is cleared">
             <bean>miniHttpClient</bean>
             <method>whoami</method>
-            <response>none</response>
+            <result>none</result>
         </test>
         <test type="Part" name="invalid cookie login">
             <bean>miniHttpClient</bean>
             <method>invalidCookieLogin</method>
-            <response>ok</response>
+            <result>ok</result>
         </test>
         <test type="Part" name="invalid cookie is ignored">
             <bean>miniHttpClient</bean>
             <method>whoami</method>
-            <response>none</response>
+            <result>none</result>
         </test>
     </test>
     <test type="Case" name="http client cookie expiration">
         <test type="Part" name="login">
             <bean>miniHttpClient</bean>
             <method>login</method>
-            <response>ok</response>
+            <result>ok</result>
         </test>
         <test type="Part" name="logout">
             <bean>miniHttpClient</bean>
             <method>logout</method>
-            <response>ok</response>
+            <result>ok</result>
         </test>
         <test type="Part" name="expired cookie is removed">
             <bean>miniHttpClient</bean>
             <method>whoami</method>
-            <response>none</response>
+            <result>none</result>
         </test>
     </test>
     <test type="Case" name="http client customizer header">
         <bean>miniHttpClient</bean>
         <method>header</method>
-        <response>token-testHttpClient</response>
+        <result>token-testHttpClient</result>
     </test>
     <test type="Case" name="http client header factory">
         <bean>miniHttpClient</bean>
         <method>headerFactory</method>
-        <response>yes</response>
+        <result>yes</result>
     </test>
     <test type="Case" name="http client restricted header">
         <test type="Part" name="login">
             <bean>miniHttpClient</bean>
             <method>login</method>
-            <response>ok</response>
+            <result>ok</result>
         </test>
         <test type="Part" name="restricted header is ignored">
             <bean>miniHttpClient</bean>
             <method>restrictedHeader</method>
-            <response>abc</response>
+            <result>abc</result>
         </test>
     </test>
     <test type="Case" name="http client unsupported body">
         <bean>miniHttpClient</bean>
         <method>unsupportedBody</method>
-        <response>No HttpMessageConverter for io.github.dimkich.integration.testing.web.dto.ChatMessage and text/plain</response>
+        <result>No HttpMessageConverter for io.github.dimkich.integration.testing.web.dto.ChatMessage and text/plain</result>
     </test>
     <test type="Case" name="websocket reconnect">
         <test type="Part" name="first connection">
-            <init type="WebSocketConnect" connection="ws-reconnect">
+            <init type="WebSocketConnect" clear="false">
+                <connection>ws-reconnect</connection>
                 <request>
                     <url>/sut/ws</url>
                     <method>GET</method>
+                    <headers/>
                 </request>
                 <dataType>ChatMessage</dataType>
             </init>
             <inboundMessage type="WebSocketMessage" connection="ws-reconnect" url="/sut/ws">
-                <expectResponse>true</expectResponse>
                 <payload type="ChatMessage">
                     <text>first</text>
                 </payload>
+                <expectResponse>true</expectResponse>
             </inboundMessage>
             <outboundMessage type="WebSocketMessage" connection="ws-reconnect" url="/sut/ws">
                 <frameType>TEXT</frameType>
@@ -740,18 +780,20 @@ still alive</comment>
             </outboundMessage>
         </test>
         <test type="Part" name="second connection">
-            <init type="WebSocketConnect" connection="ws-reconnect">
+            <init type="WebSocketConnect" clear="false">
+                <connection>ws-reconnect</connection>
                 <request>
                     <url>/sut/ws</url>
                     <method>GET</method>
+                    <headers/>
                 </request>
                 <dataType>ChatMessage</dataType>
             </init>
             <inboundMessage type="WebSocketMessage" connection="ws-reconnect" url="/sut/ws">
-                <expectResponse>true</expectResponse>
                 <payload type="ChatMessage">
                     <text>second</text>
                 </payload>
+                <expectResponse>true</expectResponse>
             </inboundMessage>
             <outboundMessage type="WebSocketMessage" connection="ws-reconnect" url="/sut/ws">
                 <frameType>TEXT</frameType>
@@ -769,16 +811,18 @@ still alive</comment>
     </test>
     <test type="Case" name="websocket clear without request">
         <test type="Part" name="connect">
-            <init type="WebSocketConnect" connection="ws-clear">
+            <init type="WebSocketConnect" clear="false">
+                <connection>ws-clear</connection>
                 <request>
                     <url>/sut/ws</url>
                     <method>GET</method>
+                    <headers/>
                 </request>
                 <dataType>ChatMessage</dataType>
             </init>
             <bean>miniHttpClient</bean>
             <method>bytes</method>
-            <response>3</response>
+            <result>3</result>
             <outboundMessage type="WebSocketMessage" connection="ws-clear" url="/sut/ws">
                 <frameType>TEXT</frameType>
                 <payload type="ChatMessage">
@@ -790,19 +834,21 @@ still alive</comment>
             <init type="WebSocketConnect" clear="true"/>
             <bean>miniHttpClient</bean>
             <method>bytes</method>
-            <response>3</response>
+            <result>3</result>
         </test>
         <test type="Part" name="connect again">
-            <init type="WebSocketConnect" connection="ws-clear">
+            <init type="WebSocketConnect" clear="false">
+                <connection>ws-clear</connection>
                 <request>
                     <url>/sut/ws</url>
                     <method>GET</method>
+                    <headers/>
                 </request>
                 <dataType>ChatMessage</dataType>
             </init>
             <bean>miniHttpClient</bean>
             <method>bytes</method>
-            <response>3</response>
+            <result>3</result>
             <outboundMessage type="WebSocketMessage" connection="ws-clear" url="/sut/ws">
                 <frameType>TEXT</frameType>
                 <payload type="ChatMessage">
@@ -812,68 +858,60 @@ still alive</comment>
         </test>
     </test>
     <test type="Case" name="websocket invalid data type">
-        <init type="WebSocketConnect" connection="invalid">
+        <init type="WebSocketConnect" clear="false">
+            <connection>invalid</connection>
             <request>
                 <url>/sut/ws-invalid</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <inboundMessage type="WebSocketMessage" connection="invalid" url="/sut/ws-invalid">
             <frameType>TEXT</frameType>
-            <expectResponse>true</expectResponse>
-            <payload>bad</payload>
-        </inboundMessage>
-        <outboundMessage type="WebSocketMessage" connection="invalid" url="/sut/ws-invalid">
-            <frameType>TEXT</frameType>
-            <payload>not-json</payload>
-            <exception>
-                <exceptionType>JsonParseException</exceptionType>
-                <message>Unrecognized token 'not': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')
- at [Source: (String)"not-json"; line: 1, column: 4]</message>
-            </exception>
-        </outboundMessage>
-        <inboundMessage type="WebSocketMessage" connection="invalid" url="/sut/ws-invalid">
-            <frameType>TEXT</frameType>
-            <expectResponse>true</expectResponse>
             <payload>sync</payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="invalid" url="/sut/ws-invalid">
-            <frameType>TEXT</frameType>
-            <payload>echo:sync</payload>
             <exception>
                 <exceptionType>JsonParseException</exceptionType>
                 <message>Unrecognized token 'echo': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')
  at [Source: (String)"echo:sync"; line: 1, column: 5]</message>
             </exception>
+            <frameType>TEXT</frameType>
+            <payload>echo:sync</payload>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket byte buffer payload">
-        <init type="WebSocketConnect" connection="bb">
+        <init type="WebSocketConnect" clear="false">
+            <connection>bb</connection>
             <request>
                 <url>/sut/ws-binary</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniConnectionProbe</bean>
         <method>sendByteBuffer</method>
-        <response>sent</response>
+        <result>sent</result>
         <outboundMessage type="WebSocketMessage" connection="bb" url="/sut/ws-binary">
             <frameType>BINARY</frameType>
             <payload type="byte[]">AQID</payload>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket pojo binary payload">
-        <init type="WebSocketConnect" connection="bbpojo">
+        <init type="WebSocketConnect" clear="false">
+            <connection>bbpojo</connection>
             <request>
                 <url>/sut/ws-binary</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <bean>miniConnectionProbe</bean>
         <method>sendPojoBinary</method>
-        <response>sent</response>
+        <result>sent</result>
         <outboundMessage type="WebSocketMessage" connection="bbpojo" url="/sut/ws-binary">
             <frameType>BINARY</frameType>
             <payload type="ChatMessage">
@@ -884,40 +922,44 @@ still alive</comment>
     <test type="Case" name="sse slow subscription">
         <bean>miniConnectionProbe</bean>
         <method>sseSlow</method>
-        <response>SSE subscription to /sut/sse-slow timed out after PT2S</response>
+        <result>SSE subscription to /sut/sse-slow timed out after PT2S</result>
     </test>
     <test type="Case" name="sse bad data type">
-        <init type="SseConnect" connection="bad">
+        <init type="SseConnect" clear="false">
+            <connection>bad</connection>
             <request>
                 <url>/sut/sse-bad</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <bean>miniHttpClient</bean>
         <method>bytes</method>
-        <response>3</response>
+        <result>3</result>
         <outboundMessage type="Sse" connection="bad" url="/sut/sse-bad">
-            <event>bad</event>
-            <id>bad:1</id>
-            <data>not-json</data>
             <exception>
                 <exceptionType>JsonParseException</exceptionType>
                 <message>Unrecognized token 'not': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')
  at [Source: (String)"not-json"; line: 1, column: 4]</message>
             </exception>
+            <event>bad</event>
+            <id>bad:1</id>
+            <data>not-json</data>
         </outboundMessage>
     </test>
     <test type="Case" name="sse event without id">
-        <init type="SseConnect" connection="noid">
+        <init type="SseConnect" clear="false">
+            <connection>noid</connection>
             <request>
                 <url>/sut/sse-no-id</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniHttpClient</bean>
         <method>bytes</method>
-        <response>3</response>
+        <result>3</result>
         <outboundMessage type="Sse" connection="noid" url="/sut/sse-no-id">
             <event>noid</event>
             <data>hello</data>
@@ -931,76 +973,82 @@ still alive</comment>
     <test type="Case" name="http client entity overload">
         <bean>miniHttpClient</bean>
         <method>entityOverload</method>
-        <response>payload</response>
+        <result>payload</result>
     </test>
     <test type="Case" name="http client unknown response type">
         <bean>miniHttpClient</bean>
         <method>csvAsDto</method>
-        <response>No HttpMessageConverter for io.github.dimkich.integration.testing.web.dto.ChargeResponse and text/csv;charset=UTF-8</response>
+        <result>No HttpMessageConverter for io.github.dimkich.integration.testing.web.dto.ChargeResponse and text/csv;charset=UTF-8</result>
     </test>
     <test type="Case" name="http client unknown status code">
         <bean>miniHttpClient</bean>
         <method>status</method>
-        <request>/mini/status/599</request>
-        <response>599</response>
+        <arg>/mini/status/599</arg>
+        <result>599</result>
     </test>
     <test type="Case" name="http client form without content type">
         <bean>miniHttpClient</bean>
         <method>formWithoutContentType</method>
-        <request>no-ct</request>
-        <response>form:no-ct</response>
+        <arg>no-ct</arg>
+        <result>form:no-ct</result>
     </test>
     <test type="Case" name="http client closed port">
         <bean>miniConnectionProbe</bean>
         <method>closedPort</method>
-        <response>HTTP request to http://127.0.0.1:1/probe failed</response>
+        <result>HTTP request to http://127.0.0.1:1/probe failed</result>
     </test>
     <test type="Case" name="websocket secure handshake">
         <bean>miniConnectionProbe</bean>
         <method>secureWebSocket</method>
-        <response>opened</response>
+        <result>opened</result>
     </test>
     <test type="Case" name="websocket handshake timeout">
         <bean>miniConnectionProbe</bean>
         <method>slowWebSocket</method>
-        <response>WebSocket handshake with /sut/ws-slow timed out after PT2S</response>
+        <result>WebSocket handshake with /sut/ws-slow timed out after PT2S</result>
     </test>
     <test type="Case" name="websocket ping">
-        <init type="WebSocketConnect" connection="ping">
+        <init type="WebSocketConnect" clear="false">
+            <connection>ping</connection>
             <request>
                 <url>/sut/ws-ping</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniHttpClient</bean>
         <method>bytes</method>
-        <response>3</response>
+        <result>3</result>
         <outboundMessage type="WebSocketMessage" connection="ping" url="/sut/ws-ping">
             <frameType>TEXT</frameType>
             <payload>pinged</payload>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket unserializable payload">
-        <init type="WebSocketConnect" connection="bbser">
+        <init type="WebSocketConnect" clear="false">
+            <connection>bbser</connection>
             <request>
                 <url>/sut/ws-binary</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniConnectionProbe</bean>
         <method>unserializableFrame</method>
-        <response>Failed to serialize a WebSocket frame for /sut/ws-binary</response>
+        <result>Failed to serialize a WebSocket frame for /sut/ws-binary</result>
     </test>
     <test type="Case" name="sse id with leading space">
-        <init type="SseConnect" connection="spaced">
+        <init type="SseConnect" clear="false">
+            <connection>spaced</connection>
             <request>
                 <url>/sut/sse-spaced-id</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniHttpClient</bean>
         <method>bytes</method>
-        <response>3</response>
+        <result>3</result>
         <outboundMessage type="Sse" connection="spaced" url="/sut/sse-spaced-id">
             <event>spaced</event>
             <id>spaced</id>
@@ -1010,86 +1058,93 @@ still alive</comment>
     <test type="Case" name="http client missing base url">
         <bean>miniConnectionProbe</bean>
         <method>missingBaseUrl</method>
-        <response>Base URL of the test HTTP client is not configured</response>
+        <result>Base URL of the test HTTP client is not configured</result>
     </test>
     <test type="Case" name="delivery waiting without connections">
         <bean>miniConnectionProbe</bean>
         <method>awaitWithoutConnections</method>
-        <response>waited</response>
+        <result>waited</result>
     </test>
     <test type="Case" name="connection declarations without request">
         <bean>miniConnectionProbe</bean>
         <method>emptySseInit</method>
-        <response>applied</response>
+        <result>applied</result>
     </test>
     <test type="Case" name="websocket declaration without request">
         <bean>miniConnectionProbe</bean>
         <method>emptyWebSocketInit</method>
-        <response>applied</response>
+        <result>applied</result>
     </test>
     <test type="Case" name="sse clear declaration without request">
         <bean>miniConnectionProbe</bean>
         <method>clearSseWithoutRequest</method>
-        <response>cleared</response>
+        <result>cleared</result>
     </test>
     <test type="Case" name="websocket clear declaration without request">
         <bean>miniConnectionProbe</bean>
         <method>clearWebSocketsWithoutRequest</method>
-        <response>cleared</response>
+        <result>cleared</result>
     </test>
     <test type="Case" name="clear cookies of all clients">
         <bean>miniConnectionProbe</bean>
         <method>clearCookiesAll</method>
-        <response>cleared</response>
+        <result>cleared</result>
     </test>
     <test type="Case" name="websocket direct wss handshake">
         <bean>miniConnectionProbe</bean>
         <method>directWssWebSocket</method>
-        <response>opened</response>
+        <result>opened</result>
     </test>
     <test type="Case" name="websocket send after server close">
         <bean>miniConnectionProbe</bean>
         <method>sendAfterServerClose</method>
-        <response>WebSocket connection [closed-ws] is not open</response>
+        <result>WebSocket connection [closed-ws] is not open</result>
     </test>
     <test type="Case" name="closed websocket is not open">
         <bean>miniConnectionProbe</bean>
         <method>closedWebSocketIsOpen</method>
-        <response>false</response>
+        <result>false</result>
     </test>
     <test type="Case" name="websocket callback failure">
-        <init type="WebSocketConnect" connection="failing">
+        <init type="WebSocketConnect" clear="false">
+            <connection>failing</connection>
             <request>
                 <url>/sut/ws-close?fail</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <inboundMessage type="WebSocketMessage" connection="failing" url="/sut/ws-close?fail">
             <frameType>TEXT</frameType>
             <payload>x</payload>
         </inboundMessage>
-        <response type="IllegalStateException">
+        <result type="IllegalStateException">
             <message>WebSocket connection [failing] is not open</message>
-        </response>
+        </result>
     </test>
     <test type="Case" name="websocket handshake interrupted">
+        <bean>miniConnectionProbe</bean>
+        <method>interruptedHandshake</method>
         <stubCall name="testHttpClient" method="resolve">
             <arg type="URI">/sut/ws-binary</arg>
             <result type="InterruptedException">
                 <message>interrupted</message>
             </result>
         </stubCall>
-        <bean>miniConnectionProbe</bean>
-        <method>interruptedHandshake</method>
-        <response>WebSocket handshake with /sut/ws-binary was interrupted</response>
+        <result>WebSocket handshake with /sut/ws-binary was interrupted</result>
     </test>
     <test type="Case" name="websocket send interrupted">
-        <init type="WebSocketConnect" connection="send-fail">
+        <init type="WebSocketConnect" clear="false">
+            <connection>send-fail</connection>
             <request>
                 <url>/sut/ws-binary</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
+        <bean>miniConnectionProbe</bean>
+        <method>sendFailing</method>
+        <arg>interrupt</arg>
         <stubCall name="jacksonObjectMapper" method="writeValueAsString">
             <arg type="ChatMessage">
                 <text>interrupt</text>
@@ -1098,18 +1153,20 @@ still alive</comment>
                 <message>interrupted</message>
             </result>
         </stubCall>
-        <bean>miniConnectionProbe</bean>
-        <method>sendFailing</method>
-        <request>interrupt</request>
-        <response>WebSocket frame sending was interrupted</response>
+        <result>WebSocket frame sending was interrupted</result>
     </test>
     <test type="Case" name="websocket send timeout failed">
-        <init type="WebSocketConnect" connection="send-fail">
+        <init type="WebSocketConnect" clear="false">
+            <connection>send-fail</connection>
             <request>
                 <url>/sut/ws-binary</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
+        <bean>miniConnectionProbe</bean>
+        <method>sendFailing</method>
+        <arg>fail</arg>
         <stubCall name="jacksonObjectMapper" method="writeValueAsString">
             <arg type="ChatMessage">
                 <text>fail</text>
@@ -1118,174 +1175,175 @@ still alive</comment>
                 <message>failed</message>
             </result>
         </stubCall>
-        <bean>miniConnectionProbe</bean>
-        <method>sendFailing</method>
-        <request>fail</request>
-        <response>Failed to send a WebSocket frame to /sut/ws-binary</response>
+        <result>Failed to send a WebSocket frame to /sut/ws-binary</result>
     </test>
     <test type="Case" name="http request interrupted">
         <bean>miniConnectionProbe</bean>
         <method>interruptedHttp</method>
-        <response>HTTP request to http://localhost/sut/sse-slow was interrupted</response>
+        <result>HTTP request to http://localhost/sut/sse-slow was interrupted</result>
     </test>
     <test type="Case" name="request body within max content length">
         <bean>miniConnectionProbe</bean>
         <method>requestWithBodySize</method>
-        <request>1024</request>
-        <response>404</response>
+        <arg>1024</arg>
+        <result>404</result>
     </test>
     <test type="Case" name="request body exceeds max content length">
         <bean>miniConnectionProbe</bean>
         <method>requestWithBodySize</method>
-        <request>5000</request>
-        <response>413</response>
+        <arg>5000</arg>
+        <result>413</result>
     </test>
     <test type="Case" name="sse subscription interrupted">
         <bean>miniConnectionProbe</bean>
         <method>interruptedSse</method>
-        <response>SSE subscription to /sut/sse was interrupted</response>
+        <result>SSE subscription to /sut/sse was interrupted</result>
     </test>
     <test type="Case" name="websocket response timeout">
-        <init type="WebSocketConnect" connection="silent">
+        <init type="WebSocketConnect" clear="false">
+            <connection>silent</connection>
             <request>
                 <url>/sut/ws-silent</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniConnectionProbe</bean>
         <method>awaitResponseTimeout</method>
-        <response>WebSocket response timeout on connection [silent]</response>
+        <result>WebSocket response timeout on connection [silent]</result>
     </test>
     <test type="Case" name="websocket response wait interrupted">
-        <init type="WebSocketConnect" connection="silent">
+        <init type="WebSocketConnect" clear="false">
+            <connection>silent</connection>
             <request>
                 <url>/sut/ws-silent</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <bean>miniConnectionProbe</bean>
         <method>interruptedResponseWait</method>
-        <response>Interrupted while waiting for a WebSocket response</response>
+        <result>Interrupted while waiting for a WebSocket response</result>
     </test>
     <test type="Case" name="http client ssl context failure">
+        <bean>miniConnectionProbe</bean>
+        <method>sslContextFailure</method>
         <stubCall name="SSLContext" method="getInstance">
             <arg>TLS</arg>
             <result type="NoSuchAlgorithmException">
                 <message>TLS</message>
             </result>
         </stubCall>
-        <bean>miniConnectionProbe</bean>
-        <method>sslContextFailure</method>
-        <response>Failed to create SSL context</response>
+        <result>Failed to create SSL context</result>
     </test>
     <test type="Case" name="sse watermark empty ids">
         <bean>miniConnectionProbe</bean>
         <method>sseWatermarkChecks</method>
-        <response>[]</response>
+        <result>[]</result>
     </test>
     <test type="Case" name="sse watermark timeout">
         <bean>miniConnectionProbe</bean>
         <method>sseWatermarkTimeout</method>
-        <response>SSE delivery timeout; not received events: [pending]</response>
+        <result>SSE delivery timeout; not received events: [pending]</result>
     </test>
     <test type="Case" name="sse watermark interrupted">
         <bean>miniConnectionProbe</bean>
         <method>sseWatermarkInterrupted</method>
-        <response>Interrupted while waiting for SSE events</response>
+        <result>Interrupted while waiting for SSE events</result>
     </test>
     <test type="Case" name="sse late event after clear">
         <bean>miniConnectionProbe</bean>
         <method>sseLateEventAfterClear</method>
-        <response>[event]</response>
+        <result>[event]</result>
     </test>
     <test type="Case" name="websocket watermark counter">
         <bean>miniConnectionProbe</bean>
         <method>wsWatermarkChecks</method>
-        <response>0</response>
+        <result>0</result>
     </test>
     <test type="Case" name="websocket watermark cleared">
         <bean>miniConnectionProbe</bean>
         <method>wsWatermarkCleared</method>
-        <response>delivered</response>
+        <result>delivered</result>
     </test>
     <test type="Case" name="websocket closed session is not awaited">
         <bean>miniConnectionProbe</bean>
         <method>wsClosedSessionNotAwaited</method>
-        <response>closed</response>
+        <result>closed</result>
     </test>
     <test type="Case" name="websocket handshake rejected with status">
         <bean>miniConnectionProbe</bean>
         <method>webSocketHandshakeRejected</method>
-        <response>401</response>
+        <result>401</result>
     </test>
     <test type="Case" name="websocket close before expected response">
         <bean>miniConnectionProbe</bean>
         <method>expectResponseOnClosed</method>
-        <response>WebSocket connection [closed-response] closed before response</response>
+        <result>WebSocket connection [closed-response] closed before response</result>
     </test>
     <test type="Case" name="websocket null session key is ignored">
         <bean>miniConnectionProbe</bean>
         <method>wsNullKeyIgnored</method>
-        <response>ignored</response>
+        <result>ignored</result>
     </test>
     <test type="Case" name="websocket unknown session is ignored">
         <bean>miniConnectionProbe</bean>
         <method>wsUnknownSessionIgnored</method>
-        <response>ignored</response>
+        <result>ignored</result>
     </test>
     <test type="Case" name="websocket readiness callback after establishment">
         <bean>miniConnectionProbe</bean>
         <method>wsReadyCallback</method>
-        <response>ready</response>
+        <result>ready</result>
     </test>
     <test type="Case" name="websocket empty path timeout">
         <bean>miniConnectionProbe</bean>
         <method>wsEmptyPathTimeout</method>
-        <response>WebSocket delivery timeout; pending frames: {unknown=1}</response>
+        <result>WebSocket delivery timeout; pending frames: {unknown=1}</result>
     </test>
     <test type="Case" name="websocket callback and closed session states">
         <bean>miniConnectionProbe</bean>
         <method>wsCallbackStates</method>
-        <response>ok</response>
+        <result>ok</result>
     </test>
     <test type="Case" name="websocket watermark timeout">
         <bean>miniConnectionProbe</bean>
         <method>wsWatermarkTimeout</method>
-        <response>WebSocket delivery timeout; pending frames: {/probe=1}</response>
+        <result>WebSocket delivery timeout; pending frames: {/probe=1}</result>
     </test>
     <test type="Case" name="websocket watermark interrupted">
         <bean>miniConnectionProbe</bean>
         <method>wsWatermarkInterrupted</method>
-        <response>Interrupted while waiting for WebSocket frames</response>
+        <result>Interrupted while waiting for WebSocket frames</result>
     </test>
     <test type="Case" name="websocket handling timeout">
         <bean>miniConnectionProbe</bean>
         <method>wsHandlingTimeout</method>
-        <response>WebSocket handling timeout; frames sent by the client: 1, handled: 0</response>
+        <result>WebSocket handling timeout; frames sent by the client: 1, handled: 0</result>
     </test>
     <test type="Case" name="websocket handling interrupted">
         <bean>miniConnectionProbe</bean>
         <method>wsHandlingInterrupted</method>
-        <response>Interrupted while waiting for handled WebSocket frames</response>
+        <result>Interrupted while waiting for handled WebSocket frames</result>
     </test>
     <test type="Case" name="websocket late frame after clear">
         <bean>miniConnectionProbe</bean>
         <method>wsLateFrameAfterClear</method>
-        <response>WebSocket delivery timeout; pending frames: {/probe=1}</response>
+        <result>WebSocket delivery timeout; pending frames: {/probe=1}</result>
     </test>
     <test type="Case" name="websocket readiness is per session">
         <bean>miniConnectionProbe</bean>
         <method>wsEstablishedPerSession</method>
-        <response>isolated</response>
+        <result>isolated</result>
     </test>
     <test type="Case" name="websocket late handling after clear">
         <bean>miniConnectionProbe</bean>
         <method>lateHandledAfterClear</method>
-        <response>WebSocket handling timeout; frames sent by the client: 1, handled: 0</response>
+        <result>WebSocket handling timeout; frames sent by the client: 1, handled: 0</result>
     </test>
     <test type="Case" name="websocket wrapped message handled once">
         <bean>miniConnectionProbe</bean>
         <method>wrappedMessageHandledOnce</method>
-        <response>WebSocket handling timeout; frames sent by the client: 2, handled: 1</response>
+        <result>WebSocket handling timeout; frames sent by the client: 2, handled: 1</result>
     </test>
 </test>

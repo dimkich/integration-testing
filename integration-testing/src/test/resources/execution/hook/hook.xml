@@ -5,57 +5,57 @@
         <test type="Case" name="process enter and exit">
             <bean>hookInvoker</bean>
             <method>process</method>
-            <request>ok-1</request>
-            <response type="ArrayList">
-                <response>enter method=process target=HookedService args=[ok-1]</response>
-                <response>exit method=process target=HookedService return=svc:ok-1 thrown=null</response>
-                <response>result = svc:ok-1</response>
-            </response>
+            <arg>ok-1</arg>
+            <result type="ArrayList">
+                <result>enter method=process target=HookedService args=[ok-1]</result>
+                <result>exit method=process target=HookedService return=svc:ok-1 thrown=null</result>
+                <result>result = svc:ok-1</result>
+            </result>
         </test>
         <test type="Case" name="when condition matched">
             <bean>hookInvoker</bean>
             <method>conditional</method>
-            <request>ok-2</request>
-            <response type="ArrayList">
-                <response>enter method=conditional target=HookedService args=[ok-2]</response>
-                <response>result = svc?ok-2</response>
-            </response>
+            <arg>ok-2</arg>
+            <result type="ArrayList">
+                <result>enter method=conditional target=HookedService args=[ok-2]</result>
+                <result>result = svc?ok-2</result>
+            </result>
         </test>
         <test type="Case" name="when condition skipped">
             <bean>hookInvoker</bean>
             <method>conditional</method>
-            <request>skip-1</request>
-            <response type="ArrayList">
-                <response>result = svc?skip-1</response>
-            </response>
+            <arg>skip-1</arg>
+            <result type="ArrayList">
+                <result>result = svc?skip-1</result>
+            </result>
         </test>
         <test type="Case" name="exit action receives thrown">
             <bean>hookInvoker</bean>
             <method>fail</method>
-            <request>x</request>
-            <response type="ArrayList">
-                <response>exit method=fail target=HookedService return=null thrown=IllegalStateException:boom:x</response>
-                <response>result = thrown: boom:x</response>
-            </response>
+            <arg>x</arg>
+            <result type="ArrayList">
+                <result>exit method=fail target=HookedService return=null thrown=IllegalStateException:boom:x</result>
+                <result>result = thrown: boom:x</result>
+            </result>
         </test>
         <test type="Case" name="constructor enter">
             <bean>hookInvoker</bean>
             <method>create</method>
-            <request>svc</request>
-            <response type="ArrayList">
-                <response>enter method=&lt;init> target=null args=[svc]</response>
-                <response>result = null</response>
-            </response>
+            <arg>svc</arg>
+            <result type="ArrayList">
+                <result>enter method=&lt;init> target=null args=[svc]</result>
+                <result>result = null</result>
+            </result>
         </test>
         <test type="Case" name="static method enter and exit">
             <bean>hookInvoker</bean>
             <method>staticProcess</method>
-            <request>ok</request>
-            <response type="ArrayList">
-                <response>enter method=staticProcess target=null args=[ok]</response>
-                <response>exit method=staticProcess target=null return=static:ok thrown=null</response>
-                <response>result = static:ok</response>
-            </response>
+            <arg>ok</arg>
+            <result type="ArrayList">
+                <result>enter method=staticProcess target=null args=[ok]</result>
+                <result>exit method=staticProcess target=null return=static:ok thrown=null</result>
+                <result>result = static:ok</result>
+            </result>
         </test>
     </test>
 </test>

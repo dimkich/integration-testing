@@ -205,7 +205,7 @@ Base64 (`type="byte[]"`), в JSON — как `["byte[]", "<Base64>"]`. В ожи
     <test type="Case" name="Заказ отклонён">
         <bean>orderService</bean>
         <method>reject</method>
-        <request>order-2</request>
+        <arg>order-2</arg>
 
         <outboundMessage type="KafkaRecord" connection="kafka1" topic="order-rejected">
             <key>order-2</key>

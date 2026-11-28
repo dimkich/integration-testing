@@ -325,7 +325,7 @@ public class RedisTestConfig {
     @Bean
     TestConverter exceptionMessageNormalizer() {
         return test -> {
-            if (test.getResponse() instanceof Throwable t) {
+            if (test.getResult() instanceof Throwable t) {
                 String msg = t.getMessage();
                 if (msg != null && msg.contains("channel: [id:")) {
                     String cleanMessage = msg.split("\\. channel:")[0];
@@ -361,7 +361,7 @@ public class RedisTestConfig {
     TestConverter nameSetter() {
         return tc -> {
             if (tc.getBean() != null && tc.getBean().equals("redisReplicationMockFacade")) {
-                tc.setName(tc.getRequest().get(0).getClass().getSimpleName());
+                tc.setName(tc.getArgs().get(0).getClass().getSimpleName());
             }
         };
     }

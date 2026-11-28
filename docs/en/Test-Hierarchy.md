@@ -310,8 +310,8 @@ Test Fields
 |-------------------|-----------------------|------------------------------------------|
 | `bean`            | String                | Spring bean name for method call         |
 | `method`          | String                | Method name to call                      |
-| `request`         | List<Object>          | Method arguments (list of `<value>`)     |
-| `response`        | Object                | Expected execution result                |
+| `args`            | List<Object>          | Method arguments (repeated `<arg>`)      |
+| `result`          | Object                | Expected execution result                |
 | `stubCall`        | List                  | Expected stub calls                      |
 | `inboundMessage`  | AbstractMessage       | Inbound message for testing              |
 | `outboundMessage` | List<AbstractMessage> | Expected outbound messages               |
@@ -333,7 +333,7 @@ xml
     <test type="Case" name="minimal">  
         <bean>service</bean>  
         <method>run</method>  
-        <response>ok</response>  
+        <result>ok</result>  
     </test>  
 </test>  
 
@@ -375,7 +375,7 @@ xml
     <test type="Case" name="simpleTest">  
         <bean>service</bean>  
         <method>simple</method>  
-        <response>result</response>  
+        <result>result</result>  
     </test>  
     
     <!-- Container with test group -->  

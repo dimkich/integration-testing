@@ -19,6 +19,10 @@ public class CacheHook {
         calls.add("orders");
     }
 
+    public void reloadWithArgs(String source, int revision) {
+        calls.add("args:" + source + ":" + revision);
+    }
+
     public List<String> drain() {
         List<String> result = new ArrayList<>(calls);
         calls.clear();

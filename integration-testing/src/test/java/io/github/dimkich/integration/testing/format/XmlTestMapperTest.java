@@ -807,10 +807,10 @@ class XmlTestMapperTest {
                 {twoBeanInits(), """
 <test type="Case" name="twoBeanInits">
     <init type="BeanInit">
-        <bean name="b" method="m"/>
+        <call bean="b" method="m"/>
     </init>
     <init type="BeanInit">
-        <bean name="b2" method="m2"/>
+        <call bean="b2" method="m2"/>
     </init>
 </test>
 """},
@@ -1005,10 +1005,10 @@ class XmlTestMapperTest {
 
     static BeanInit beanInit(String name, String method) {
         BeanInit.BeanMethod beanMethod = new BeanInit.BeanMethod();
-        beanMethod.setName(name);
+        beanMethod.setBean(name);
         beanMethod.setMethod(method);
         BeanInit beanInit = new BeanInit();
-        beanInit.setBean(List.of(beanMethod));
+        beanInit.setCalls(List.of(beanMethod));
         return beanInit;
     }
 

@@ -105,12 +105,14 @@ public class StubAnswer implements Answer<Object> {
 
         boolean stubCallFound = stubCall != null;
         if (stubCall == null) {
-            stubCall = new StubCall().setName(name).setMethod(invocation.getMethod().getName()).setArg(args)
-                    .setUsed(true);
+            stubCall = new StubCall().setName(name);
+            stubCall.setMethod(invocation.getMethod().getName());
+            stubCall.setUsed(true);
+            stubCall.setArgs(args);
         }
         if (addStubCall(stubCallFound)) {
             if (cloneArgsAndResult) {
-                stubCall.setArg(stubCall.getArg().stream().map(cloner::clone).toList());
+                stubCall.setArgs(stubCall.getArgs().stream().map(cloner::clone).toList());
             }
             testExecutor.addStubCall(stubCall);
         }

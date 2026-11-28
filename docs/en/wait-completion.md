@@ -180,7 +180,7 @@ instead of waiting for the global test timeout.
   class or package to `pointcut`.
 * For `@MethodPairAwait`, keep `startWhen` and `endWhen` consistent.
 * Do not put `pointcut` on the whole classpath: every matching call is instrumented.
-* Waiting does not replace checking the response: the diff and `<response>` are still compared after
+* Waiting does not replace checking the result: the diff and `<result>` are still compared after
   the background work finishes.
 
 ---

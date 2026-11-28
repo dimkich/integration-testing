@@ -43,8 +43,8 @@ Invokes specified methods on Spring beans before test execution.
 ```
 xml  
 <init type="BeanInit">  
-    <bean name="beanName" method="methodName"/>  
-    <bean name="anotherBean" method="setup"/>  
+    <call bean="beanName" method="methodName"/>  
+    <call bean="anotherBean" method="setup"/>  
 </init>  
 
 ```
@@ -62,14 +62,14 @@ xml
 xml  
 <test type="Container">  
     <init type="BeanInit">  
-        <bean name="databaseCleaner" method="clearAll"/>  
-        <bean name="testDataLoader" method="loadFixtures"/>  
+        <call bean="databaseCleaner" method="clearAll"/>  
+        <call bean="testDataLoader" method="loadFixtures"/>  
     </init>  
     <test type="Case" name="testCase">  
         <!-- Methods are invoked before this test -->  
         <bean>service</bean>  
         <method>run</method>  
-        <response>ok</response>  
+        <result>ok</result>  
     </test>  
 </test>  
 
@@ -202,7 +202,7 @@ xml
     <test type="Case" name="fixedTimeTest">  
         <bean>dateTimeService</bean>  
         <method>getDateTime</method>  
-        <response type="ZonedDateTime">2025-01-01T00:00:00Z</response>  
+        <result type="ZonedDateTime">2025-01-01T00:00:00Z</result>  
     </test>  
 </test>  
 
@@ -218,10 +218,10 @@ xml
     <test type="Case" name="timeProgression">  
         <init type="DateTimeInit" applyTo="TestPart" addDuration="PT1M"/>  
         <test type="Part" name="step1">  
-            <response type="ZonedDateTime">2025-01-01T00:01:00Z</response>  
+            <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>  
         </test>  
         <test type="Part" name="step2">  
-            <response type="ZonedDateTime">2025-01-01T00:02:00Z</response>  
+            <result type="ZonedDateTime">2025-01-01T00:02:00Z</result>  
         </test>  
     </test>  
 </test>  
@@ -478,7 +478,7 @@ state: it runs every time it is in scope and does nothing when no table is stale
 
 | Element           | Description                                                                       |
 |-------------------|-----------------------------------------------------------------------------------|
-| `<onTableChange>` | `tableName` + `beanName` + `beanMethod`; an empty list disables inherited actions |
+| `<onTableChange>` | `tableName` + `bean` + `method`; an empty list disables inherited actions          |
 
 ### Example
 
@@ -486,8 +486,8 @@ state: it runs every time it is in scope and does nothing when no table is stale
 xml
 <!-- Declare once on a container: refresh the cache for every test case -->
 <init type="OnTableChangeInit" name="dataSource" applyTo="TestCase">
-    <onTableChange tableName="users" beanName="cacheService" beanMethod="reloadUsers"/>
-    <onTableChange tableName="orders" beanName="cacheService" beanMethod="reloadOrders"/>
+    <onTableChange tableName="users" bean="cacheService" method="reloadUsers"/>
+    <onTableChange tableName="orders" bean="cacheService" method="reloadOrders"/>
 </init>
 
 <!-- Cancel the inherited actions for a single test -->
@@ -537,18 +537,18 @@ xml
 <test type="Container">  
     <!-- BeanInit is an action: applied to every case of this container -->
     <init type="BeanInit">
-        <bean name="globalSetup" method="init"/>
+        <call bean="globalSetup" method="init"/>
     </init>
 
     <!-- Applied only to cases -->
     <init type="BeanInit" applyTo="TestCase">
-        <bean name="caseSetup" method="prepare"/>
+        <call bean="caseSetup" method="prepare"/>
     </init>
 
     <test type="Case" name="multiStep">
         <!-- Applied only to parts -->
         <init type="BeanInit" applyTo="TestPart">
-            <bean name="partSetup" method="stepInit"/>
+            <call bean="partSetup" method="stepInit"/>
         </init>
 
         <test type="Part" name="step1">

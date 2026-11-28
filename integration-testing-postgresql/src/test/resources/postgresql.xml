@@ -12,7 +12,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO users (id, name, email) VALUES (1, 'John Doe', 'john@test.com')</request>
+            <arg>INSERT INTO users (id, name, email) VALUES (1, 'John Doe', 'john@test.com')</arg>
             <diff storage="dataSource">
                 <insert key="users/1">
                     <id type="Integer">1</id>
@@ -28,7 +28,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO users (id, name, email) VALUES (1, 'Upserted', 'upserted@test.com') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email</request>
+            <arg>INSERT INTO users (id, name, email) VALUES (1, 'Upserted', 'upserted@test.com') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email</arg>
             <diff storage="dataSource">
                 <update key="users/1">
                     <name>Upserted</name>
@@ -43,7 +43,7 @@
             <test type="Part" name="Insert user">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO users (id, name, email) VALUES (1, 'John Doe', 'john@test.com')</request>
+                <arg>INSERT INTO users (id, name, email) VALUES (1, 'John Doe', 'john@test.com')</arg>
                 <diff storage="dataSource">
                     <insert key="users/1">
                         <id type="Integer">1</id>
@@ -55,7 +55,7 @@
             <test type="Part" name="Update user">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE users SET name = 'John Updated' WHERE id = 1</request>
+                <arg>UPDATE users SET name = 'John Updated' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="users/1">
                         <name>John Updated</name>
@@ -65,7 +65,7 @@
             <test type="Part" name="Delete user">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>DELETE FROM users WHERE id = 1</request>
+                <arg>DELETE FROM users WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <delete key="users/1"/>
                 </diff>
@@ -78,7 +78,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO users (id, name, email) VALUES (3, 'Carol', 'carol@test.com')</request>
+            <arg>INSERT INTO users (id, name, email) VALUES (3, 'Carol', 'carol@test.com')</arg>
             <diff storage="dataSource">
                 <insert key="users/3">
                     <id type="Integer">3</id>
@@ -93,7 +93,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO users (id, name, email) VALUES (10, 'A', 'a@test.com'); UPDATE users SET name = 'B' WHERE id = 10</request>
+            <arg>INSERT INTO users (id, name, email) VALUES (10, 'A', 'a@test.com'); UPDATE users SET name = 'B' WHERE id = 10</arg>
             <diff storage="dataSource">
                 <insert key="users/10">
                     <id type="Integer">10</id>
@@ -108,7 +108,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO users (id, name, email) VALUES (11, 'A', 'a@test.com'); DELETE FROM users WHERE id = 11</request>
+            <arg>INSERT INTO users (id, name, email) VALUES (11, 'A', 'a@test.com'); DELETE FROM users WHERE id = 11</arg>
         </test>
         <test type="Case" name="Squash update then update">
             <init type="SqlStorageInit" name="dataSource">
@@ -117,7 +117,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE users SET name = 'First' WHERE id = 1; UPDATE users SET name = 'Second', email = 'second@test.com' WHERE id = 1</request>
+            <arg>UPDATE users SET name = 'First' WHERE id = 1; UPDATE users SET name = 'Second', email = 'second@test.com' WHERE id = 1</arg>
             <diff storage="dataSource">
                 <update key="users/1">
                     <name>Second</name>
@@ -132,7 +132,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE users SET name = 'Changed' WHERE id = 1; DELETE FROM users WHERE id = 1</request>
+            <arg>UPDATE users SET name = 'Changed' WHERE id = 1; DELETE FROM users WHERE id = 1</arg>
             <diff storage="dataSource">
                 <delete key="users/1"/>
             </diff>
@@ -144,7 +144,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>DELETE FROM users WHERE id = 1; INSERT INTO users (id, name, email) VALUES (1, 'New', 'new@test.com')</request>
+            <arg>DELETE FROM users WHERE id = 1; INSERT INTO users (id, name, email) VALUES (1, 'New', 'new@test.com')</arg>
             <diff storage="dataSource">
                 <update key="users/1">
                     <name>New</name>
@@ -160,7 +160,7 @@
             <test type="Part" name="Update user">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE users SET name = 'Changed' WHERE id = 1</request>
+                <arg>UPDATE users SET name = 'Changed' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="users/1">
                         <name>Changed</name>
@@ -170,10 +170,10 @@
             <test type="Part" name="Value stays changed">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Changed</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Changed</result>
             </test>
         </test>
         <test type="Case" name="Smart Revert on next init">
@@ -183,10 +183,10 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>selectValue</method>
-            <request>users</request>
-            <request>name</request>
-            <request type="Long">1</request>
-            <response>Alice</response>
+            <arg>users</arg>
+            <arg>name</arg>
+            <arg type="Long">1</arg>
+            <result>Alice</result>
         </test>
         <test type="Case" name="No-op update is ignored">
             <init type="SqlStorageInit" name="dataSource">
@@ -194,7 +194,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE users SET name = CASE WHEN id = 1 THEN name ELSE 'Changed' END WHERE id IN (1, 2)</request>
+            <arg>UPDATE users SET name = CASE WHEN id = 1 THEN name ELSE 'Changed' END WHERE id IN (1, 2)</arg>
             <diff storage="dataSource">
                 <update key="users/2">
                     <name>Changed</name>
@@ -208,10 +208,10 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>selectValue</method>
-            <request>users</request>
-            <request>name</request>
-            <request type="Long">2</request>
-            <response>Bob</response>
+            <arg>users</arg>
+            <arg>name</arg>
+            <arg type="Long">2</arg>
+            <result>Bob</result>
         </test>
         <test type="Case" name="Transactions">
             <init type="SqlStorageInit" name="dataSource">
@@ -219,10 +219,10 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>executeAndRollback</method>
-            <request>INSERT INTO users (id, name, email) VALUES (99, 'Ghost', 'ghost@test.com')</request>
-            <response type="RuntimeException">
+            <arg>INSERT INTO users (id, name, email) VALUES (99, 'Ghost', 'ghost@test.com')</arg>
+            <result type="RuntimeException">
                 <message>Forced rollback</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="Truncate removes accumulated rows">
             <init type="SqlStorageInit" name="dataSource">
@@ -232,7 +232,7 @@
             <test type="Part" name="Prepopulate">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO users (id, name, email) VALUES (5, 'Five', 'five@test.com')</request>
+                <arg>INSERT INTO users (id, name, email) VALUES (5, 'Five', 'five@test.com')</arg>
                 <diff storage="dataSource">
                     <insert key="users/5">
                         <id type="Integer">5</id>
@@ -244,7 +244,7 @@
             <test type="Part" name="Execute truncate">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>TRUNCATE TABLE users</request>
+                <arg>TRUNCATE TABLE users</arg>
                 <diff storage="dataSource">
                     <delete key="users/1"/>
                     <delete key="users/2"/>
@@ -259,8 +259,8 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>countRows</method>
-            <request>users</request>
-            <response type="Integer">2</response>
+            <arg>users</arg>
+            <result type="Integer">2</result>
         </test>
         <test type="Case" name="Reload when cheaper">
             <init type="SqlStorageInit" name="dataSource">
@@ -269,7 +269,7 @@
             <test type="Part" name="Insert six rows">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO users (id, name, email) SELECT g, 'u' || g, 'u' || g || '@test.com' FROM generate_series(1, 6) g</request>
+                <arg>INSERT INTO users (id, name, email) SELECT g, 'u' || g, 'u' || g || '@test.com' FROM generate_series(1, 6) g</arg>
                 <diff storage="dataSource">
                     <insert key="users/1">
                         <id type="Integer">1</id>
@@ -306,8 +306,8 @@
             <test type="Part" name="Changes kept because reload is cheaper">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">6</response>
+                <arg>users</arg>
+                <result type="Integer">6</result>
             </test>
         </test>
         <test type="Case" name="Fixture reloaded when reload was cheaper">
@@ -317,8 +317,8 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>countRows</method>
-            <request>users</request>
-            <response type="Integer">2</response>
+            <arg>users</arg>
+            <result type="Integer">2</result>
         </test>
         <test type="Case" name="Generated column fallback">
             <init type="SqlStorageInit" name="dataSource">
@@ -328,7 +328,7 @@
             <test type="Part" name="Delete generated row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>DELETE FROM generated_users WHERE id = 1</request>
+                <arg>DELETE FROM generated_users WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <delete key="generated_users/1"/>
                 </diff>
@@ -336,8 +336,8 @@
             <test type="Part" name="Row stays deleted because revert failed">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>generated_users</request>
-                <response type="Integer">0</response>
+                <arg>generated_users</arg>
+                <result type="Integer">0</result>
             </test>
         </test>
         <test type="Case" name="Fixture reloaded after generated fallback">
@@ -347,8 +347,8 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>countRows</method>
-            <request>generated_users</request>
-            <response type="Integer">1</response>
+            <arg>generated_users</arg>
+            <result type="Integer">1</result>
         </test>
         <test type="Case" name="Smart Revert restores generated column after delete">
             <init type="SqlStorageInit" name="dataSource">
@@ -358,7 +358,7 @@
             <test type="Part" name="Delete generated row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>DELETE FROM generated_users WHERE id = 1</request>
+                <arg>DELETE FROM generated_users WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <delete key="generated_users/1"/>
                 </diff>
@@ -371,10 +371,10 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>selectValue</method>
-            <request>generated_users</request>
-            <request>name_upper</request>
-            <request type="Long">1</request>
-            <response>ALICE</response>
+            <arg>generated_users</arg>
+            <arg>name_upper</arg>
+            <arg type="Long">1</arg>
+            <result>ALICE</result>
         </test>
         <test type="Case" name="Smart Revert restores generated column after update">
             <init type="SqlStorageInit" name="dataSource">
@@ -384,7 +384,7 @@
             <test type="Part" name="Update generated row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE generated_users SET name = 'bob' WHERE id = 1</request>
+                <arg>UPDATE generated_users SET name = 'bob' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="generated_users/1">
                         <name>bob</name>
@@ -400,10 +400,10 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>selectValue</method>
-            <request>generated_users</request>
-            <request>name_upper</request>
-            <request type="Long">1</request>
-            <response>ALICE</response>
+            <arg>generated_users</arg>
+            <arg>name_upper</arg>
+            <arg type="Long">1</arg>
+            <result>ALICE</result>
         </test>
         <test type="Case" name="Smart Revert restores identity after delete">
             <init type="SqlStorageInit" name="dataSource">
@@ -413,7 +413,7 @@
             <test type="Part" name="Delete identity row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>DELETE FROM identity_users WHERE id = 1</request>
+                <arg>DELETE FROM identity_users WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <delete key="identity_users/1"/>
                 </diff>
@@ -426,10 +426,10 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>selectValue</method>
-            <request>identity_users</request>
-            <request>name</request>
-            <request type="Long">1</request>
-            <response>alice</response>
+            <arg>identity_users</arg>
+            <arg>name</arg>
+            <arg type="Long">1</arg>
+            <result>alice</result>
         </test>
         <test type="Case" name="Smart Revert restores identity primary key after update">
             <init type="SqlStorageInit" name="dataSource">
@@ -439,12 +439,12 @@
             <test type="Part" name="Advance identity sequence">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>SELECT setval('identity_users_id_seq', 2, true)</request>
+                <arg>SELECT setval('identity_users_id_seq', 2, true)</arg>
             </test>
             <test type="Part" name="Regenerate identity primary key">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE identity_users SET id = DEFAULT WHERE id = 1</request>
+                <arg>UPDATE identity_users SET id = DEFAULT WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <delete key="identity_users/1"/>
                     <insert key="identity_users/3">
@@ -462,18 +462,18 @@
             <test type="Part" name="Original identity primary key is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>identity_users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>alice</response>
+                <arg>identity_users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>alice</result>
             </test>
             <test type="Part" name="Regenerated primary key is removed">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>identity_users</request>
-                <request>count(*)::int</request>
-                <request type="Long">3</request>
-                <response type="Integer">0</response>
+                <arg>identity_users</arg>
+                <arg>count(*)::int</arg>
+                <arg type="Long">3</arg>
+                <result type="Integer">0</result>
             </test>
         </test>
         <test type="Case" name="Smart Revert restores identity non-primary-key token">
@@ -484,12 +484,12 @@
             <test type="Part" name="Advance identity token sequence">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>SELECT setval('identity_profiles_token_seq', 2, true)</request>
+                <arg>SELECT setval('identity_profiles_token_seq', 2, true)</arg>
             </test>
             <test type="Part" name="Regenerate identity token">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE identity_profiles SET token = DEFAULT WHERE id = 1</request>
+                <arg>UPDATE identity_profiles SET token = DEFAULT WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="identity_profiles/1">
                         <token type="Long">3</token>
@@ -504,10 +504,10 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>selectValue</method>
-            <request>identity_profiles</request>
-            <request>token</request>
-            <request type="Long">1</request>
-            <response type="Long">1</response>
+            <arg>identity_profiles</arg>
+            <arg>token</arg>
+            <arg type="Long">1</arg>
+            <result type="Long">1</result>
         </test>
         <test type="Case" name="Documents update">
             <init type="SqlStorageInit" name="dataSource">
@@ -516,7 +516,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE documents SET status = 'PROCESSED' WHERE id = 100</request>
+            <arg>UPDATE documents SET status = 'PROCESSED' WHERE id = 100</arg>
             <diff storage="dataSource">
                 <update key="documents/100">
                     <status>PROCESSED</status>
@@ -530,7 +530,7 @@
             <test type="Part" name="Insert large document">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO documents (id, status, content) VALUES (10, 'NEW', repeat('A', 3000))</request>
+                <arg>INSERT INTO documents (id, status, content) VALUES (10, 'NEW', repeat('A', 3000))</arg>
                 <diff storage="dataSource">
                     <insert key="documents/10">
                         <id type="Integer">10</id>
@@ -545,7 +545,7 @@
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE documents SET status = 'PROCESSED', content = repeat('B', 3000) WHERE id = 100</request>
+                <arg>UPDATE documents SET status = 'PROCESSED', content = repeat('B', 3000) WHERE id = 100</arg>
                 <diff storage="dataSource">
                     <update key="documents/100">
                         <status>PROCESSED</status>
@@ -559,7 +559,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO advanced (id, data, tags, ext_id) VALUES (50, '{"version": 1, "active": true}'::jsonb, ARRAY['tag_a', 'tag_b'], 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'::uuid)</request>
+            <arg>INSERT INTO advanced (id, data, tags, ext_id) VALUES (50, '{"version": 1, "active": true}'::jsonb, ARRAY['tag_a', 'tag_b'], 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'::uuid)</arg>
             <diff storage="dataSource">
                 <insert key="advanced/50">
                     <id type="Integer">50</id>
@@ -583,7 +583,7 @@
             <test type="Part" name="Update fixture row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE advanced SET data = '{"version": 6, "active": true}'::jsonb WHERE id = 500</request>
+                <arg>UPDATE advanced SET data = '{"version": 6, "active": true}'::jsonb WHERE id = 500</arg>
                 <diff storage="dataSource">
                     <update key="advanced/500">
                         <data>
@@ -595,10 +595,10 @@
             <test type="Part" name="Fixture array column is loaded">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>advanced</request>
-                <request>tags::text</request>
-                <request type="Integer">500</request>
-                <response>{tag_x,tag_y}</response>
+                <arg>advanced</arg>
+                <arg>tags::text</arg>
+                <arg type="Integer">500</arg>
+                <result>{tag_x,tag_y}</result>
             </test>
         </test>
         <test type="Case" name="Column and nested field exclusions">
@@ -608,7 +608,7 @@
             <test type="Part" name="Insert ignores configured fields">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO excluded_values (id, ignored_text, ignored_number, payload, payload_hstore) VALUES (1, 'text', 42, '{"secret": "s1", "visible": "v1"}'::jsonb, '"secret"=>"h1", "visible"=>"hv1"'::hstore)</request>
+                <arg>INSERT INTO excluded_values (id, ignored_text, ignored_number, payload, payload_hstore) VALUES (1, 'text', 42, '{"secret": "s1", "visible": "v1"}'::jsonb, '"secret"=>"h1", "visible"=>"hv1"'::hstore)</arg>
                 <diff storage="dataSource">
                     <insert key="excluded_values/1">
                         <id type="Integer">1</id>
@@ -624,7 +624,7 @@
             <test type="Part" name="Update ignores configured fields on both sides">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE excluded_values SET ignored_text = 'changed', ignored_number = 43, payload = '{"secret": "s2", "visible": "v2"}'::jsonb, payload_hstore = '"secret"=>"h2", "visible"=>"hv2"'::hstore WHERE id = 1</request>
+                <arg>UPDATE excluded_values SET ignored_text = 'changed', ignored_number = 43, payload = '{"secret": "s2", "visible": "v2"}'::jsonb, payload_hstore = '"secret"=>"h2", "visible"=>"hv2"'::hstore WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="excluded_values/1">
                         <payload>
@@ -639,7 +639,7 @@
             <test type="Part" name="Insert excludes nested fields inside JSONB array">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO excluded_values (id, payload) VALUES (2, '[{"secret": "s3", "visible": "v3"}, {"secret": "s4", "visible": "v4"}]'::jsonb)</request>
+                <arg>INSERT INTO excluded_values (id, payload) VALUES (2, '[{"secret": "s3", "visible": "v3"}, {"secret": "s4", "visible": "v4"}]'::jsonb)</arg>
                 <diff storage="dataSource">
                     <insert key="excluded_values/2">
                         <id type="Integer">2</id>
@@ -658,7 +658,7 @@
             <test type="Part" name="Update excludes nested fields inside JSONB array">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE excluded_values SET payload = '[{"secret": "s5", "visible": "v5"}]'::jsonb WHERE id = 2</request>
+                <arg>UPDATE excluded_values SET payload = '[{"secret": "s5", "visible": "v5"}]'::jsonb WHERE id = 2</arg>
                 <diff storage="dataSource">
                     <update key="excluded_values/2">
                         <payload type="ArrayList">
@@ -679,7 +679,7 @@
             <test type="Part" name="Insert array row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO array_types (id, ts_arr, uuid_arr, num_arr) VALUES (60, ARRAY['2026-01-01 00:00:00', '2026-01-02 00:00:00']::timestamp[], ARRAY['a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'b1ff5c2d-3e4a-4b6c-8d7e-9f0a1b2c3d4e']::uuid[], ARRAY[123.45, 678.90]::numeric(10,2)[])</request>
+                <arg>INSERT INTO array_types (id, ts_arr, uuid_arr, num_arr) VALUES (60, ARRAY['2026-01-01 00:00:00', '2026-01-02 00:00:00']::timestamp[], ARRAY['a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'b1ff5c2d-3e4a-4b6c-8d7e-9f0a1b2c3d4e']::uuid[], ARRAY[123.45, 678.90]::numeric(10,2)[])</arg>
                 <diff storage="dataSource">
                     <insert key="array_types/60">
                         <id type="Integer">60</id>
@@ -702,7 +702,7 @@
             <test type="Part" name="Update array fixture row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE array_types SET num_arr = ARRAY[1.11, 2.22]::numeric(10,2)[] WHERE id = 1</request>
+                <arg>UPDATE array_types SET num_arr = ARRAY[1.11, 2.22]::numeric(10,2)[] WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="array_types/1">
                         <num_arr type="ArrayList">
@@ -715,15 +715,15 @@
             <test type="Part" name="Updated arrays persist between parts">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>array_types</request>
-                <request>num_arr::text</request>
-                <request type="Integer">1</request>
-                <response>{1.11,2.22}</response>
+                <arg>array_types</arg>
+                <arg>num_arr::text</arg>
+                <arg type="Integer">1</arg>
+                <result>{1.11,2.22}</result>
             </test>
             <test type="Part" name="Update multidimensional array">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE array_types SET matrix = ARRAY[[1,2],[3,4]] WHERE id = 1</request>
+                <arg>UPDATE array_types SET matrix = ARRAY[[1,2],[3,4]] WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="array_types/1">
                         <matrix type="ArrayList">
@@ -748,7 +748,7 @@
             <test type="Part" name="Non-default lower bound">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE advanced SET tags = '[0:1]={tag_a,tag_b}' WHERE id = 500</request>
+                <arg>UPDATE advanced SET tags = '[0:1]={tag_a,tag_b}' WHERE id = 500</arg>
                 <diff storage="dataSource">
                     <update key="advanced/500">
                         <tags type="ArrayList">
@@ -761,7 +761,7 @@
             <test type="Part" name="Quoted, escaped and NULL elements">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE advanced SET tags = ARRAY['a"b', E'c\\d', NULL, 'NULL'] WHERE id = 500</request>
+                <arg>UPDATE advanced SET tags = ARRAY['a"b', E'c\\d', NULL, 'NULL'] WHERE id = 500</arg>
                 <diff storage="dataSource">
                     <update key="advanced/500">
                         <tags type="ArrayList">
@@ -776,7 +776,7 @@
             <test type="Part" name="Empty array">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE advanced SET tags = '{}'::text[] WHERE id = 500</request>
+                <arg>UPDATE advanced SET tags = '{}'::text[] WHERE id = 500</arg>
                 <diff storage="dataSource">
                     <update key="advanced/500">
                         <tags type="ArrayList"/>
@@ -793,7 +793,7 @@
             <test type="Part" name="Insert exotic row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO exotic (id, status, status_arr, addr, rng, drange, tsrng, tstzrng, numrng, tsv, hs) VALUES (10, 'PROCESSED', ARRAY['NEW', 'DONE']::order_status[], ROW('Minsk', '220000')::address, int4range(1, 10), daterange('2026-01-01', '2026-02-01'), tsrange('2026-01-01 10:00', '2026-01-02 12:00'), tstzrange('2026-01-01 10:00+03', '2026-02-01 12:00+03'), numrange(1.5, 9.99), to_tsvector('english', 'the fat cat sat'), '"k1"=>"v1", "k2"=>"v2"')</request>
+                <arg>INSERT INTO exotic (id, status, status_arr, addr, rng, drange, tsrng, tstzrng, numrng, tsv, hs) VALUES (10, 'PROCESSED', ARRAY['NEW', 'DONE']::order_status[], ROW('Minsk', '220000')::address, int4range(1, 10), daterange('2026-01-01', '2026-02-01'), tsrange('2026-01-01 10:00', '2026-01-02 12:00'), tstzrange('2026-01-01 10:00+03', '2026-02-01 12:00+03'), numrange(1.5, 9.99), to_tsvector('english', 'the fat cat sat'), '"k1"=>"v1", "k2"=>"v2"')</arg>
                 <diff storage="dataSource">
                     <insert key="exotic/10">
                         <id type="Integer">10</id>
@@ -822,7 +822,7 @@
             <test type="Part" name="Update exotic row">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE exotic SET status = 'DONE', rng = int4range(5, 20), tsv = to_tsvector('english', 'the big dog ran') WHERE id = 1</request>
+                <arg>UPDATE exotic SET status = 'DONE', rng = int4range(5, 20), tsv = to_tsvector('english', 'the big dog ran') WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="exotic/1">
                         <status>DONE</status>
@@ -834,7 +834,7 @@
             <test type="Part" name="Update composite with null field">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE exotic SET addr = ROW(NULL, '220000')::address WHERE id = 1</request>
+                <arg>UPDATE exotic SET addr = ROW(NULL, '220000')::address WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="exotic/1">
                         <addr>
@@ -846,10 +846,10 @@
             <test type="Part" name="Updated exotic values persist between parts">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>exotic</request>
-                <request>status::text</request>
-                <request type="Integer">1</request>
-                <response>DONE</response>
+                <arg>exotic</arg>
+                <arg>status::text</arg>
+                <arg type="Integer">1</arg>
+                <result>DONE</result>
             </test>
         </test>
         <test type="Case" name="Typed fixture columns are loaded">
@@ -860,66 +860,66 @@
             <test type="Part" name="Timestamptz">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>ts_tz::text</request>
-                <request type="Integer">1</request>
-                <response>2026-01-01 07:15:30.123456+00</response>
+                <arg>datatypes</arg>
+                <arg>ts_tz::text</arg>
+                <arg type="Integer">1</arg>
+                <result>2026-01-01 07:15:30.123456+00</result>
             </test>
             <test type="Part" name="Timetz">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>t_tz::text</request>
-                <request type="Integer">1</request>
-                <response>10:15:30+03</response>
+                <arg>datatypes</arg>
+                <arg>t_tz::text</arg>
+                <arg type="Integer">1</arg>
+                <result>10:15:30+03</result>
             </test>
             <test type="Part" name="Bit and varbit">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>varbit_col::text</request>
-                <request type="Integer">1</request>
-                <response>10101</response>
+                <arg>datatypes</arg>
+                <arg>varbit_col::text</arg>
+                <arg type="Integer">1</arg>
+                <result>10101</result>
             </test>
             <test type="Part" name="Xml">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>xml_c::text</request>
-                <request type="Integer">1</request>
-                <response>&lt;order>&lt;code>A&lt;/code>&lt;/order></response>
+                <arg>datatypes</arg>
+                <arg>xml_c::text</arg>
+                <arg type="Integer">1</arg>
+                <result>&lt;order>&lt;code>A&lt;/code>&lt;/order></result>
             </test>
             <test type="Part" name="Inet">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>inet_c::text</request>
-                <request type="Integer">1</request>
-                <response>192.168.0.1/32</response>
+                <arg>datatypes</arg>
+                <arg>inet_c::text</arg>
+                <arg type="Integer">1</arg>
+                <result>192.168.0.1/32</result>
             </test>
             <test type="Part" name="Json">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>js::text</request>
-                <request type="Integer">1</request>
-                <response>{"code": "A", "qty": 2}</response>
+                <arg>datatypes</arg>
+                <arg>js::text</arg>
+                <arg type="Integer">1</arg>
+                <result>{"code": "A", "qty": 2}</result>
             </test>
             <test type="Part" name="Hstore">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>hs::text</request>
-                <request type="Integer">1</request>
-                <response>"k1"=>"v1, with comma", "k2"=>"a:b:c"</response>
+                <arg>datatypes</arg>
+                <arg>hs::text</arg>
+                <arg type="Integer">1</arg>
+                <result>"k1"=>"v1, with comma", "k2"=>"a:b:c"</result>
             </test>
             <test type="Part" name="Bigint">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>big::text</request>
-                <request type="Integer">1</request>
-                <response>9007199254740993</response>
+                <arg>datatypes</arg>
+                <arg>big::text</arg>
+                <arg type="Integer">1</arg>
+                <result>9007199254740993</result>
             </test>
         </test>
         <test type="Case" name="Typed fixture whole-hour offsets are loaded">
@@ -930,18 +930,18 @@
             <test type="Part" name="Timestamptz whole-hour offset">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>ts_tz::text</request>
-                <request type="Integer">2</request>
-                <response>2026-01-01 07:22:33+00</response>
+                <arg>datatypes</arg>
+                <arg>ts_tz::text</arg>
+                <arg type="Integer">2</arg>
+                <result>2026-01-01 07:22:33+00</result>
             </test>
             <test type="Part" name="Timetz whole-hour offset">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>datatypes</request>
-                <request>t_tz::text</request>
-                <request type="Integer">2</request>
-                <response>11:22:33+04</response>
+                <arg>datatypes</arg>
+                <arg>t_tz::text</arg>
+                <arg type="Integer">2</arg>
+                <result>11:22:33+04</result>
             </test>
         </test>
         <test type="Case" name="Typed fixture edge values are loaded">
@@ -951,8 +951,8 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>countRows</method>
-            <request>typed_fixture_edges</request>
-            <response type="Integer">2</response>
+            <arg>typed_fixture_edges</arg>
+            <result type="Integer">2</result>
         </test>
         <test type="Case" name="Typed updates on fixture row">
             <init type="SqlStorageInit" name="dataSource">
@@ -962,7 +962,7 @@
             <test type="Part" name="Update timestamp">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET ts = '2027-02-03 11:22:33.654321' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET ts = '2027-02-03 11:22:33.654321' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <ts type="LocalDateTime">2027-02-03T11:22:33.654321</ts>
@@ -972,7 +972,7 @@
             <test type="Part" name="Update timestamp to infinity">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET ts = 'infinity' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET ts = 'infinity' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <ts>infinity</ts>
@@ -982,7 +982,7 @@
             <test type="Part" name="Update timestamptz">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET ts_tz = '2027-02-03 11:22:33.654321+00' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET ts_tz = '2027-02-03 11:22:33.654321+00' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <ts_tz type="LocalDateTime">2027-02-03T11:22:33.654321</ts_tz>
@@ -992,7 +992,7 @@
             <test type="Part" name="Update json">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET js = '{"code": "C", "qty": 4}' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET js = '{"code": "C", "qty": 4}' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <js>
@@ -1005,7 +1005,7 @@
             <test type="Part" name="Update hstore">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET hs = '"k3"=>"v3"' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET hs = '"k3"=>"v3"' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <hs>
@@ -1019,7 +1019,7 @@
             <test type="Part" name="Update bytes">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET bin = '\x040506' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET bin = '\x040506' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <bin type="byte[]">BAUG</bin>
@@ -1029,7 +1029,7 @@
             <test type="Part" name="Update bytes with escape output">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>SET bytea_output = 'escape'; UPDATE datatypes SET bin = 'abc' WHERE id = 1</request>
+                <arg>SET bytea_output = 'escape'; UPDATE datatypes SET bin = 'abc' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <bin type="byte[]">YWJj</bin>
@@ -1039,7 +1039,7 @@
             <test type="Part" name="Update bytes to empty">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET bin = '\x' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET bin = '\x' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <bin type="byte[]"/>
@@ -1049,7 +1049,7 @@
             <test type="Part" name="Update bytes with zero and high byte">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET bin = '\x00ff' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET bin = '\x00ff' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <bin type="byte[]">AP8=</bin>
@@ -1059,7 +1059,7 @@
             <test type="Part" name="Update interval">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET ivl = interval '2 hours' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET ivl = interval '2 hours' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <ivl>02:00:00</ivl>
@@ -1069,7 +1069,7 @@
             <test type="Part" name="Update bits">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET bits_col = B'11010111' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET bits_col = B'11010111' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <bits_col>11010111</bits_col>
@@ -1079,7 +1079,7 @@
             <test type="Part" name="Update numeric">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET num = 999.99 WHERE id = 1</request>
+                <arg>UPDATE datatypes SET num = 999.99 WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <num type="BigDecimal">999.99</num>
@@ -1089,7 +1089,7 @@
             <test type="Part" name="Update typed numeric values">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET tiny = 12, sm = 12, big = 9007199254740994, f4 = 3.25, f8 = 4.75, num = 123.46 WHERE id = 1</request>
+                <arg>UPDATE datatypes SET tiny = 12, sm = 12, big = 9007199254740994, f4 = 3.25, f8 = 4.75, num = 123.46 WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <tiny type="Short">12</tiny>
@@ -1104,7 +1104,7 @@
             <test type="Part" name="Update jsonb">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET jsb = '{"code": "C", "qty": 4}' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET jsb = '{"code": "C", "qty": 4}' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <jsb>
@@ -1117,7 +1117,7 @@
             <test type="Part" name="Update boolean to false">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET flag = false WHERE id = 1</request>
+                <arg>UPDATE datatypes SET flag = false WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <flag type="Boolean">false</flag>
@@ -1127,7 +1127,7 @@
             <test type="Part" name="Update numeric to NaN">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET num = 'NaN' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET num = 'NaN' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <num>NaN</num>
@@ -1137,7 +1137,7 @@
             <test type="Part" name="Update timetz">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET t_tz = '11:22:33+04:30' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET t_tz = '11:22:33+04:30' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <t_tz type="OffsetTime">11:22:33+04:30</t_tz>
@@ -1147,7 +1147,7 @@
             <test type="Part" name="Update timetz with whole-hour offset">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET t_tz = '11:22:33+04' WHERE id = 1</request>
+                <arg>UPDATE datatypes SET t_tz = '11:22:33+04' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <t_tz type="OffsetTime">11:22:33+04:00</t_tz>
@@ -1157,7 +1157,7 @@
             <test type="Part" name="Update hstore to empty">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET hs = ''::hstore WHERE id = 1</request>
+                <arg>UPDATE datatypes SET hs = ''::hstore WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <hs>
@@ -1169,7 +1169,7 @@
             <test type="Part" name="Update hstore with null value">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET hs = hstore('k', NULL) WHERE id = 1</request>
+                <arg>UPDATE datatypes SET hs = hstore('k', NULL) WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <hs>
@@ -1181,7 +1181,7 @@
             <test type="Part" name="Update hstore with escaped value">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET hs = hstore('k3', E'v"1\\2') WHERE id = 1</request>
+                <arg>UPDATE datatypes SET hs = hstore('k3', E'v"1\\2') WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <hs>
@@ -1200,7 +1200,7 @@
             <test type="Part" name="Set typed columns to null">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE datatypes SET ts = NULL, ts_tz = NULL, d = NULL, t = NULL, t_tz = NULL, ivl = NULL, num = NULL, flag = NULL, sm = NULL, big = NULL, f4 = NULL, f8 = NULL, bin = NULL, js = NULL, jsb = NULL, hs = NULL, inet_c = NULL, xml_c = NULL, bits_col = NULL, varbit_col = NULL WHERE id = 1</request>
+                <arg>UPDATE datatypes SET ts = NULL, ts_tz = NULL, d = NULL, t = NULL, t_tz = NULL, ivl = NULL, num = NULL, flag = NULL, sm = NULL, big = NULL, f4 = NULL, f8 = NULL, bin = NULL, js = NULL, jsb = NULL, hs = NULL, inet_c = NULL, xml_c = NULL, bits_col = NULL, varbit_col = NULL WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="datatypes/1">
                         <ts xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
@@ -1233,7 +1233,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE users SET name = 'Renamed', email = NULL WHERE id = 1</request>
+            <arg>UPDATE users SET name = 'Renamed', email = NULL WHERE id = 1</arg>
             <diff storage="dataSource">
                 <update key="users/1">
                     <name>Renamed</name>
@@ -1247,11 +1247,11 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO nullable (id, txt, tags, ts) VALUES (10, '', '{}'::text[], NULL)</request>
+            <arg>INSERT INTO nullable (id, txt, tags, ts) VALUES (10, '', '{}'::text[], NULL)</arg>
             <diff storage="dataSource">
                 <insert key="nullable/10">
                     <id type="Integer">10</id>
-                    <txt/>
+                    <txt></txt>
                     <num xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
                     <ts xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
                     <js xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
@@ -1268,26 +1268,26 @@
             <test type="Part" name="Null text">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>nullable</request>
-                <request>txt is null</request>
-                <request type="Integer">2</request>
-                <response type="Boolean">true</response>
+                <arg>nullable</arg>
+                <arg>txt is null</arg>
+                <arg type="Integer">2</arg>
+                <result type="Boolean">true</result>
             </test>
             <test type="Part" name="Empty text is not null">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>nullable</request>
-                <request>txt is null</request>
-                <request type="Integer">3</request>
-                <response type="Boolean">false</response>
+                <arg>nullable</arg>
+                <arg>txt is null</arg>
+                <arg type="Integer">3</arg>
+                <result type="Boolean">false</result>
             </test>
             <test type="Part" name="Null enum">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>nullable</request>
-                <request>status is null</request>
-                <request type="Integer">2</request>
-                <response type="Boolean">true</response>
+                <arg>nullable</arg>
+                <arg>status is null</arg>
+                <arg type="Integer">2</arg>
+                <result type="Boolean">true</result>
             </test>
         </test>
         <test type="Case" name="TC-7 postgres specific sql syntax (jsonb, regex)">
@@ -1298,16 +1298,16 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>selectValue</method>
-            <request>datatypes</request>
-            <request>jsb::text</request>
-            <request type="Integer">1</request>
-            <response>{"qty": 8, "code": "B"}</response>
+            <arg>datatypes</arg>
+            <arg>jsb::text</arg>
+            <arg type="Integer">1</arg>
+            <result>{"qty": 8, "code": "B"}</result>
         </test>
         <test type="Case" name="Application runs as limited user">
             <bean>postgresqlFacade</bean>
             <method>selectScalar</method>
-            <request>select current_user</request>
-            <response>app_user</response>
+            <arg>select current_user</arg>
+            <result>app_user</result>
         </test>
         <test type="Case" name="SUT changes survive own init of next part">
             <init type="SqlStorageInit" name="dataSource">
@@ -1317,7 +1317,7 @@
             <test type="Part" name="Change user by application">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE users SET name = 'Changed' WHERE id = 1</request>
+                <arg>UPDATE users SET name = 'Changed' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="users/1">
                         <name>Changed</name>
@@ -1330,18 +1330,18 @@
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Changed</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Changed</result>
             </test>
             <test type="Part" name="Sql init and application change both persist">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>email</request>
-                <request type="Long">1</request>
-                <response>changed@test.com</response>
+                <arg>users</arg>
+                <arg>email</arg>
+                <arg type="Long">1</arg>
+                <result>changed@test.com</result>
             </test>
         </test>
         <test type="Case" name="SUT change and SQL init change on different tables">
@@ -1352,7 +1352,7 @@
             <test type="Part" name="SUT updates user">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE users SET name = 'Changed' WHERE id = 1</request>
+                <arg>UPDATE users SET name = 'Changed' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="users/1">
                         <name>Changed</name>
@@ -1365,10 +1365,10 @@
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>documents</request>
-                <request>status</request>
-                <request type="Long">100</request>
-                <response>DONE</response>
+                <arg>documents</arg>
+                <arg>status</arg>
+                <arg type="Long">100</arg>
+                <result>DONE</result>
             </test>
         </test>
         <test type="Case" name="TC-1 clearTables forgets the pending changes">
@@ -1376,13 +1376,13 @@
                 <tablesToLoad>users</tablesToLoad>
             </init>
             <init type="BeanInit">
-                <bean name="clearTablesHook" method="insertAndClearUsers"/>
+                <call bean="clearTablesHook" method="insertAndClearUsers"/>
             </init>
             <test type="Part" name="no diff after the clear">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">0</response>
+                <arg>users</arg>
+                <result type="Integer">0</result>
             </test>
         </test>
         <test type="Case" name="TC-2 changes after clearTables are visible">
@@ -1390,11 +1390,11 @@
                 <tablesToLoad>users</tablesToLoad>
             </init>
             <init type="BeanInit">
-                <bean name="clearTablesHook" method="insertAndClearUsers"/>
+                <call bean="clearTablesHook" method="insertAndClearUsers"/>
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO users (id, name, email) VALUES (11, 'Carol', 'carol@test.com')</request>
+            <arg>INSERT INTO users (id, name, email) VALUES (11, 'Carol', 'carol@test.com')</arg>
             <diff storage="dataSource">
                 <insert key="users/11">
                     <id type="Integer">11</id>
@@ -1410,8 +1410,8 @@
             <test type="Part" name="fixture rows are restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">2</response>
+                <arg>users</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Container" name="Sequence is reset after a rolled back insert">
@@ -1421,10 +1421,10 @@
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>executeAndRollback</method>
-                <request>INSERT INTO orders (name) VALUES ('Ghost')</request>
-                <response type="RuntimeException">
+                <arg>INSERT INTO orders (name) VALUES ('Ghost')</arg>
+                <result type="RuntimeException">
                     <message>Forced rollback</message>
-                </response>
+                </result>
             </test>
             <test type="Case" name="Sequence is reset for next insert">
                 <init type="SqlStorageInit" name="dataSource">
@@ -1432,7 +1432,7 @@
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO orders (name) VALUES ('John Doe')</request>
+                <arg>INSERT INTO orders (name) VALUES ('John Doe')</arg>
                 <diff storage="dataSource">
                     <insert key="orders/1">
                         <id type="Long">1</id>
@@ -1448,10 +1448,10 @@
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>executeAndRollback</method>
-                <request>INSERT INTO nokey_data (name) VALUES ('Ghost')</request>
-                <response type="RuntimeException">
+                <arg>INSERT INTO nokey_data (name) VALUES ('Ghost')</arg>
+                <result type="RuntimeException">
                     <message>Forced rollback</message>
-                </response>
+                </result>
             </test>
             <test type="Case" name="Sequence hook runs again after the rolled back insert">
                 <init type="SqlStorageInit" name="dataSource">
@@ -1459,10 +1459,10 @@
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>executeAndRollback</method>
-                <request>INSERT INTO nokey_data (name) VALUES ('Ghost two')</request>
-                <response type="RuntimeException">
+                <arg>INSERT INTO nokey_data (name) VALUES ('Ghost two')</arg>
+                <result type="RuntimeException">
                     <message>Forced rollback</message>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="Duplicate SQL">
@@ -1479,20 +1479,20 @@
                 <test type="Part" name="Order updated three times">
                     <bean>postgresqlFacade</bean>
                     <method>selectValue</method>
-                    <request>orders</request>
-                    <request>name</request>
-                    <request type="Long">30</request>
-                    <response>OXXX</response>
+                    <arg>orders</arg>
+                    <arg>name</arg>
+                    <arg type="Long">30</arg>
+                    <result>OXXX</result>
                 </test>
             </test>
             <test type="Case" name="Three identical sql nodes revert in reverse order">
                 <test type="Part" name="Order restored">
                     <bean>postgresqlFacade</bean>
                     <method>selectValue</method>
-                    <request>orders</request>
-                    <request>name</request>
-                    <request type="Long">30</request>
-                    <response>O</response>
+                    <arg>orders</arg>
+                    <arg>name</arg>
+                    <arg type="Long">30</arg>
+                    <result>O</result>
                 </test>
             </test>
         </test>
@@ -1503,7 +1503,7 @@
             <dbUnitPath>db-data.xml</dbUnitPath>
         </init>
         <init type="OnTableChangeInit" applyTo="TestCase" name="dataSource">
-            <onTableChange tableName="users" beanName="cacheHook" beanMethod="reloadUsers"/>
+            <onTableChange tableName="users" bean="cacheHook" method="reloadUsers"/>
         </init>
         <test type="Case" name="TC-1 load calls hook">
             <init type="SqlStorageInit" name="dataSource">
@@ -1511,9 +1511,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="TC-1 identical init calls no hook">
             <init type="SqlStorageInit" name="dataSource">
@@ -1521,7 +1521,7 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList"/>
+            <result type="ArrayList"/>
         </test>
         <test type="Case" name="TC-4 additional sql runs alone">
             <init type="SqlStorageInit" name="dataSource">
@@ -1530,9 +1530,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="TC-5 rollback of sql calls hook">
             <init type="SqlStorageInit" name="dataSource">
@@ -1540,9 +1540,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="TC-2 clear without hook does not call hook">
             <init type="OnTableChangeInit" name="dataSource"/>
@@ -1551,7 +1551,7 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList"/>
+            <result type="ArrayList"/>
         </test>
         <test type="Case" name="TC-3 clear with sync calls hook only">
             <init type="SqlStorageInit" name="dataSource">
@@ -1559,9 +1559,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="sql without hook does not call hook">
             <init type="OnTableChangeInit" name="dataSource"/>
@@ -1571,7 +1571,7 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList"/>
+            <result type="ArrayList"/>
         </test>
         <test type="Case" name="next init catches up stale table">
             <init type="SqlStorageInit" name="dataSource">
@@ -1580,13 +1580,13 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="SUT mutation survives an empty part">
             <init type="OnTableChangeInit" applyTo="TestPart" name="dataSource">
-                <onTableChange tableName="users" beanName="cacheHook" beanMethod="reloadUsers"/>
+                <onTableChange tableName="users" bean="cacheHook" method="reloadUsers"/>
             </init>
             <init type="SqlStorageInit" name="dataSource">
                 <tablesToLoad>users</tablesToLoad>
@@ -1595,14 +1595,14 @@
             <test type="Part" name="[users]">
                 <bean>cacheHook</bean>
                 <method>drain</method>
-                <response type="ArrayList">
-                    <response>users</response>
-                </response>
+                <result type="ArrayList">
+                    <result>users</result>
+                </result>
             </test>
             <test type="Part" name="SUT update">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE users SET name = 'Sut' WHERE id = 1</request>
+                <arg>UPDATE users SET name = 'Sut' WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="users/1">
                         <name>Sut</name>
@@ -1612,7 +1612,7 @@
             <test type="Part" name="[]">
                 <bean>cacheHook</bean>
                 <method>drain</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
             <test type="Part" name="[users]">
                 <init type="SqlStorageInit" name="dataSource">
@@ -1620,14 +1620,14 @@
                 </init>
                 <bean>cacheHook</bean>
                 <method>drain</method>
-                <response type="ArrayList">
-                    <response>users</response>
-                </response>
+                <result type="ArrayList">
+                    <result>users</result>
+                </result>
             </test>
             <test type="Part" name="[]">
                 <bean>cacheHook</bean>
                 <method>drain</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
         </test>
         <test type="Case" name="reload preparation keeps the users cache synced">
@@ -1637,9 +1637,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="reload preparation leaves the users cache stale">
             <init type="OnTableChangeInit" name="dataSource"/>
@@ -1649,7 +1649,7 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList"/>
+            <result type="ArrayList"/>
         </test>
         <test type="Case" name="reload with unchanged base status calls the hook">
             <init type="SqlStorageInit" name="dataSource">
@@ -1657,9 +1657,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="TC-15 net-zero forward SQL invalidates the users cache">
             <init type="SqlStorageInit" name="dataSource">
@@ -1668,9 +1668,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="TC-16 empty rollback does not invalidate the users cache">
             <init type="SqlStorageInit" name="dataSource">
@@ -1679,7 +1679,7 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList"/>
+            <result type="ArrayList"/>
         </test>
     </test>
     <test type="Container" name="Cache independent hooks">
@@ -1689,8 +1689,8 @@
         </init>
         <test type="Case" name="both caches synced before independent checks">
             <init type="OnTableChangeInit" name="dataSource">
-                <onTableChange tableName="users" beanName="cacheHook" beanMethod="reloadUsers"/>
-                <onTableChange tableName="orders" beanName="cacheHook" beanMethod="reloadOrders"/>
+                <onTableChange tableName="users" bean="cacheHook" method="reloadUsers"/>
+                <onTableChange tableName="orders" bean="cacheHook" method="reloadOrders"/>
             </init>
             <init type="SqlStorageInit" name="dataSource">
                 <tablesToLoad>users,orders</tablesToLoad>
@@ -1698,14 +1698,14 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-                <response>orders</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+                <result>orders</result>
+            </result>
         </test>
         <test type="Case" name="shared step, users hook only">
             <init type="OnTableChangeInit" name="dataSource">
-                <onTableChange tableName="users" beanName="cacheHook" beanMethod="reloadUsers"/>
+                <onTableChange tableName="users" bean="cacheHook" method="reloadUsers"/>
             </init>
             <init type="SqlStorageInit" name="dataSource">
                 <tablesToLoad>users,orders</tablesToLoad>
@@ -1713,19 +1713,41 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>users</response>
-            </response>
+            <result type="ArrayList">
+                <result>users</result>
+            </result>
         </test>
         <test type="Case" name="orders hook catches up the shared step">
             <init type="OnTableChangeInit" name="dataSource">
-                <onTableChange tableName="orders" beanName="cacheHook" beanMethod="reloadOrders"/>
+                <onTableChange tableName="orders" bean="cacheHook" method="reloadOrders"/>
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>orders</response>
-            </response>
+            <result type="ArrayList">
+                <result>orders</result>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="Cache hook arguments">
+        <init type="SqlStorageSetup" name="dataSource">
+            <sqlFilePath>schema.sql</sqlFilePath>
+            <dbUnitPath>db-data.xml</dbUnitPath>
+        </init>
+        <test type="Case" name="onTableChange passes args">
+            <init type="OnTableChangeInit" name="dataSource">
+                <onTableChange tableName="users" bean="cacheHook" method="reloadWithArgs">
+                    <arg>manual</arg>
+                    <arg type="Integer">42</arg>
+                </onTableChange>
+            </init>
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToLoad>users</tablesToLoad>
+            </init>
+            <bean>cacheHook</bean>
+            <method>drain</method>
+            <result type="ArrayList">
+                <result>args:manual:42</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="Orders hook">
@@ -1734,7 +1756,7 @@
             <dbUnitPath>db-data.xml</dbUnitPath>
         </init>
         <init type="OnTableChangeInit" applyTo="TestCase" name="dataSource">
-            <onTableChange tableName="orders" beanName="cacheHook" beanMethod="reloadOrders"/>
+            <onTableChange tableName="orders" bean="cacheHook" method="reloadOrders"/>
         </init>
         <test type="Case" name="TC-10 three sqls applied in order in one batch">
             <init type="SqlStorageInit" name="dataSource">
@@ -1746,25 +1768,25 @@
             <test type="Part" name="users updated twice">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>U2</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>U2</result>
             </test>
             <test type="Part" name="orders inserted">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>orders</request>
-                <request>name</request>
-                <request type="Long">10</request>
-                <response>O10</response>
+                <arg>orders</arg>
+                <arg>name</arg>
+                <arg type="Long">10</arg>
+                <result>O10</result>
             </test>
             <test type="Part" name="orders cache hook called">
                 <bean>cacheHook</bean>
                 <method>drain</method>
-                <response type="ArrayList">
-                    <response>orders</response>
-                </response>
+                <result type="ArrayList">
+                    <result>orders</result>
+                </result>
             </test>
         </test>
         <test type="Case" name="TC-11 shared orders node re-applied, batched users nodes reverted">
@@ -1775,25 +1797,25 @@
             <test type="Part" name="users reverted">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Alice</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Alice</result>
             </test>
             <test type="Part" name="shared node is not re-applied">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>orders</request>
-                <request>name</request>
-                <request type="Long">10</request>
-                <response>O10</response>
+                <arg>orders</arg>
+                <arg>name</arg>
+                <arg type="Long">10</arg>
+                <result>O10</result>
             </test>
             <test type="Part" name="orders cache hook called">
                 <bean>cacheHook</bean>
                 <method>drain</method>
-                <response type="ArrayList">
-                    <response>orders</response>
-                </response>
+                <result type="ArrayList">
+                    <result>orders</result>
+                </result>
             </test>
         </test>
         <test type="Case" name="TC-12 clear barrier and sql node in one batch">
@@ -1804,16 +1826,16 @@
             <test type="Part" name="orders cleared before the sql">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>orders</request>
-                <response type="Integer">1</response>
+                <arg>orders</arg>
+                <result type="Integer">1</result>
             </test>
             <test type="Part" name="sql applied after the clear">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>orders</request>
-                <request>name</request>
-                <request type="Long">20</request>
-                <response>O20</response>
+                <arg>orders</arg>
+                <arg>name</arg>
+                <arg type="Long">20</arg>
+                <result>O20</result>
             </test>
         </test>
         <test type="Case" name="TC-13 identical sql nodes apply one by one">
@@ -1825,10 +1847,10 @@
             <test type="Part" name="users updated">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Same</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Same</result>
             </test>
         </test>
         <test type="Case" name="TC-14 identical sql nodes revert in reverse order">
@@ -1838,10 +1860,10 @@
             <test type="Part" name="users restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Alice</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Alice</result>
             </test>
         </test>
         <test type="Case" name="TC-15 net-zero sql node leaves no trace">
@@ -1852,8 +1874,8 @@
             <test type="Part" name="row absent">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">2</response>
+                <arg>users</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Case" name="TC-16 net-zero sql node reverted without commands">
@@ -1863,19 +1885,19 @@
             <test type="Part" name="users intact">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Alice</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Alice</result>
             </test>
         </test>
         <test type="Case" name="Orders hook log before the LCA cases">
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>orders</response>
-                <response>orders</response>
-            </response>
+            <result type="ArrayList">
+                <result>orders</result>
+                <result>orders</result>
+            </result>
         </test>
         <test type="Case" name="TC-8 load users and orders applies both sqls">
             <init type="SqlStorageInit" name="dataSource">
@@ -1885,9 +1907,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>orders</response>
-            </response>
+            <result type="ArrayList">
+                <result>orders</result>
+            </result>
         </test>
         <test type="Case" name="TC-9 shared orders sql re-applied while users is reverted">
             <init type="SqlStorageInit" name="dataSource">
@@ -1896,9 +1918,9 @@
             </init>
             <bean>cacheHook</bean>
             <method>drain</method>
-            <response type="ArrayList">
-                <response>orders</response>
-            </response>
+            <result type="ArrayList">
+                <result>orders</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="No fixture">
@@ -1912,7 +1934,7 @@
             <test type="Part" name="Insert user">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO users (id, name, email) VALUES (1, 'John', 'john@test.com')</request>
+                <arg>INSERT INTO users (id, name, email) VALUES (1, 'John', 'john@test.com')</arg>
                 <diff storage="dataSource">
                     <insert key="users/1">
                         <id type="Integer">1</id>
@@ -1924,8 +1946,8 @@
             <test type="Part" name="Insert is kept">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">1</response>
+                <arg>users</arg>
+                <result type="Integer">1</result>
             </test>
         </test>
         <test type="Case" name="Without fixture truncate removes accumulated rows">
@@ -1937,7 +1959,7 @@
             <test type="Part" name="Truncate">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>TRUNCATE TABLE users</request>
+                <arg>TRUNCATE TABLE users</arg>
                 <diff storage="dataSource">
                     <delete key="users/1"/>
                     <delete key="users/2"/>
@@ -1946,8 +1968,8 @@
             <test type="Part" name="Truncate is kept">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">0</response>
+                <arg>users</arg>
+                <result type="Integer">0</result>
             </test>
         </test>
         <test type="Case" name="Without fixture truncate is reverted on next init">
@@ -1959,7 +1981,7 @@
             <test type="Part" name="Truncate">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>TRUNCATE TABLE users</request>
+                <arg>TRUNCATE TABLE users</arg>
                 <diff storage="dataSource">
                     <delete key="users/1"/>
                     <delete key="users/2"/>
@@ -1968,7 +1990,7 @@
             <test type="Part" name="No truncate marker is written">
                 <bean>postgresqlFacade</bean>
                 <method>getTruncateJournalCount</method>
-                <response type="Integer">0</response>
+                <result type="Integer">0</result>
             </test>
             <test type="Part" name="Repeated init restores rows">
                 <init type="SqlStorageInit" name="dataSource">
@@ -1978,8 +2000,8 @@
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">2</response>
+                <arg>users</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Case" name="Without fixture identity advances between parts">
@@ -1989,7 +2011,7 @@
             <test type="Part" name="First order gets id 1">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO orders (name) VALUES ('first')</request>
+                <arg>INSERT INTO orders (name) VALUES ('first')</arg>
                 <diff storage="dataSource">
                     <insert key="orders/1">
                         <id type="Long">1</id>
@@ -2000,7 +2022,7 @@
             <test type="Part" name="Second order gets id 2">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO orders (name) VALUES ('second')</request>
+                <arg>INSERT INTO orders (name) VALUES ('second')</arg>
                 <diff storage="dataSource">
                     <insert key="orders/2">
                         <id type="Long">2</id>
@@ -2015,7 +2037,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO orders (name) VALUES ('o'); INSERT INTO messages (id, body) VALUES (1, 'm')</request>
+            <arg>INSERT INTO orders (name) VALUES ('o'); INSERT INTO messages (id, body) VALUES (1, 'm')</arg>
             <diff storage="dataSource">
                 <insert key="messages/1">
                     <id type="Integer">1</id>
@@ -2042,10 +2064,10 @@
             <test type="Part" name="Update saw the inserted row">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>3</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>3</result>
             </test>
         </test>
         <test type="Case" name="Same update without the insert">
@@ -2056,10 +2078,10 @@
             <test type="Part" name="Update must see the base rows only">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>2</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>2</result>
             </test>
         </test>
     </test>
@@ -2076,10 +2098,10 @@
             <test type="Part" name="Update saw the base rows only">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>2</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>2</result>
             </test>
         </test>
         <test type="Case" name="Insert then the same update">
@@ -2091,10 +2113,10 @@
             <test type="Part" name="Update must see the inserted row">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>3</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>3</result>
             </test>
         </test>
     </test>
@@ -2112,18 +2134,18 @@
             <test type="Part" name="order inserted">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>orders</request>
-                <request>name</request>
-                <request type="Long">10</request>
-                <response>O10</response>
+                <arg>orders</arg>
+                <arg>name</arg>
+                <arg type="Long">10</arg>
+                <result>O10</result>
             </test>
             <test type="Part" name="users updated">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>X</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>X</result>
             </test>
         </test>
         <test type="Case" name="cross table cte only">
@@ -2134,22 +2156,22 @@
             <test type="Part" name="order is not duplicated">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>orders</request>
-                <response type="Integer">1</response>
+                <arg>orders</arg>
+                <result type="Integer">1</result>
             </test>
             <test type="Part" name="users updated">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>X</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>X</result>
             </test>
             <test type="Part" name="third table untouched">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>documents</request>
-                <response type="Integer">1</response>
+                <arg>documents</arg>
+                <result type="Integer">1</result>
             </test>
         </test>
     </test>
@@ -2165,7 +2187,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE users SET id = 3, name = 'Moved' WHERE id = 1; UPDATE users SET email = 'moved@test.com' WHERE id = 3</request>
+            <arg>UPDATE users SET id = 3, name = 'Moved' WHERE id = 1; UPDATE users SET email = 'moved@test.com' WHERE id = 3</arg>
             <diff storage="dataSource">
                 <delete key="users/1"/>
                 <insert key="users/3">
@@ -2182,16 +2204,16 @@
             <test type="Part" name="original row is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Alice</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Alice</result>
             </test>
             <test type="Part" name="no moved row remains">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">2</response>
+                <arg>users</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
     </test>
@@ -2207,7 +2229,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE users SET id = 3, name = 'Moved' WHERE id = 1; INSERT INTO users (id, name, email) VALUES (1, 'New', 'new@test.com')</request>
+            <arg>UPDATE users SET id = 3, name = 'Moved' WHERE id = 1; INSERT INTO users (id, name, email) VALUES (1, 'New', 'new@test.com')</arg>
             <diff storage="dataSource">
                 <update key="users/1">
                     <name>New</name>
@@ -2227,24 +2249,24 @@
             <test type="Part" name="original row is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Alice</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Alice</result>
             </test>
             <test type="Part" name="original email is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>email</request>
-                <request type="Long">1</request>
-                <response>alice@test.com</response>
+                <arg>users</arg>
+                <arg>email</arg>
+                <arg type="Long">1</arg>
+                <result>alice@test.com</result>
             </test>
             <test type="Part" name="moved row is removed">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">2</response>
+                <arg>users</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Case" name="Insert, move, delete and reinsert at the final key">
@@ -2254,7 +2276,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO users (id, name, email) VALUES (10, 'A', 'a@test.com'); UPDATE users SET id = 11, name = 'B' WHERE id = 10; DELETE FROM users WHERE id = 11; INSERT INTO users (id, name, email) VALUES (11, 'C', 'c@test.com')</request>
+            <arg>INSERT INTO users (id, name, email) VALUES (10, 'A', 'a@test.com'); UPDATE users SET id = 11, name = 'B' WHERE id = 10; DELETE FROM users WHERE id = 11; INSERT INTO users (id, name, email) VALUES (11, 'C', 'c@test.com')</arg>
             <diff storage="dataSource">
                 <insert key="users/11">
                     <id type="Integer">11</id>
@@ -2270,16 +2292,16 @@
             <test type="Part" name="fixture rows are restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Alice</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Alice</result>
             </test>
             <test type="Part" name="reinserted row is removed">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">2</response>
+                <arg>users</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Case" name="Delete then move into the freed key">
@@ -2289,7 +2311,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>DELETE FROM users WHERE id = 2; UPDATE users SET id = 2, name = 'Moved' WHERE id = 1</request>
+            <arg>DELETE FROM users WHERE id = 2; UPDATE users SET id = 2, name = 'Moved' WHERE id = 1</arg>
             <diff storage="dataSource">
                 <delete key="users/1"/>
                 <update key="users/2">
@@ -2305,24 +2327,24 @@
             <test type="Part" name="moved row is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Alice</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Alice</result>
             </test>
             <test type="Part" name="deleted row is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">2</request>
-                <response>Bob</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">2</arg>
+                <result>Bob</result>
             </test>
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">2</response>
+                <arg>users</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Case" name="Swap two keys through a temporary key">
@@ -2332,7 +2354,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE users SET id = 99 WHERE id = 1; UPDATE users SET id = 1, name = 'BobMoved' WHERE id = 2; UPDATE users SET id = 2, name = 'AliceMoved' WHERE id = 99</request>
+            <arg>UPDATE users SET id = 99 WHERE id = 1; UPDATE users SET id = 1, name = 'BobMoved' WHERE id = 2; UPDATE users SET id = 2, name = 'AliceMoved' WHERE id = 99</arg>
             <diff storage="dataSource">
                 <update key="users/1">
                     <name>BobMoved</name>
@@ -2351,24 +2373,24 @@
             <test type="Part" name="first row is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>Alice</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>Alice</result>
             </test>
             <test type="Part" name="second row is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>users</request>
-                <request>name</request>
-                <request type="Long">2</request>
-                <response>Bob</response>
+                <arg>users</arg>
+                <arg>name</arg>
+                <arg type="Long">2</arg>
+                <result>Bob</result>
             </test>
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>users</request>
-                <response type="Integer">2</response>
+                <arg>users</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
     </test>
@@ -2384,7 +2406,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE nokey_data SET name = 'updated' WHERE id = 1; UPDATE nokey_data SET name = 'final' WHERE id = 1</request>
+            <arg>UPDATE nokey_data SET name = 'updated' WHERE id = 1; UPDATE nokey_data SET name = 'final' WHERE id = 1</arg>
             <diff storage="dataSource">
                 <insert key="nokey_data/20e4a4ea34a19357">
                     <id type="Long">1</id>
@@ -2400,16 +2422,16 @@
             <test type="Part" name="original value is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>nokey_data</request>
-                <request>name</request>
-                <request type="Long">1</request>
-                <response>one</response>
+                <arg>nokey_data</arg>
+                <arg>name</arg>
+                <arg type="Long">1</arg>
+                <result>one</result>
             </test>
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>nokey_data</request>
-                <response type="Integer">2</response>
+                <arg>nokey_data</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Case" name="No-PK insert is reverted">
@@ -2419,7 +2441,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO nokey_data (id, name) VALUES (3, 'three')</request>
+            <arg>INSERT INTO nokey_data (id, name) VALUES (3, 'three')</arg>
             <diff storage="dataSource">
                 <insert key="nokey_data/923171aed235fa69">
                     <id type="Long">3</id>
@@ -2434,8 +2456,8 @@
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>nokey_data</request>
-                <response type="Integer">2</response>
+                <arg>nokey_data</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Case" name="No-PK delete is reverted">
@@ -2445,7 +2467,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>DELETE FROM nokey_data WHERE id = 2</request>
+            <arg>DELETE FROM nokey_data WHERE id = 2</arg>
             <diff storage="dataSource">
                 <delete key="nokey_data/38f5004579c5037f"/>
             </diff>
@@ -2457,16 +2479,16 @@
             <test type="Part" name="deleted row is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>nokey_data</request>
-                <request>name</request>
-                <request type="Long">2</request>
-                <response>two</response>
+                <arg>nokey_data</arg>
+                <arg>name</arg>
+                <arg type="Long">2</arg>
+                <result>two</result>
             </test>
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>nokey_data</request>
-                <response type="Integer">2</response>
+                <arg>nokey_data</arg>
+                <result type="Integer">2</result>
             </test>
         </test>
         <test type="Case" name="No-PK complex values are hashed">
@@ -2477,13 +2499,13 @@
             <test type="Part" name="Update and restore">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE nokey_complex SET name = 'tmp', data = '{"a": 3, "b": 4}'::jsonb, tags = ARRAY['z','w']::text[] WHERE id = 1; UPDATE nokey_complex SET name = NULL, data = '{"a": 1, "b": 2}'::jsonb, tags = ARRAY['x','y']::text[] WHERE id = 1</request>
+                <arg>UPDATE nokey_complex SET name = 'tmp', data = '{"a": 3, "b": 4}'::jsonb, tags = ARRAY['z','w']::text[] WHERE id = 1; UPDATE nokey_complex SET name = NULL, data = '{"a": 1, "b": 2}'::jsonb, tags = ARRAY['x','y']::text[] WHERE id = 1</arg>
             </test>
             <test type="Part" name="row count is unchanged">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>nokey_complex</request>
-                <response type="Integer">1</response>
+                <arg>nokey_complex</arg>
+                <result type="Integer">1</result>
             </test>
         </test>
         <test type="Case" name="No-PK bytea value is hashed">
@@ -2493,7 +2515,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE nokey_complex SET payload = '\x0102'::bytea WHERE id = 1</request>
+            <arg>UPDATE nokey_complex SET payload = '\x0102'::bytea WHERE id = 1</arg>
             <diff storage="dataSource">
                 <delete key="nokey_complex/446439462f3d65a1"/>
                 <insert key="nokey_complex/8ebf929d1e7d88b3">
@@ -2523,7 +2545,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO spi_values (id, location) VALUES (1, point(3, 4))</request>
+            <arg>INSERT INTO spi_values (id, location) VALUES (1, point(3, 4))</arg>
             <diff storage="dataSource">
                 <insert key="spi_values/1">
                     <id type="Integer">1</id>
@@ -2541,7 +2563,7 @@
             <test type="Part" name="Insert custom type">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO serde_custom_values (id, tiny) VALUES (1, 12)</request>
+                <arg>INSERT INTO serde_custom_values (id, tiny) VALUES (1, 12)</arg>
                 <diff storage="dataSource">
                     <insert key="serde_custom_values/1">
                         <id type="Integer">1</id>
@@ -2552,7 +2574,7 @@
             <test type="Part" name="Update custom type">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE serde_custom_values SET tiny = 127 WHERE id = 1</request>
+                <arg>UPDATE serde_custom_values SET tiny = 127 WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="serde_custom_values/1">
                         <tiny type="Byte">127</tiny>
@@ -2562,7 +2584,7 @@
             <test type="Part" name="Set custom type to null">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE serde_custom_values SET tiny = NULL WHERE id = 1</request>
+                <arg>UPDATE serde_custom_values SET tiny = NULL WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="serde_custom_values/1">
                         <tiny xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
@@ -2576,7 +2598,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO dropped_columns (id, value) VALUES (1, 'kept')</request>
+            <arg>INSERT INTO dropped_columns (id, value) VALUES (1, 'kept')</arg>
             <diff storage="dataSource">
                 <insert key="dropped_columns/1">
                     <id type="Integer">1</id>
@@ -2591,16 +2613,16 @@
             <test type="Part" name="inserted row is removed">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>dropped_columns</request>
-                <response type="Integer">1</response>
+                <arg>dropped_columns</arg>
+                <result type="Integer">1</result>
             </test>
             <test type="Part" name="initial row is intact">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>dropped_columns</request>
-                <request>value</request>
-                <request type="Long">0</request>
-                <response>initial</response>
+                <arg>dropped_columns</arg>
+                <arg>value</arg>
+                <arg type="Long">0</arg>
+                <result>initial</result>
             </test>
         </test>
         <test type="Case" name="Serde insert returns DTO">
@@ -2610,7 +2632,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>INSERT INTO serde_values (id, data, payload) VALUES (2, '{"id": 2, "name": "inserted"}'::jsonb, decode('010000000568656c6c6f', 'hex'))</request>
+            <arg>INSERT INTO serde_values (id, data, payload) VALUES (2, '{"id": 2, "name": "inserted"}'::jsonb, decode('010000000568656c6c6f', 'hex'))</arg>
             <diff storage="dataSource">
                 <insert key="serde_values/2">
                     <id type="Integer">2</id>
@@ -2629,16 +2651,16 @@
             <test type="Part" name="inserted row is removed">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>serde_values</request>
-                <response type="Integer">1</response>
+                <arg>serde_values</arg>
+                <result type="Integer">1</result>
             </test>
             <test type="Part" name="initial row is intact">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>serde_values</request>
-                <request>data ->> 'name'</request>
-                <request type="Long">1</request>
-                <response>initial</response>
+                <arg>serde_values</arg>
+                <arg>data ->> 'name'</arg>
+                <arg type="Long">1</arg>
+                <result>initial</result>
             </test>
         </test>
         <test type="Case" name="Serde update returns typed diff">
@@ -2647,7 +2669,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE serde_values SET data = '{"id": 1, "name": "updated"}'::jsonb, payload = decode('0100000005776f726c64', 'hex') WHERE id = 1</request>
+            <arg>UPDATE serde_values SET data = '{"id": 1, "name": "updated"}'::jsonb, payload = decode('0100000005776f726c64', 'hex') WHERE id = 1</arg>
             <diff storage="dataSource">
                 <update key="serde_values/1">
                     <data type="PostgresSerdeDto">
@@ -2664,24 +2686,24 @@
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>serde_values</request>
-                <response type="Integer">1</response>
+                <arg>serde_values</arg>
+                <result type="Integer">1</result>
             </test>
             <test type="Part" name="jsonb is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>serde_values</request>
-                <request>data ->> 'name'</request>
-                <request type="Long">1</request>
-                <response>initial</response>
+                <arg>serde_values</arg>
+                <arg>data ->> 'name'</arg>
+                <arg type="Long">1</arg>
+                <result>initial</result>
             </test>
             <test type="Part" name="bytea is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>serde_values</request>
-                <request>coalesce(encode(payload, 'hex'), 'NULL')</request>
-                <request type="Long">1</request>
-                <response>NULL</response>
+                <arg>serde_values</arg>
+                <arg>coalesce(encode(payload, 'hex'), 'NULL')</arg>
+                <arg type="Long">1</arg>
+                <result>NULL</result>
             </test>
         </test>
         <test type="Case" name="Serde conversion failure reports jsonb column">
@@ -2691,8 +2713,8 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>executeAndGetDiffError</method>
-            <request>UPDATE serde_values SET data = '[]'::jsonb WHERE id = 1</request>
-            <response>Failed to convert PostgreSQL column public.serde_values.data of type jsonb</response>
+            <arg>UPDATE serde_values SET data = '[]'::jsonb WHERE id = 1</arg>
+            <result>Failed to convert PostgreSQL column public.serde_values.data of type jsonb</result>
         </test>
         <test type="Case" name="Serde conversion failure reports bytea column">
             <init type="SqlStorageInit" name="dataSource">
@@ -2701,8 +2723,8 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>executeAndGetDiffError</method>
-            <request>UPDATE serde_values SET payload = decode('00', 'hex') WHERE id = 1</request>
-            <response>Failed to convert PostgreSQL column public.serde_values.payload of type bytea</response>
+            <arg>UPDATE serde_values SET payload = decode('00', 'hex') WHERE id = 1</arg>
+            <result>Failed to convert PostgreSQL column public.serde_values.payload of type bytea</result>
         </test>
         <test type="Case" name="Serde delete is shown in diff">
             <init type="SqlStorageInit" name="dataSource">
@@ -2710,7 +2732,7 @@
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>DELETE FROM serde_values WHERE id = 1</request>
+            <arg>DELETE FROM serde_values WHERE id = 1</arg>
             <diff storage="dataSource">
                 <delete key="serde_values/1"/>
             </diff>
@@ -2722,24 +2744,24 @@
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>serde_values</request>
-                <response type="Integer">1</response>
+                <arg>serde_values</arg>
+                <result type="Integer">1</result>
             </test>
             <test type="Part" name="jsonb is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>serde_values</request>
-                <request>data ->> 'name'</request>
-                <request type="Long">1</request>
-                <response>initial</response>
+                <arg>serde_values</arg>
+                <arg>data ->> 'name'</arg>
+                <arg type="Long">1</arg>
+                <result>initial</result>
             </test>
             <test type="Part" name="bytea is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>serde_values</request>
-                <request>coalesce(encode(payload, 'hex'), 'NULL')</request>
-                <request type="Long">1</request>
-                <response>NULL</response>
+                <arg>serde_values</arg>
+                <arg>coalesce(encode(payload, 'hex'), 'NULL')</arg>
+                <arg type="Long">1</arg>
+                <result>NULL</result>
             </test>
         </test>
     </test>
@@ -2757,8 +2779,8 @@
             <test type="Part" name="all rows deleted">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>escape_values</request>
-                <response type="Integer">0</response>
+                <arg>escape_values</arg>
+                <result type="Integer">0</result>
             </test>
         </test>
         <test type="Case" name="Delete rows with special values is reverted">
@@ -2768,65 +2790,65 @@
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>escape_values</request>
-                <response type="Integer">7</response>
+                <arg>escape_values</arg>
+                <result type="Integer">7</result>
             </test>
             <test type="Part" name="single quote is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">1</request>
-                <response>O'Reilly</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">1</arg>
+                <result>O'Reilly</result>
             </test>
             <test type="Part" name="backslash is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">2</request>
-                <response>C:\tmp\file</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">2</arg>
+                <result>C:\tmp\file</result>
             </test>
             <test type="Part" name="dollar tags are restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">3</request>
-                <response>$$ $itjson$ $itjson1$ $tag$</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">3</arg>
+                <result>$$ $itjson$ $itjson1$ $tag$</result>
             </test>
             <test type="Part" name="sql comment is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">4</request>
-                <response>'; DROP TABLE escape_values; --</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">4</arg>
+                <result>'; DROP TABLE escape_values; --</result>
             </test>
             <test type="Part" name="unicode is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">5</request>
-                <response>Привет 日本語 😀</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">5</arg>
+                <result>Привет 日本語 😀</result>
             </test>
             <test type="Part" name="newline and tab are restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">6</request>
-                <response>line
-next	tab</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">6</arg>
+                <result>line
+next	tab</result>
             </test>
             <test type="Part" name="kitchen sink is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">7</request>
-                <response>O'Reilly\path "quoted"'; DROP TABLE escape_values; -- $itjson$ Привет</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">7</arg>
+                <result>O'Reilly\path "quoted"'; DROP TABLE escape_values; -- $itjson$ Привет</result>
             </test>
         </test>
         <test type="Case" name="Update rows with special values">
@@ -2838,16 +2860,16 @@ next	tab</response>
             <test type="Part" name="rows updated">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>escape_values</request>
-                <response type="Integer">7</response>
+                <arg>escape_values</arg>
+                <result type="Integer">7</result>
             </test>
             <test type="Part" name="updated value visible">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">1</request>
-                <response>changed</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">1</arg>
+                <result>changed</result>
             </test>
         </test>
         <test type="Case" name="Update rows with special values is reverted">
@@ -2857,26 +2879,26 @@ next	tab</response>
             <test type="Part" name="single quote is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">1</request>
-                <response>O'Reilly</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">1</arg>
+                <result>O'Reilly</result>
             </test>
             <test type="Part" name="backslash is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">2</request>
-                <response>C:\tmp\file</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">2</arg>
+                <result>C:\tmp\file</result>
             </test>
             <test type="Part" name="dollar tags are restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">3</request>
-                <response>$$ $itjson$ $itjson1$ $tag$</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">3</arg>
+                <result>$$ $itjson$ $itjson1$ $tag$</result>
             </test>
         </test>
         <test type="Case" name="Insert row with special values">
@@ -2888,16 +2910,16 @@ next	tab</response>
             <test type="Part" name="row inserted">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>escape_values</request>
-                <response type="Integer">8</response>
+                <arg>escape_values</arg>
+                <result type="Integer">8</result>
             </test>
             <test type="Part" name="inserted value visible">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">99</request>
-                <response>O'Reilly\path $itjson$; DROP TABLE escape_values; --</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">99</arg>
+                <result>O'Reilly\path $itjson$; DROP TABLE escape_values; --</result>
             </test>
         </test>
         <test type="Case" name="Insert row with special values is reverted">
@@ -2907,8 +2929,8 @@ next	tab</response>
             <test type="Part" name="inserted row removed">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>escape_values</request>
-                <response type="Integer">7</response>
+                <arg>escape_values</arg>
+                <result type="Integer">7</result>
             </test>
         </test>
     </test>
@@ -2926,13 +2948,13 @@ next	tab</response>
             <test type="Part" name="all rows deleted">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>escape_values</request>
-                <response type="Integer">0</response>
+                <arg>escape_values</arg>
+                <result type="Integer">0</result>
             </test>
             <test type="Part" name="switch storage connection to nonstandard strings">
                 <bean>postgresqlFacade</bean>
                 <method>setStandardConformingStrings</method>
-                <request type="Boolean">false</request>
+                <arg type="Boolean">false</arg>
             </test>
         </test>
         <test type="Case" name="Delete rows is reverted with nonstandard strings">
@@ -2942,21 +2964,21 @@ next	tab</response>
             <test type="Part" name="row count is restored">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
-                <request>escape_values</request>
-                <response type="Integer">7</response>
+                <arg>escape_values</arg>
+                <result type="Integer">7</result>
             </test>
             <test type="Part" name="backslash is restored">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>escape_values</request>
-                <request>value</request>
-                <request type="Long">2</request>
-                <response>C:\tmp\file</response>
+                <arg>escape_values</arg>
+                <arg>value</arg>
+                <arg type="Long">2</arg>
+                <result>C:\tmp\file</result>
             </test>
             <test type="Part" name="restore standard strings">
                 <bean>postgresqlFacade</bean>
                 <method>setStandardConformingStrings</method>
-                <request type="Boolean">true</request>
+                <arg type="Boolean">true</arg>
             </test>
         </test>
     </test>
@@ -2972,7 +2994,7 @@ next	tab</response>
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>DELETE FROM tag_values WHERE id = 1</request>
+            <arg>DELETE FROM tag_values WHERE id = 1</arg>
             <diff storage="dataSource">
                 <delete key="tag_values/1"/>
             </diff>
@@ -2984,10 +3006,10 @@ next	tab</response>
             </init>
             <bean>postgresqlFacade</bean>
             <method>selectValue</method>
-            <request>tag_values</request>
-            <request>value</request>
-            <request type="Long">1</request>
-            <response>$itrow$ and $itrow1$</response>
+            <arg>tag_values</arg>
+            <arg>value</arg>
+            <arg type="Long">1</arg>
+            <result>$itrow$ and $itrow1$</result>
         </test>
     </test>
     <test type="Container" name="Schema-qualified tables">
@@ -3001,7 +3023,7 @@ next	tab</response>
             </init>
             <bean>postgresqlFacade</bean>
             <method>getTablesError</method>
-            <response>no error</response>
+            <result>no error</result>
         </test>
     </test>
     <test type="Container" name="Geometry types">
@@ -3016,7 +3038,7 @@ next	tab</response>
             <test type="Part" name="Insert point with integer coordinates">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, start_location) VALUES (10, point(3, 4))</request>
+                <arg>INSERT INTO geometry_values (id, start_location) VALUES (10, point(3, 4))</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/10">
                         <id type="Integer">10</id>
@@ -3043,7 +3065,7 @@ next	tab</response>
             <test type="Part" name="Insert point with decimal coordinates">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, start_location) VALUES (11, point(37.6173, 55.7558))</request>
+                <arg>INSERT INTO geometry_values (id, start_location) VALUES (11, point(37.6173, 55.7558))</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/11">
                         <id type="Integer">11</id>
@@ -3070,7 +3092,7 @@ next	tab</response>
             <test type="Part" name="Insert row with NULL point">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id) VALUES (12)</request>
+                <arg>INSERT INTO geometry_values (id) VALUES (12)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/12">
                         <id type="Integer">12</id>
@@ -3094,7 +3116,7 @@ next	tab</response>
             <test type="Part" name="Exponent, negative and NaN coordinates">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, start_location) VALUES (13, point('-1.5e-3', 'NaN'))</request>
+                <arg>INSERT INTO geometry_values (id, start_location) VALUES (13, point('-1.5e-3', 'NaN'))</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/13">
                         <id type="Integer">13</id>
@@ -3126,7 +3148,7 @@ next	tab</response>
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE geometry_values SET start_location = point(9, 4) WHERE id = 1</request>
+            <arg>UPDATE geometry_values SET start_location = point(9, 4) WHERE id = 1</arg>
             <diff storage="dataSource">
                 <update key="geometry_values/1">
                     <start_location>
@@ -3142,7 +3164,7 @@ next	tab</response>
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE geometry_values SET start_location = point(3, 9) WHERE id = 1</request>
+            <arg>UPDATE geometry_values SET start_location = point(3, 9) WHERE id = 1</arg>
             <diff storage="dataSource">
                 <update key="geometry_values/1">
                     <start_location>
@@ -3158,7 +3180,7 @@ next	tab</response>
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE geometry_values SET start_location = point(9, 9) WHERE id = 1</request>
+            <arg>UPDATE geometry_values SET start_location = point(9, 9) WHERE id = 1</arg>
             <diff storage="dataSource">
                 <update key="geometry_values/1">
                     <start_location>
@@ -3175,7 +3197,7 @@ next	tab</response>
             </init>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
-            <request>UPDATE geometry_values SET start_location = NULL WHERE id = 1</request>
+            <arg>UPDATE geometry_values SET start_location = NULL WHERE id = 1</arg>
             <diff storage="dataSource">
                 <update key="geometry_values/1">
                     <start_location xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
@@ -3189,7 +3211,7 @@ next	tab</response>
             <test type="Part" name="Insert line">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, loc_line) VALUES (20, '{1,2,3}'::line)</request>
+                <arg>INSERT INTO geometry_values (id, loc_line) VALUES (20, '{1,2,3}'::line)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/20">
                         <id type="Integer">20</id>
@@ -3221,7 +3243,7 @@ next	tab</response>
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET loc_line = '{1,2,9}'::line WHERE id = 1</request>
+                <arg>UPDATE geometry_values SET loc_line = '{1,2,9}'::line WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/1">
                         <loc_line>
@@ -3233,7 +3255,7 @@ next	tab</response>
             <test type="Part" name="Insert lseg">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, loc_lseg) VALUES (21, '[(1,2),(3,4)]'::lseg)</request>
+                <arg>INSERT INTO geometry_values (id, loc_lseg) VALUES (21, '[(1,2),(3,4)]'::lseg)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/21">
                         <id type="Integer">21</id>
@@ -3270,7 +3292,7 @@ next	tab</response>
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET loc_lseg = '[(1,2),(3,9)]'::lseg WHERE id = 1</request>
+                <arg>UPDATE geometry_values SET loc_lseg = '[(1,2),(3,9)]'::lseg WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/1">
                         <loc_lseg type="ArrayList">
@@ -3289,7 +3311,7 @@ next	tab</response>
             <test type="Part" name="Insert box">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, loc_box) VALUES (22, '(4,5),(1,2)'::box)</request>
+                <arg>INSERT INTO geometry_values (id, loc_box) VALUES (22, '(4,5),(1,2)'::box)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/22">
                         <id type="Integer">22</id>
@@ -3322,7 +3344,7 @@ next	tab</response>
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET loc_box = '(9,5),(1,2)'::box WHERE id = 1</request>
+                <arg>UPDATE geometry_values SET loc_box = '(9,5),(1,2)'::box WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/1">
                         <loc_box>
@@ -3334,7 +3356,7 @@ next	tab</response>
             <test type="Part" name="Insert closed path">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, loc_path) VALUES (23, '((1,2),(3,4),(5,6))'::path)</request>
+                <arg>INSERT INTO geometry_values (id, loc_path) VALUES (23, '((1,2),(3,4),(5,6))'::path)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/23">
                         <id type="Integer">23</id>
@@ -3371,7 +3393,7 @@ next	tab</response>
             <test type="Part" name="Insert open path">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, loc_path) VALUES (24, '[(1,2),(3,4)]'::path)</request>
+                <arg>INSERT INTO geometry_values (id, loc_path) VALUES (24, '[(1,2),(3,4)]'::path)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/24">
                         <id type="Integer">24</id>
@@ -3408,7 +3430,7 @@ next	tab</response>
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET loc_path = '((1,2),(3,9),(5,6))'::path WHERE id = 1</request>
+                <arg>UPDATE geometry_values SET loc_path = '((1,2),(3,9),(5,6))'::path WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/1">
                         <loc_path type="ArrayList">
@@ -3431,7 +3453,7 @@ next	tab</response>
             <test type="Part" name="Insert polygon">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, loc_polygon) VALUES (25, '((0,0),(1,0),(1,1))'::polygon)</request>
+                <arg>INSERT INTO geometry_values (id, loc_polygon) VALUES (25, '((0,0),(1,0),(1,1))'::polygon)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/25">
                         <id type="Integer">25</id>
@@ -3472,7 +3494,7 @@ next	tab</response>
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET loc_polygon = '((0,0),(9,0),(1,1))'::polygon WHERE id = 1</request>
+                <arg>UPDATE geometry_values SET loc_polygon = '((0,0),(9,0),(1,1))'::polygon WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/1">
                         <loc_polygon type="ArrayList">
@@ -3495,7 +3517,7 @@ next	tab</response>
             <test type="Part" name="Insert circle">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, loc_circle) VALUES (26, '&lt;(1,2),3>'::circle)</request>
+                <arg>INSERT INTO geometry_values (id, loc_circle) VALUES (26, '&lt;(1,2),3>'::circle)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/26">
                         <id type="Integer">26</id>
@@ -3527,7 +3549,7 @@ next	tab</response>
                 </init>
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET loc_circle = '&lt;(1,2),7>'::circle WHERE id = 1</request>
+                <arg>UPDATE geometry_values SET loc_circle = '&lt;(1,2),7>'::circle WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/1">
                         <loc_circle>
@@ -3544,7 +3566,7 @@ next	tab</response>
             <test type="Part" name="Insert point array">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, points) VALUES (30, ARRAY[point(1, 2), point(3, 4)])</request>
+                <arg>INSERT INTO geometry_values (id, points) VALUES (30, ARRAY[point(1, 2), point(3, 4)])</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/30">
                         <id type="Integer">30</id>
@@ -3577,7 +3599,7 @@ next	tab</response>
             <test type="Part" name="Update point array element">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET points = ARRAY[point(1, 2), point(9, 9)] WHERE id = 30</request>
+                <arg>UPDATE geometry_values SET points = ARRAY[point(1, 2), point(9, 9)] WHERE id = 30</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/30">
                         <points type="ArrayList">
@@ -3596,7 +3618,7 @@ next	tab</response>
             <test type="Part" name="Insert point array with NULL element">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, points) VALUES (31, ARRAY[point(1, 2), NULL]::point[])</request>
+                <arg>INSERT INTO geometry_values (id, points) VALUES (31, ARRAY[point(1, 2), NULL]::point[])</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/31">
                         <id type="Integer">31</id>
@@ -3626,7 +3648,7 @@ next	tab</response>
             <test type="Part" name="Insert empty point array">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, points) VALUES (32, '{}'::point[])</request>
+                <arg>INSERT INTO geometry_values (id, points) VALUES (32, '{}'::point[])</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/32">
                         <id type="Integer">32</id>
@@ -3650,7 +3672,7 @@ next	tab</response>
             <test type="Part" name="Insert lseg array">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, lsegs) VALUES (33, ARRAY['[(1,2),(3,4)]'::lseg])</request>
+                <arg>INSERT INTO geometry_values (id, lsegs) VALUES (33, ARRAY['[(1,2),(3,4)]'::lseg])</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/33">
                         <id type="Integer">33</id>
@@ -3685,7 +3707,7 @@ next	tab</response>
             <test type="Part" name="Insert composite with point">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, route) VALUES (34, ROW(point(1, 2), 'label')::geo_route)</request>
+                <arg>INSERT INTO geometry_values (id, route) VALUES (34, ROW(point(1, 2), 'label')::geo_route)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/34">
                         <id type="Integer">34</id>
@@ -3715,7 +3737,7 @@ next	tab</response>
             <test type="Part" name="Update nested point in composite">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET route = ROW(point(9, 2), 'label')::geo_route WHERE id = 34</request>
+                <arg>UPDATE geometry_values SET route = ROW(point(9, 2), 'label')::geo_route WHERE id = 34</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/34">
                         <route>
@@ -3729,7 +3751,7 @@ next	tab</response>
             <test type="Part" name="Composite with NULL point field">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, route) VALUES (35, ROW(NULL, 'label')::geo_route)</request>
+                <arg>INSERT INTO geometry_values (id, route) VALUES (35, ROW(NULL, 'label')::geo_route)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/35">
                         <id type="Integer">35</id>
@@ -3762,15 +3784,15 @@ next	tab</response>
             <test type="Part" name="POINT is loaded from DBUnit fixture">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>geometry_values</request>
-                <request>start_location::text</request>
-                <request type="Long">1</request>
-                <response>(3,4)</response>
+                <arg>geometry_values</arg>
+                <arg>start_location::text</arg>
+                <arg type="Long">1</arg>
+                <result>(3,4)</result>
             </test>
             <test type="Part" name="Update y of fixture point">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET start_location = point(3, 8) WHERE id = 1</request>
+                <arg>UPDATE geometry_values SET start_location = point(3, 8) WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/1">
                         <start_location>
@@ -3782,7 +3804,7 @@ next	tab</response>
             <test type="Part" name="Update other fixture geometries">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>UPDATE geometry_values SET loc_circle = '&lt;(9,9),9>'::circle, loc_lseg = '[(9,9),(8,8)]'::lseg WHERE id = 1</request>
+                <arg>UPDATE geometry_values SET loc_circle = '&lt;(9,9),9>'::circle, loc_lseg = '[(9,9),(8,8)]'::lseg WHERE id = 1</arg>
                 <diff storage="dataSource">
                     <update key="geometry_values/1">
                         <loc_lseg type="ArrayList">
@@ -3806,10 +3828,10 @@ next	tab</response>
             <test type="Part" name="NULL fixture point is loaded">
                 <bean>postgresqlFacade</bean>
                 <method>selectValue</method>
-                <request>geometry_values</request>
-                <request>coalesce(start_location::text, 'NULL')</request>
-                <request type="Long">2</request>
-                <response>NULL</response>
+                <arg>geometry_values</arg>
+                <arg>coalesce(start_location::text, 'NULL')</arg>
+                <arg type="Long">2</arg>
+                <result>NULL</result>
             </test>
         </test>
         <test type="Case" name="Geometry exclusions and overrides">
@@ -3819,7 +3841,7 @@ next	tab</response>
             <test type="Part" name="excludedFields start_location.x">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO point_exclusions (id, start_location) VALUES (1, point(3, 4))</request>
+                <arg>INSERT INTO point_exclusions (id, start_location) VALUES (1, point(3, 4))</arg>
                 <diff storage="dataSource">
                     <insert key="point_exclusions/1">
                         <id type="Integer">1</id>
@@ -3832,7 +3854,7 @@ next	tab</response>
             <test type="Part" name="excludedFields y">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, excluded_y_point) VALUES (40, point(3, 4))</request>
+                <arg>INSERT INTO geometry_values (id, excluded_y_point) VALUES (40, point(3, 4))</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/40">
                         <id type="Integer">40</id>
@@ -3858,7 +3880,7 @@ next	tab</response>
             <test type="Part" name="Custom string serde overrides built-in point">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, override_point) VALUES (41, point(3, 4))</request>
+                <arg>INSERT INTO geometry_values (id, override_point) VALUES (41, point(3, 4))</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/41">
                         <id type="Integer">41</id>
@@ -3882,7 +3904,7 @@ next	tab</response>
             <test type="Part" name="excludedFields inside composite">
                 <bean>postgresqlFacade</bean>
                 <method>execute</method>
-                <request>INSERT INTO geometry_values (id, route_excluded) VALUES (42, ROW(point(1, 2), 'label')::geo_route)</request>
+                <arg>INSERT INTO geometry_values (id, route_excluded) VALUES (42, ROW(point(1, 2), 'label')::geo_route)</arg>
                 <diff storage="dataSource">
                     <insert key="geometry_values/42">
                         <id type="Integer">42</id>

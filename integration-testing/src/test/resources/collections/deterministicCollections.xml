@@ -5,199 +5,199 @@
         <test type="Case" name="keeps insertion order">
             <bean>collectionsProbe</bean>
             <method>mapOfOrder</method>
-            <request>c</request>
-            <request>a</request>
-            <request>b</request>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-            </response>
+            <arg>c</arg>
+            <arg>a</arg>
+            <arg>b</arg>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+            </result>
         </test>
         <test type="Case" name="arities, wrapper class and ofEntries">
             <bean>collectionsProbe</bean>
             <method>mapOfReport</method>
-            <response type="ArrayList">
-                <response>class=java.util.Collections$UnmodifiableMap</response>
-                <response>empty=0</response>
-                <response>single=a</response>
-                <response>ten=k1,k2,k3,k4,k5,k6,k7,k8,k9,k10</response>
-                <response>entries=c,a,b</response>
-            </response>
+            <result type="ArrayList">
+                <result>class=java.util.Collections$UnmodifiableMap</result>
+                <result>empty=0</result>
+                <result>single=a</result>
+                <result>ten=k1,k2,k3,k4,k5,k6,k7,k8,k9,k10</result>
+                <result>entries=c,a,b</result>
+            </result>
         </test>
         <test type="Case" name="contract">
             <bean>collectionsProbe</bean>
             <method>mapOfContract</method>
-            <response>nullKey=java.lang.NullPointerException,nullValue=java.lang.NullPointerException,duplicate=java.lang.IllegalArgumentException,unmodifiable=java.lang.UnsupportedOperationException</response>
+            <result>nullKey=java.lang.NullPointerException,nullValue=java.lang.NullPointerException,duplicate=java.lang.IllegalArgumentException,unmodifiable=java.lang.UnsupportedOperationException</result>
         </test>
     </test>
     <test type="Container" name="Map.copyOf">
         <test type="Case" name="order, wrapper class and contract">
             <bean>collectionsProbe</bean>
             <method>mapCopyOfReport</method>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-                <response>class=java.util.Collections$UnmodifiableMap</response>
-                <response>unmodifiable=java.lang.UnsupportedOperationException</response>
-                <response>nullValue=java.lang.NullPointerException</response>
-            </response>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+                <result>class=java.util.Collections$UnmodifiableMap</result>
+                <result>unmodifiable=java.lang.UnsupportedOperationException</result>
+                <result>nullValue=java.lang.NullPointerException</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="Set.of">
         <test type="Case" name="keeps insertion order">
             <bean>collectionsProbe</bean>
             <method>setOfOrder</method>
-            <request>c</request>
-            <request>a</request>
-            <request>b</request>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-            </response>
+            <arg>c</arg>
+            <arg>a</arg>
+            <arg>b</arg>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+            </result>
         </test>
         <test type="Case" name="arities, wrapper class and varargs">
             <bean>collectionsProbe</bean>
             <method>setOfReport</method>
-            <response type="ArrayList">
-                <response>class=java.util.Collections$UnmodifiableSet</response>
-                <response>empty=0</response>
-                <response>single=a</response>
-                <response>ten=k1,k2,k3,k4,k5,k6,k7,k8,k9,k10</response>
-                <response>varargs=k1,k2,k3,k4,k5,k6,k7,k8,k9,k10,k11</response>
-            </response>
+            <result type="ArrayList">
+                <result>class=java.util.Collections$UnmodifiableSet</result>
+                <result>empty=0</result>
+                <result>single=a</result>
+                <result>ten=k1,k2,k3,k4,k5,k6,k7,k8,k9,k10</result>
+                <result>varargs=k1,k2,k3,k4,k5,k6,k7,k8,k9,k10,k11</result>
+            </result>
         </test>
         <test type="Case" name="contract">
             <bean>collectionsProbe</bean>
             <method>setOfContract</method>
-            <response>null=java.lang.NullPointerException,duplicate=java.lang.IllegalArgumentException,unmodifiable=java.lang.UnsupportedOperationException</response>
+            <result>null=java.lang.NullPointerException,duplicate=java.lang.IllegalArgumentException,unmodifiable=java.lang.UnsupportedOperationException</result>
         </test>
     </test>
     <test type="Container" name="Set.copyOf">
         <test type="Case" name="order, wrapper class, dedupe and contract">
             <bean>collectionsProbe</bean>
             <method>setCopyOfReport</method>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-                <response>class=java.util.Collections$UnmodifiableSet</response>
-                <response>dedupe=b,a</response>
-                <response>unmodifiable=java.lang.UnsupportedOperationException</response>
-                <response>null=java.lang.NullPointerException</response>
-            </response>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+                <result>class=java.util.Collections$UnmodifiableSet</result>
+                <result>dedupe=b,a</result>
+                <result>unmodifiable=java.lang.UnsupportedOperationException</result>
+                <result>null=java.lang.NullPointerException</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="Collectors">
         <test type="Case" name="toSet order, class and mutability">
             <bean>collectionsProbe</bean>
             <method>toSetReport</method>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-                <response>class=java.util.LinkedHashSet</response>
-                <response>mutable=true</response>
-            </response>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+                <result>class=java.util.LinkedHashSet</result>
+                <result>mutable=true</result>
+            </result>
         </test>
         <test type="Case" name="toUnmodifiableSet order, class and contract">
             <bean>collectionsProbe</bean>
             <method>toUnmodifiableSetReport</method>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-                <response>class=java.util.Collections$UnmodifiableSet</response>
-                <response>unmodifiable=java.lang.UnsupportedOperationException</response>
-                <response>null=java.lang.NullPointerException</response>
-            </response>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+                <result>class=java.util.Collections$UnmodifiableSet</result>
+                <result>unmodifiable=java.lang.UnsupportedOperationException</result>
+                <result>null=java.lang.NullPointerException</result>
+            </result>
         </test>
         <test type="Case" name="toMap order, class, mutability and duplicate">
             <bean>collectionsProbe</bean>
             <method>toMapReport</method>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-                <response>class=java.util.LinkedHashMap</response>
-                <response>mutable=true</response>
-                <response>duplicate=java.lang.IllegalStateException</response>
-            </response>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+                <result>class=java.util.LinkedHashMap</result>
+                <result>mutable=true</result>
+                <result>duplicate=java.lang.IllegalStateException</result>
+            </result>
         </test>
         <test type="Case" name="toUnmodifiableMap order, class and contract">
             <bean>collectionsProbe</bean>
             <method>toUnmodifiableMapReport</method>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-                <response>class=java.util.Collections$UnmodifiableMap</response>
-                <response>unmodifiable=java.lang.UnsupportedOperationException</response>
-                <response>nullKey=java.lang.NullPointerException</response>
-                <response>nullValue=java.lang.NullPointerException</response>
-            </response>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+                <result>class=java.util.Collections$UnmodifiableMap</result>
+                <result>unmodifiable=java.lang.UnsupportedOperationException</result>
+                <result>nullKey=java.lang.NullPointerException</result>
+                <result>nullValue=java.lang.NullPointerException</result>
+            </result>
         </test>
         <test type="Case" name="groupingBy key order and downstream">
             <bean>collectionsProbe</bean>
             <method>groupingByReport</method>
-            <response type="ArrayList">
-                <response>b=b1,b2</response>
-                <response>a=a1</response>
-                <response>downstream=b,a</response>
-            </response>
+            <result type="ArrayList">
+                <result>b=b1,b2</result>
+                <result>a=a1</result>
+                <result>downstream=b,a</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="HashMap">
         <test type="Case" name="constructors keep insertion order">
             <bean>collectionsProbe</bean>
             <method>hashMapReport</method>
-            <response type="ArrayList">
-                <response>class=java.util.LinkedHashMap</response>
-                <response>default=c,a,b</response>
-                <response>capacity=c,a,b</response>
-                <response>loadFactor=c,a,b</response>
-                <response>copy=c,a,b</response>
-            </response>
+            <result type="ArrayList">
+                <result>class=java.util.LinkedHashMap</result>
+                <result>default=c,a,b</result>
+                <result>capacity=c,a,b</result>
+                <result>loadFactor=c,a,b</result>
+                <result>copy=c,a,b</result>
+            </result>
         </test>
         <test type="Case" name="nested Map.of and branch keep insertion order">
             <bean>collectionsProbe</bean>
             <method>hashMapNestedAndBranch</method>
-            <request>x</request>
-            <response type="ArrayList">
-                <response>nested=c,a,b</response>
-                <response>branch=c,a,b</response>
-            </response>
+            <arg>x</arg>
+            <result type="ArrayList">
+                <result>nested=c,a,b</result>
+                <result>branch=c,a,b</result>
+            </result>
         </test>
         <test type="Case" name="nested Map.of and else branch keep insertion order">
             <bean>collectionsProbe</bean>
             <method>hashMapNestedAndBranch</method>
-            <request>y</request>
-            <response type="ArrayList">
-                <response>nested=c,a,b</response>
-                <response>branch=c,a,b</response>
-            </response>
+            <arg>y</arg>
+            <result type="ArrayList">
+                <result>nested=c,a,b</result>
+                <result>branch=c,a,b</result>
+            </result>
         </test>
         <test type="Case" name="subclass super constructor and anonymous subclass">
             <bean>collectionsProbe</bean>
             <method>hashMapSubclasses</method>
-            <response type="ArrayList">
-                <response>subclassSize=1</response>
-                <response>anonymousSuperclass=java.util.HashMap</response>
-            </response>
+            <result type="ArrayList">
+                <result>subclassSize=1</result>
+                <result>anonymousSuperclass=java.util.HashMap</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="HashSet">
         <test type="Case" name="constructors keep insertion order">
             <bean>collectionsProbe</bean>
             <method>hashSetReport</method>
-            <response type="ArrayList">
-                <response>class=java.util.LinkedHashSet</response>
-                <response>default=c,a,b</response>
-                <response>capacity=c,a,b</response>
-                <response>collection=c,a,b</response>
-            </response>
+            <result type="ArrayList">
+                <result>class=java.util.LinkedHashSet</result>
+                <result>default=c,a,b</result>
+                <result>capacity=c,a,b</result>
+                <result>collection=c,a,b</result>
+            </result>
         </test>
     </test>
 </test>

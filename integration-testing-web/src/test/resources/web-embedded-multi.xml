@@ -4,20 +4,23 @@
     <test type="Case" name="default client login">
         <bean>miniHttpClient</bean>
         <method>login</method>
-        <response>ok</response>
+        <result>ok</result>
     </test>
     <test type="Case" name="sse through default client">
-        <init type="SseConnect" client="testHttpClient" connection="sut">
+        <init type="SseConnect" clear="false">
+            <connection>sut</connection>
+            <client>testHttpClient</client>
             <request>
                 <url>/sut/sse</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <bean>miniHttpClient</bean>
         <method>push</method>
-        <request>hello</request>
-        <response>sent</response>
+        <arg>hello</arg>
+        <result>sent</result>
         <outboundMessage type="Sse" connection="sut" url="/sut/sse">
             <event>ping</event>
             <id>abc:0</id>
@@ -34,16 +37,19 @@
         </outboundMessage>
     </test>
     <test type="Case" name="admin websocket has no cookie">
-        <init type="WebSocketConnect" client="admin" connection="admin-ws">
+        <init type="WebSocketConnect" clear="false">
+            <connection>admin-ws</connection>
+            <client>admin</client>
             <request>
                 <url>ws</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <bean>miniHttpClient</bean>
         <method>login</method>
-        <response>ok</response>
+        <result>ok</result>
         <outboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
             <frameType>TEXT</frameType>
             <payload type="ChatMessage">
@@ -54,19 +60,22 @@
     <test type="Case" name="admin login">
         <bean>miniAdminClient</bean>
         <method>login</method>
-        <response>ok</response>
+        <result>ok</result>
     </test>
     <test type="Case" name="admin websocket after login">
-        <init type="WebSocketConnect" client="admin" connection="admin-ws">
+        <init type="WebSocketConnect" clear="false">
+            <connection>admin-ws</connection>
+            <client>admin</client>
             <request>
                 <url>ws</url>
                 <method>GET</method>
+                <headers/>
             </request>
             <dataType>ChatMessage</dataType>
         </init>
         <bean>miniHttpClient</bean>
         <method>login</method>
-        <response>ok</response>
+        <result>ok</result>
         <outboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
             <frameType>TEXT</frameType>
             <payload type="ChatMessage">
@@ -77,10 +86,10 @@
     <test type="Case" name="admin websocket echo">
         <inboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
             <frameType>TEXT</frameType>
-            <expectResponse>true</expectResponse>
             <payload type="ChatMessage">
                 <text>hello</text>
             </payload>
+            <expectResponse>true</expectResponse>
         </inboundMessage>
         <outboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
             <frameType>TEXT</frameType>
@@ -90,16 +99,22 @@
         </outboundMessage>
     </test>
     <test type="Case" name="watch broadcast reaches both clients">
-        <init type="WebSocketConnect" client="testHttpClient" connection="watch-default">
+        <init type="WebSocketConnect" clear="false">
+            <connection>watch-default</connection>
+            <client>testHttpClient</client>
             <request>
                 <url>/sut/ws-watch</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
-        <init type="WebSocketConnect" client="admin" connection="watch-admin">
+        <init type="WebSocketConnect" clear="false">
+            <connection>watch-admin</connection>
+            <client>admin</client>
             <request>
                 <url>ws-watch</url>
                 <method>GET</method>
+                <headers/>
             </request>
         </init>
         <test type="Part" name="subscribe default">
@@ -117,8 +132,8 @@
         <test type="Part" name="broadcast">
             <bean>miniWatchWebSocketHandler</bean>
             <method>push</method>
-            <request>broadcast</request>
-            <request>tick</request>
+            <arg>broadcast</arg>
+            <arg>tick</arg>
             <outboundMessage type="WebSocketMessage" connection="watch-default" url="/sut/ws-watch">
                 <frameType>TEXT</frameType>
                 <payload>tick</payload>
@@ -132,11 +147,11 @@
     <test type="Case" name="ambiguous test http client">
         <bean>miniConnectionProbe</bean>
         <method>ambiguousClient</method>
-        <response>Several test HTTP clients are declared [testHttpClient, admin]; specify the client attribute of the connection</response>
+        <result>Several test HTTP clients are declared [testHttpClient, admin]; specify the client attribute of the connection</result>
     </test>
     <test type="Case" name="connection is bound to one client">
         <bean>miniConnectionProbe</bean>
         <method>switchClient</method>
-        <response>WebSocket connection [shared] is already used by client [testHttpClient]</response>
+        <result>WebSocket connection [shared] is already used by client [testHttpClient]</result>
     </test>
 </test>

@@ -125,13 +125,13 @@ public class MyDatabaseTimeTest {
     <test type="Case" name="тест1">  
         <bean>myService</bean>  
         <method>doSomething</method>  
-        <response>ok</response>  
+        <result>ok</result>  
     </test>  
     
     <test type="Case" name="тест2">  
         <bean>myService</bean>  
         <method>doSomethingElse</method>  
-        <response>ok</response>  
+        <result>ok</result>  
     </test>  
 </test>  
 
@@ -168,7 +168,7 @@ public class MyDatabaseTimeTest {
     <test type="Case" name="фиксированное время">  
         <bean>dateTimeService</bean>  
         <method>getDateTime</method>  
-        <response type="ZonedDateTime">2025-01-01T00:00:00Z</response>  
+        <result type="ZonedDateTime">2025-01-01T00:00:00Z</result>  
     </test>  
 </test>  
 
@@ -191,12 +191,12 @@ public class MyDatabaseTimeTest {
         <test type="Part" name="шаг 1">  
             <bean>dateTimeService</bean>  
             <method>getDateTime</method>  
-            <response type="ZonedDateTime">2025-01-01T00:01:00Z</response>  
+            <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>  
         </test>  
         <test type="Part" name="шаг 2">  
             <bean>dateTimeService</bean>  
             <method>getDateTime</method>  
-            <response type="ZonedDateTime">2025-01-01T00:02:00Z</response>  
+            <result type="ZonedDateTime">2025-01-01T00:02:00Z</result>  
         </test>  
     </test>  
 </test>  

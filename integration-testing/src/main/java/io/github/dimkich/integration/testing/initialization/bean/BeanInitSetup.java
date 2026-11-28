@@ -1,11 +1,11 @@
 package io.github.dimkich.integration.testing.initialization.bean;
 
 import io.github.dimkich.integration.testing.Test;
+import io.github.dimkich.integration.testing.execution.BeanMethodInvoker;
 import io.github.dimkich.integration.testing.execution.StubAnswer;
 import io.github.dimkich.integration.testing.initialization.InitSetup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.BeanFactory;
 
 /**
  * Implementation of {@link InitSetup} for bean-based initialization in integration tests.
@@ -33,9 +33,9 @@ import org.springframework.beans.factory.BeanFactory;
 @RequiredArgsConstructor
 public class BeanInitSetup implements InitSetup<BeanInit, BeanInitState> {
     /**
-     * The Spring bean factory used to retrieve beans by name.
+     * Invoker used to resolve beans and invoke their methods with the shared rules.
      */
-    private final BeanFactory beanFactory;
+    private final BeanMethodInvoker beanMethodInvoker;
 
     /**
      * Returns the class of test initialization configuration that this setup handles.
@@ -58,7 +58,9 @@ public class BeanInitSetup implements InitSetup<BeanInit, BeanInitState> {
     @Override
     public BeanInitState convert(BeanInit init) {
         BeanInitState state = new BeanInitState();
-        state.getBeans().addAll(init.getBean());
+        if (init.getCalls() != null) {
+            state.getCalls().addAll(init.getCalls());
+        }
         return state;
     }
 
@@ -96,10 +98,9 @@ public class BeanInitSetup implements InitSetup<BeanInit, BeanInitState> {
     @Override
     public void apply(BeanInitState oldState, BeanInitState newState, Test test) throws Exception {
         StubAnswer.enable(() -> {
-            for (BeanInit.BeanMethod beanMethod : newState.getBeans()) {
+            for (BeanInit.BeanMethod beanMethod : newState.getCalls()) {
                 log.debug("Bean init {}", beanMethod);
-                Object bean = beanFactory.getBean(beanMethod.getName());
-                bean.getClass().getMethod(beanMethod.getMethod()).invoke(bean);
+                beanMethodInvoker.invoke(beanMethod);
             }
         });
     }

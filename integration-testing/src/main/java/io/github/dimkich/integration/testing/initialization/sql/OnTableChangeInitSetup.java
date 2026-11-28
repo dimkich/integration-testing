@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.initialization.sql;
 
 import io.github.dimkich.integration.testing.Test;
+import io.github.dimkich.integration.testing.execution.BeanMethodInvoker;
 import io.github.dimkich.integration.testing.execution.StubAnswer;
 import io.github.dimkich.integration.testing.initialization.InitSetup;
 import io.github.dimkich.integration.testing.storage.TestDataStorages;
@@ -8,11 +9,8 @@ import io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService;
 import io.github.dimkich.integration.testing.storage.sql.table.Table;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.BeanFactory;
-import org.springframework.test.util.AopTestUtils;
-import org.springframework.util.ReflectionUtils;
 
-import java.lang.reflect.Method;
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
 
@@ -29,7 +27,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class OnTableChangeInitSetup implements InitSetup<OnTableChangeInit, OnTableChangeInitState> {
     private final TestDataStorages testDataStorages;
-    private final BeanFactory beanFactory;
+    private final BeanMethodInvoker beanMethodInvoker;
 
     @Override
     public Class<OnTableChangeInit> getTestCaseInitClass() {
@@ -70,26 +68,8 @@ public class OnTableChangeInitSetup implements InitSetup<OnTableChangeInit, OnTa
         });
     }
 
-    private void invokeAction(OnTableChangeInit.TableChangeAction action) throws NoSuchMethodException {
-        Object bean = beanFactory.getBean(action.getBeanName());
-        Method method = ReflectionUtils.findMethod(bean.getClass(), action.getBeanMethod());
-        if (method != null) {
-            // Invoke on the proxy first so Spring AOP advice (@Transactional, @CacheEvict, security)
-            // is not bypassed.
-            ReflectionUtils.makeAccessible(method);
-            ReflectionUtils.invokeMethod(method, bean);
-            return;
-        }
-
-        Object target = AopTestUtils.getUltimateTargetObject(bean);
-        method = ReflectionUtils.findMethod(target.getClass(), action.getBeanMethod());
-        if (method == null) {
-            throw new NoSuchMethodException(String.format(
-                    "Method '%s()' not found on bean '%s' nor on its target class (%s)",
-                    action.getBeanMethod(), action.getBeanName(), target.getClass().getName()));
-        }
-        ReflectionUtils.makeAccessible(method);
-        ReflectionUtils.invokeMethod(method, target);
+    private void invokeAction(OnTableChangeInit.TableChangeAction action) throws InvocationTargetException {
+        beanMethodInvoker.invoke(action);
     }
 
     /**

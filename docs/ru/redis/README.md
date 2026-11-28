@@ -82,8 +82,8 @@ public class UserRedisIntegrationTest {
             <!-- Вызываем метод set у бина redisStringFacade -->
             <bean>redisStringFacade</bean>
             <method>set</method>
-            <request>user:session:100</request>
-            <request>ACTIVE</request>
+            <arg>user:session:100</arg>
+            <arg>ACTIVE</arg>
             
             <!-- Проверяем, что в Redis добавился наш ключ -->
             <diff storage="redissonConnectionFactory">
@@ -94,17 +94,17 @@ public class UserRedisIntegrationTest {
         <test type="Part" name="Шаг 2: Проверка чтения сессии">
             <bean>redisStringFacade</bean>
             <method>get</method>
-            <request>user:session:100</request>
+            <arg>user:session:100</arg>
             <!-- Метод должен вернуть ACTIVE -->
-            <response>ACTIVE</response>
+            <result>ACTIVE</result>
         </test>
 
         <test type="Part" name="Шаг 3: Удаление сессии">
             <bean>redisStringFacade</bean>
             <method>delete</method>
-            <request>user:session:100</request>
+            <arg>user:session:100</arg>
             <!-- Метод удаления вернул true (успешно) -->
-            <response type="Boolean">true</response>
+            <result type="Boolean">true</result>
             
             <!-- Проверяем, что ключ действительно удалился из Redis -->
             <diff storage="redissonConnectionFactory">

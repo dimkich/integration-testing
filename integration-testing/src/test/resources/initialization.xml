@@ -5,122 +5,135 @@
     <test type="Container" name="beanInit">
         <test type="Container" name="do not rollback beanInit after test case">
             <init type="BeanInit">
-                <bean name="bean1" method="init"/>
+                <call bean="bean1" method="init"/>
             </init>
             <test type="Case" name="{bean1=1, bean2=0}">
                 <bean>beanInitCount</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <bean1 type="Integer">1</bean1>
                     <bean2 type="Integer">0</bean2>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{bean1=1, bean2=1}">
                 <init type="BeanInit">
-                    <bean name="bean2" method="init"/>
+                    <call bean="bean2" method="init"/>
                 </init>
                 <bean>beanInitCount</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <bean1 type="Integer">1</bean1>
                     <bean2 type="Integer">1</bean2>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{bean1=1, bean2=0}">
                 <bean>beanInitCount</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <bean1 type="Integer">1</bean1>
                     <bean2 type="Integer">0</bean2>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Case" name="do not rollback beanInit after test part">
             <init type="BeanInit">
-                <bean name="bean1" method="init"/>
+                <call bean="bean1" method="init"/>
             </init>
             <test type="Part" name="{bean1=1, bean2=0}">
                 <bean>beanInitCount</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <bean1 type="Integer">1</bean1>
                     <bean2 type="Integer">0</bean2>
-                </response>
+                </result>
             </test>
             <test type="Part" name="{bean1=0, bean2=1}">
                 <init type="BeanInit">
-                    <bean name="bean2" method="init"/>
+                    <call bean="bean2" method="init"/>
                 </init>
                 <bean>beanInitCount</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <bean1 type="Integer">0</bean1>
                     <bean2 type="Integer">1</bean2>
-                </response>
+                </result>
             </test>
             <test type="Part" name="{bean1=0, bean2=0}">
                 <bean>beanInitCount</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <bean1 type="Integer">0</bean1>
                     <bean2 type="Integer">0</bean2>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="beanInit init priority">
             <init type="BeanInit" applyTo="TestCase">
-                <bean name="bean1" method="init"/>
+                <call bean="bean1" method="init"/>
             </init>
             <init type="BeanInit" applyTo="TestPart">
-                <bean name="bean2" method="init"/>
+                <call bean="bean2" method="init"/>
             </init>
             <test type="Case" name="{bean1=1, bean2=0}">
                 <bean>beanInitCount</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <bean1 type="Integer">1</bean1>
                     <bean2 type="Integer">0</bean2>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{bean1=1, bean2=1}">
                 <init type="BeanInit">
-                    <bean name="bean2" method="init"/>
+                    <call bean="bean2" method="init"/>
                 </init>
                 <bean>beanInitCount</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <bean1 type="Integer">1</bean1>
                     <bean2 type="Integer">1</bean2>
-                </response>
+                </result>
             </test>
             <test type="Case" name="beanInit test part priority">
                 <test type="Part" name="{bean1=1, bean2=1}">
                     <bean>beanInitCount</bean>
                     <method>count</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <bean1 type="Integer">1</bean1>
                         <bean2 type="Integer">1</bean2>
-                    </response>
+                    </result>
                 </test>
                 <test type="Part" name="{bean1=1, bean2=1}">
                     <init type="BeanInit">
-                        <bean name="bean1" method="init"/>
+                        <call bean="bean1" method="init"/>
                     </init>
                     <bean>beanInitCount</bean>
                     <method>count</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <bean1 type="Integer">1</bean1>
                         <bean2 type="Integer">1</bean2>
-                    </response>
+                    </result>
                 </test>
                 <test type="Part" name="{bean1=0, bean2=1}">
                     <bean>beanInitCount</bean>
                     <method>count</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <bean1 type="Integer">0</bean1>
                         <bean2 type="Integer">1</bean2>
-                    </response>
+                    </result>
                 </test>
+            </test>
+        </test>
+        <test type="Container" name="beanInit call arguments">
+            <init type="BeanInit">
+                <call bean="bean1" method="initWithArgs">
+                    <arg>hello</arg>
+                    <arg type="Integer">7</arg>
+                </call>
+            </init>
+            <test type="Case" name="hello:7">
+                <bean>bean1</bean>
+                <method>lastArgs</method>
+                <result>hello:7</result>
             </test>
         </test>
     </test>
@@ -130,18 +143,18 @@
             <test type="Case" name="2025-01-01T00:00Z[UTC]">
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T00:00:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T00:00:00Z</result>
             </test>
             <test type="Case" name="2025-02-02T00:00Z[UTC]">
                 <init type="DateTimeInit" dateTime="2025-02-02T00:00:00Z"/>
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-02-02T00:00:00Z</response>
+                <result type="ZonedDateTime">2025-02-02T00:00:00Z</result>
             </test>
             <test type="Case" name="2025-01-01T00:00Z[UTC]">
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T00:00:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T00:00:00Z</result>
             </test>
         </test>
         <test type="Case" name="do not rollback dateTime after test part">
@@ -149,18 +162,18 @@
             <test type="Part" name="2025-01-01T00:00Z[UTC]">
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T00:00:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T00:00:00Z</result>
             </test>
             <test type="Part" name="2025-02-02T00:00Z[UTC]">
                 <init type="DateTimeInit" dateTime="2025-02-02T00:00:00Z"/>
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-02-02T00:00:00Z</response>
+                <result type="ZonedDateTime">2025-02-02T00:00:00Z</result>
             </test>
             <test type="Part" name="2025-02-02T00:00Z[UTC]">
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-02-02T00:00:00Z</response>
+                <result type="ZonedDateTime">2025-02-02T00:00:00Z</result>
             </test>
         </test>
         <test type="Container" name="dateTime init priority">
@@ -169,30 +182,30 @@
             <test type="Case" name="2025-01-01T00:00Z[UTC]">
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T00:00:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T00:00:00Z</result>
             </test>
             <test type="Case" name="2025-01-01T11:00Z[UTC]">
                 <init type="DateTimeInit" dateTime="2025-01-01T11:00:00Z"/>
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T11:00:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T11:00:00Z</result>
             </test>
             <test type="Case" name="dateTime init test part priority">
                 <test type="Part" name="2025-02-02T00:00Z[UTC]">
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-02-02T00:00:00Z</response>
+                    <result type="ZonedDateTime">2025-02-02T00:00:00Z</result>
                 </test>
                 <test type="Part" name="2025-02-02T00:00:11Z[UTC]">
                     <init type="DateTimeInit" dateTime="2025-02-02T00:00:11Z"/>
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-02-02T00:00:11Z</response>
+                    <result type="ZonedDateTime">2025-02-02T00:00:11Z</result>
                 </test>
                 <test type="Part" name="2025-02-02T00:00Z[UTC]">
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-02-02T00:00:00Z</response>
+                    <result type="ZonedDateTime">2025-02-02T00:00:00Z</result>
                 </test>
             </test>
         </test>
@@ -203,35 +216,35 @@
                 <test type="Part" name="2025-01-01T00:01Z[UTC]">
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-01-01T00:01:00Z</response>
+                    <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>
                 </test>
                 <test type="Part" name="2025-01-01T00:02Z[UTC]">
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-01-01T00:02:00Z</response>
+                    <result type="ZonedDateTime">2025-01-01T00:02:00Z</result>
                 </test>
                 <test type="Part" name="2025-01-01T00:03Z[UTC]">
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-01-01T00:03:00Z</response>
+                    <result type="ZonedDateTime">2025-01-01T00:03:00Z</result>
                 </test>
             </test>
             <test type="Case" name="increment with additional init">
                 <test type="Part" name="2025-01-01T00:01Z[UTC]">
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-01-01T00:01:00Z</response>
+                    <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>
                 </test>
                 <test type="Part" name="2025-02-02T00:00Z[UTC]">
                     <init type="DateTimeInit" dateTime="2025-02-02T00:00:00Z"/>
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-02-02T00:00:00Z</response>
+                    <result type="ZonedDateTime">2025-02-02T00:00:00Z</result>
                 </test>
                 <test type="Part" name="2025-02-02T00:01Z[UTC]">
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-02-02T00:01:00Z</response>
+                    <result type="ZonedDateTime">2025-02-02T00:01:00Z</result>
                 </test>
             </test>
         </test>
@@ -240,7 +253,7 @@
                 <init type="DateTimeInit" dateTime="2025-01-01T00:00:00Z" addDuration="PT5M"/>
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T00:05:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T00:05:00Z</result>
             </test>
         </test>
         <test type="Container" name="dateTime and addDuration as separate inits">
@@ -249,7 +262,7 @@
                 <init type="DateTimeInit" addDuration="PT5M"/>
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T00:05:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T00:05:00Z</result>
             </test>
         </test>
         <test type="Container" name="addDuration at test case scope">
@@ -258,12 +271,12 @@
             <test type="Case" name="2025-01-01T00:10Z[UTC]">
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T00:10:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T00:10:00Z</result>
             </test>
             <test type="Case" name="2025-01-01T00:10Z[UTC]">
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
-                <response type="ZonedDateTime">2025-01-01T00:10:00Z</response>
+                <result type="ZonedDateTime">2025-01-01T00:10:00Z</result>
             </test>
         </test>
         <test type="Container" name="apply once per declaring container">
@@ -272,14 +285,14 @@
                 <test type="Case" name="2025-01-02T00:00Z">
                     <bean>dateTimeMutator</bean>
                     <method>shiftOneDay</method>
-                    <response type="ZonedDateTime">2025-01-02T00:00:00Z</response>
+                    <result type="ZonedDateTime">2025-01-02T00:00:00Z</result>
                 </test>
             </test>
             <test type="Container" name="second">
                 <test type="Case" name="2025-01-02T00:00Z[UTC]">
                     <bean>dateTime</bean>
                     <method>getDateTime</method>
-                    <response type="ZonedDateTime">2025-01-02T00:00:00Z</response>
+                    <result type="ZonedDateTime">2025-01-02T00:00:00Z</result>
                 </test>
             </test>
         </test>
@@ -292,10 +305,10 @@
             <test type="Case" name="{stub21=1, stub11=1}">
                 <bean>stubResetCounter</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <stub21 type="Integer">1</stub21>
                     <stub11 type="Integer">1</stub11>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="reset one stub">
@@ -303,9 +316,9 @@
             <test type="Case" name="{stub11=1}">
                 <bean>stubResetCounter</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <stub11 type="Integer">1</stub11>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="later init overrides resetAll">
@@ -313,15 +326,15 @@
             <test type="Case" name="{stub11=1}">
                 <bean>stubResetCounter</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <stub11 type="Integer">1</stub11>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{}">
                 <init type="StubInit" resetAll="false"/>
                 <bean>stubResetCounter</bean>
                 <method>count</method>
-                <response type="LinkedHashMap"></response>
+                <result type="LinkedHashMap"/>
             </test>
         </test>
         <test type="Container" name="stateless init in container applies to every case">
@@ -329,16 +342,16 @@
             <test type="Case" name="{stub11=1}">
                 <bean>stubResetCounter</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <stub11 type="Integer">1</stub11>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{stub11=1}">
                 <bean>stubResetCounter</bean>
                 <method>count</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <stub11 type="Integer">1</stub11>
-                </response>
+                </result>
             </test>
         </test>
     </test>
@@ -347,10 +360,10 @@
             <dbUnitPath>initializationData.xml</dbUnitPath>
         </init>
         <init type="OnTableChangeInit" applyTo="TestCase" name="dataSource">
-            <onTableChange tableName="t1" beanName="testSQLDataStorage" beanMethod="reloadT1"/>
+            <onTableChange tableName="t1" bean="testSQLDataStorage" method="reloadT1"/>
         </init>
         <init type="OnTableChangeInit" applyTo="TestPart" name="dataSource">
-            <onTableChange tableName="t1" beanName="testSQLDataStorage" beanMethod="reloadT1"/>
+            <onTableChange tableName="t1" bean="testSQLDataStorage" method="reloadT1"/>
         </init>
         <test type="Container" name="case;allow t1, t2;allow t2, t3;restrict all">
             <test type="Case" name="[]">
@@ -359,7 +372,7 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
             <test type="Case" name="[]">
                 <init type="SqlStorageInit" name="dataSource">
@@ -367,12 +380,12 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
             <test type="Case" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
         </test>
         <test type="Case" name="part;allow t1, t2;allow t2, t3;restrict all">
@@ -382,7 +395,7 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
             <test type="Part" name="[]">
                 <init type="SqlStorageInit" name="dataSource">
@@ -390,12 +403,12 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
             <test type="Part" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
         </test>
         <test type="Container" name="case;loadAllTables">
@@ -403,16 +416,16 @@
             <test type="Case" name="[Load t1, Load t2, reloaded t1]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>Load t1</response>
-                    <response>Load t2</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>Load t1</result>
+                    <result>Load t2</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
             <test type="Case" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
         </test>
         <test type="Case" name="part;loadAllTables">
@@ -420,12 +433,12 @@
             <test type="Part" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
             <test type="Part" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
         </test>
         <test type="Container" name="case;allow and load t1">
@@ -436,9 +449,9 @@
             <test type="Case" name="[clear [t2]]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>clear [t2]</response>
-                </response>
+                <result type="ArrayList">
+                    <result>clear [t2]</result>
+                </result>
             </test>
             <test type="Case" name="[update t1 set column = 1, reloaded t1]">
                 <init type="SqlStorageInit" name="dataSource">
@@ -446,18 +459,18 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>update t1 set column = 1</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>update t1 set column = 1</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
             <test type="Case" name="[revert t1, reloaded t1]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>revert t1</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>revert t1</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
         </test>
         <test type="Case" name="part;allow and load t1">
@@ -468,7 +481,7 @@
             <test type="Part" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
             <test type="Part" name="[update t1 set column = 1, reloaded t1]">
                 <init type="SqlStorageInit" name="dataSource">
@@ -476,15 +489,15 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>update t1 set column = 1</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>update t1 set column = 1</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
             <test type="Part" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
         </test>
         <test type="Container" name="sut mutation">
@@ -494,10 +507,10 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>sutMutationT1</method>
-                <response type="ArrayList">
-                    <response>clear [t1]</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>clear [t1]</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
             <test type="Case" name="[revert t1, reloaded t1]">
                 <init type="SqlStorageInit" name="dataSource">
@@ -505,10 +518,10 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>revert t1</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>revert t1</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
         </test>
         <test type="Container" name="sut cache cursor">
@@ -516,12 +529,12 @@
                 <test type="Part" name="[]">
                     <bean>testSQLDataStorage</bean>
                     <method>sutMutationT1</method>
-                    <response type="ArrayList"/>
+                    <result type="ArrayList"/>
                 </test>
                 <test type="Part" name="[]">
                     <bean>testSQLDataStorage</bean>
                     <method>operations</method>
-                    <response type="ArrayList"/>
+                    <result type="ArrayList"/>
                 </test>
             </test>
             <test type="Case" name="[revert t1, reloaded t1]">
@@ -530,10 +543,10 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>revert t1</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>revert t1</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
         </test>
         <test type="Case" name="part; sut mutation survives own sql init of next part">
@@ -543,7 +556,7 @@
             <test type="Part" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>sutMutationT1</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
             <test type="Part" name="[update t1 set column = 1, reloaded t1]">
                 <init type="SqlStorageInit" name="dataSource">
@@ -551,15 +564,15 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>update t1 set column = 1</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>update t1 set column = 1</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
             <test type="Part" name="[]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList"/>
+                <result type="ArrayList"/>
             </test>
         </test>
         <test type="Container" name="duplicate sql">
@@ -571,22 +584,22 @@
                 </init>
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>clear [t1]</response>
-                    <response>update t3 set column = 1</response>
-                    <response>update t3 set column = 1</response>
-                    <response>update t3 set column = 1</response>
-                    <response>reloaded t1</response>
-                </response>
+                <result type="ArrayList">
+                    <result>clear [t1]</result>
+                    <result>update t3 set column = 1</result>
+                    <result>update t3 set column = 1</result>
+                    <result>update t3 set column = 1</result>
+                    <result>reloaded t1</result>
+                </result>
             </test>
             <test type="Case" name="[revert t3, revert t3, revert t3]">
                 <bean>testSQLDataStorage</bean>
                 <method>operations</method>
-                <response type="ArrayList">
-                    <response>revert t3</response>
-                    <response>revert t3</response>
-                    <response>revert t3</response>
-                </response>
+                <result type="ArrayList">
+                    <result>revert t3</result>
+                    <result>revert t3</result>
+                    <result>revert t3</result>
+                </result>
             </test>
         </test>
     </test>
@@ -599,10 +612,10 @@
         <test type="Case" name="[select 'setup from file';, select 'setup inline';]">
             <bean>testSQLDataStorage</bean>
             <method>operations</method>
-            <response type="ArrayList">
-                <response>select 'setup from file';</response>
-                <response>select 'setup inline';</response>
-            </response>
+            <result type="ArrayList">
+                <result>select 'setup from file';</result>
+                <result>select 'setup inline';</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="clear tables">
@@ -615,10 +628,10 @@
             </init>
             <bean>clearTablesFacade</bean>
             <method>clearT1</method>
-            <response type="ArrayList">
-                <response>Load t1</response>
-                <response>clear [t1]</response>
-            </response>
+            <result type="ArrayList">
+                <result>Load t1</result>
+                <result>clear [t1]</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="two sql storages">
@@ -637,12 +650,12 @@
             </init>
             <bean>storageOperationsFacade</bean>
             <method>operations</method>
-            <response type="ArrayList">
-                <response>Load t1</response>
-                <response>restart sequences</response>
-                <response>Load t2</response>
-                <response>restart sequences</response>
-            </response>
+            <result type="ArrayList">
+                <result>Load t1</result>
+                <result>restart sequences</result>
+                <result>Load t2</result>
+                <result>restart sequences</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="on table change proxy">
@@ -650,7 +663,7 @@
             <dbUnitPath>initializationData.xml</dbUnitPath>
         </init>
         <init type="OnTableChangeInit" name="dataSource">
-            <onTableChange tableName="t1" beanName="reloadProxy" beanMethod="reload"/>
+            <onTableChange tableName="t1" bean="reloadProxy" method="reload"/>
         </init>
         <test type="Case" name="[1, clear [t1]]">
             <init type="SqlStorageInit" name="dataSource">
@@ -658,10 +671,10 @@
             </init>
             <bean>proxyReloadFacade</bean>
             <method>reloadAndOperations</method>
-            <response type="ArrayList">
-                <response>1</response>
-                <response>clear [t1]</response>
-            </response>
+            <result type="ArrayList">
+                <result>1</result>
+                <result>clear [t1]</result>
+            </result>
         </test>
     </test>
     <test type="Container" name="beanPropertyInit">
@@ -679,26 +692,26 @@
                 </init>
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>true</activeFlag>
                     <duration>PT5M</duration>
                     <text>case</text>
                     <currencies>RUB|USD</currencies>
                     <optional>null</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{activeFlag=false, duration=P1D, text=initial, currencies=RUB, optional=set, count=7}">
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>initial</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="multiple beans and per property bean">
@@ -710,20 +723,20 @@
                 </init>
                 <bean>propertyAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <enabled>true</enabled>
                     <label>case</label>
                     <proxyLabel>proxy</proxyLabel>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{enabled=false, label=base, proxyLabel=base}">
                 <bean>propertyAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <enabled>false</enabled>
                     <label>base</label>
                     <proxyLabel>base</proxyLabel>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="hierarchy and rollback after container">
@@ -733,14 +746,14 @@
             <test type="Case" name="{activeFlag=false, duration=P1D, text=container, currencies=RUB, optional=set, count=7}">
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>container</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{activeFlag=false, duration=P1D, text=case, currencies=RUB, optional=set, count=7}">
                 <init type="BeanPropertyInit" bean="fieldAccessBean">
@@ -748,40 +761,40 @@
                 </init>
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>case</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{activeFlag=false, duration=P1D, text=container, currencies=RUB, optional=set, count=7}">
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>container</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="rollback after container">
             <test type="Case" name="{activeFlag=false, duration=P1D, text=initial, currencies=RUB, optional=set, count=7}">
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>initial</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="baseline is captured once and only removed properties are restored">
@@ -793,14 +806,14 @@
                 <test type="Case" name="{activeFlag=true, duration=P1D, text=first, currencies=RUB, optional=set, count=7}">
                     <bean>fieldAccessProbe</bean>
                     <method>state</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <activeFlag>true</activeFlag>
                         <duration>P1D</duration>
                         <text>first</text>
                         <currencies>RUB</currencies>
                         <optional>set</optional>
                         <count>7</count>
-                    </response>
+                    </result>
                 </test>
             </test>
             <test type="Container" name="second">
@@ -810,27 +823,27 @@
                 <test type="Case" name="{activeFlag=false, duration=P1D, text=second, currencies=RUB, optional=set, count=7}">
                     <bean>fieldAccessProbe</bean>
                     <method>state</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <activeFlag>false</activeFlag>
                         <duration>P1D</duration>
                         <text>second</text>
                         <currencies>RUB</currencies>
                         <optional>set</optional>
                         <count>7</count>
-                    </response>
+                    </result>
                 </test>
             </test>
             <test type="Case" name="{activeFlag=false, duration=P1D, text=initial, currencies=RUB, optional=set, count=7}">
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>initial</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="test part">
@@ -841,26 +854,26 @@
                 <test type="Part" name="{activeFlag=false, duration=P1D, text=part, currencies=RUB, optional=set, count=7}">
                     <bean>fieldAccessProbe</bean>
                     <method>state</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <activeFlag>false</activeFlag>
                         <duration>P1D</duration>
                         <text>part</text>
                         <currencies>RUB</currencies>
                         <optional>set</optional>
                         <count>7</count>
-                    </response>
+                    </result>
                 </test>
                 <test type="Part" name="{activeFlag=false, duration=P1D, text=part, currencies=RUB, optional=set, count=7}">
                     <bean>fieldAccessProbe</bean>
                     <method>state</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <activeFlag>false</activeFlag>
                         <duration>P1D</duration>
                         <text>part</text>
                         <currencies>RUB</currencies>
                         <optional>set</optional>
                         <count>7</count>
-                    </response>
+                    </result>
                 </test>
             </test>
             <test type="Case" name="do not rollback after test part">
@@ -870,14 +883,14 @@
                 <test type="Part" name="{activeFlag=false, duration=P1D, text=case, currencies=RUB, optional=set, count=7}">
                     <bean>fieldAccessProbe</bean>
                     <method>state</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <activeFlag>false</activeFlag>
                         <duration>P1D</duration>
                         <text>case</text>
                         <currencies>RUB</currencies>
                         <optional>set</optional>
                         <count>7</count>
-                    </response>
+                    </result>
                 </test>
                 <test type="Part" name="{activeFlag=false, duration=P1D, text=part, currencies=RUB, optional=set, count=7}">
                     <init type="BeanPropertyInit" bean="fieldAccessBean">
@@ -885,39 +898,39 @@
                     </init>
                     <bean>fieldAccessProbe</bean>
                     <method>state</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <activeFlag>false</activeFlag>
                         <duration>P1D</duration>
                         <text>part</text>
                         <currencies>RUB</currencies>
                         <optional>set</optional>
                         <count>7</count>
-                    </response>
+                    </result>
                 </test>
                 <test type="Part" name="{activeFlag=false, duration=P1D, text=part, currencies=RUB, optional=set, count=7}">
                     <bean>fieldAccessProbe</bean>
                     <method>state</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <activeFlag>false</activeFlag>
                         <duration>P1D</duration>
                         <text>part</text>
                         <currencies>RUB</currencies>
                         <optional>set</optional>
                         <count>7</count>
-                    </response>
+                    </result>
                 </test>
             </test>
             <test type="Case" name="{activeFlag=false, duration=P1D, text=initial, currencies=RUB, optional=set, count=7}">
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>initial</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
         </test>
         <test type="Container" name="applyTo on the declaring element">
@@ -927,46 +940,46 @@
                 </init>
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>case</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
             <test type="Case" name="{activeFlag=false, duration=P1D, text=initial, currencies=RUB, optional=set, count=7}">
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>initial</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
             <test type="Case" name="applyTo TestPart on the part itself">
                 <test type="Part" name="{bean1=1, bean2=0}">
                     <init type="BeanInit" applyTo="TestPart">
-                        <bean name="bean1" method="init"/>
+                        <call bean="bean1" method="init"/>
                     </init>
                     <bean>beanInitCount</bean>
                     <method>count</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <bean1 type="Integer">1</bean1>
                         <bean2 type="Integer">0</bean2>
-                    </response>
+                    </result>
                 </test>
                 <test type="Part" name="{bean1=0, bean2=0}">
                     <bean>beanInitCount</bean>
                     <method>count</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <bean1 type="Integer">0</bean1>
                         <bean2 type="Integer">0</bean2>
-                    </response>
+                    </result>
                 </test>
             </test>
             <test type="Container" name="applyTo TestContainer on the container itself">
@@ -976,27 +989,27 @@
                 <test type="Case" name="{activeFlag=false, duration=P1D, text=container, currencies=RUB, optional=set, count=7}">
                     <bean>fieldAccessProbe</bean>
                     <method>state</method>
-                    <response type="LinkedHashMap">
+                    <result type="LinkedHashMap">
                         <activeFlag>false</activeFlag>
                         <duration>P1D</duration>
                         <text>container</text>
                         <currencies>RUB</currencies>
                         <optional>set</optional>
                         <count>7</count>
-                    </response>
+                    </result>
                 </test>
             </test>
             <test type="Case" name="{activeFlag=false, duration=P1D, text=initial, currencies=RUB, optional=set, count=7}">
                 <bean>fieldAccessProbe</bean>
                 <method>state</method>
-                <response type="LinkedHashMap">
+                <result type="LinkedHashMap">
                     <activeFlag>false</activeFlag>
                     <duration>P1D</duration>
                     <text>initial</text>
                     <currencies>RUB</currencies>
                     <optional>set</optional>
                     <count>7</count>
-                </response>
+                </result>
             </test>
         </test>
     </test>
@@ -1004,68 +1017,68 @@
         <test type="Case" name="en_US">
             <bean>localeProbe</bean>
             <method>defaultLocale</method>
-            <response>en_US</response>
+            <result>en_US</result>
         </test>
         <test type="Container" name="jdk locale form">
             <init type="LocaleInit" locale="ru_RU"/>
             <test type="Case" name="ru_RU">
                 <bean>localeProbe</bean>
                 <method>defaultLocale</method>
-                <response>ru_RU</response>
+                <result>ru_RU</result>
             </test>
         </test>
         <test type="Case" name="en_US">
             <bean>localeProbe</bean>
             <method>defaultLocale</method>
-            <response>en_US</response>
+            <result>en_US</result>
         </test>
         <test type="Container" name="root locale">
             <init type="LocaleInit" locale="ROOT"/>
             <test type="Case" name="true">
                 <bean>localeProbe</bean>
                 <method>isRootLocale</method>
-                <response>true</response>
+                <result>true</result>
             </test>
         </test>
         <test type="Case" name="en_US">
             <bean>localeProbe</bean>
             <method>defaultLocale</method>
-            <response>en_US</response>
+            <result>en_US</result>
         </test>
         <test type="Container" name="display and format categories">
             <init type="LocaleInit" display="ru-RU" format="en-US"/>
             <test type="Case" name="ru_RU">
                 <bean>localeProbe</bean>
                 <method>displayLocale</method>
-                <response>ru_RU</response>
+                <result>ru_RU</result>
             </test>
             <test type="Case" name="en_US">
                 <bean>localeProbe</bean>
                 <method>defaultLocale</method>
-                <response>en_US</response>
+                <result>en_US</result>
             </test>
             <test type="Case" name="de_DE">
                 <init type="LocaleInit" locale="de-DE"/>
                 <bean>localeProbe</bean>
                 <method>displayLocale</method>
-                <response>de_DE</response>
+                <result>de_DE</result>
             </test>
             <test type="Case" name="ru_RU">
                 <bean>localeProbe</bean>
                 <method>displayLocale</method>
-                <response>ru_RU</response>
+                <result>ru_RU</result>
             </test>
             <test type="Case" name="en_US and it_IT">
                 <init type="LocaleInit" format="it-IT"/>
                 <test type="Part" name="ru_RU">
                     <bean>localeProbe</bean>
                     <method>displayLocale</method>
-                    <response>ru_RU</response>
+                    <result>ru_RU</result>
                 </test>
                 <test type="Part" name="it_IT">
                     <bean>localeProbe</bean>
                     <method>defaultLocale</method>
-                    <response>it_IT</response>
+                    <result>it_IT</result>
                 </test>
             </test>
         </test>
@@ -1074,37 +1087,37 @@
             <test type="Part" name="fr_FR">
                 <bean>localeProbe</bean>
                 <method>defaultLocale</method>
-                <response>fr_FR</response>
+                <result>fr_FR</result>
             </test>
             <test type="Part" name="it_IT">
                 <init type="LocaleInit" locale="it-IT"/>
                 <bean>localeProbe</bean>
                 <method>defaultLocale</method>
-                <response>it_IT</response>
+                <result>it_IT</result>
             </test>
             <test type="Part" name="it_IT">
                 <bean>localeProbe</bean>
                 <method>defaultLocale</method>
-                <response>it_IT</response>
+                <result>it_IT</result>
             </test>
         </test>
         <test type="Case" name="en_US">
             <bean>localeProbe</bean>
             <method>defaultLocale</method>
-            <response>en_US</response>
+            <result>en_US</result>
         </test>
         <test type="Container" name="turkish locale">
             <init type="LocaleInit" locale="tr-TR"/>
             <test type="Case" name="LITTLE_ENDIAN,INT">
                 <bean>localeProbe</bean>
                 <method>parseBinarySettings</method>
-                <response>LITTLE_ENDIAN,INT</response>
+                <result>LITTLE_ENDIAN,INT</result>
             </test>
         </test>
         <test type="Case" name="en_US">
             <bean>localeProbe</bean>
             <method>defaultLocale</method>
-            <response>en_US</response>
+            <result>en_US</result>
         </test>
     </test>
 </test>

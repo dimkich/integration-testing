@@ -11,7 +11,7 @@ documentation.
 ## When a diff is needed
 
 A test that writes to a database, cache or queue usually checks two things: the method response
-(`<response>`) and the storage state. The second one is what `<diff>` is for:
+(`<result>`) and the storage state. The second one is what `<diff>` is for:
 
 ```xml
 <diff storage="dataSource">

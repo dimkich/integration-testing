@@ -33,7 +33,7 @@ Push-сообщения захватываются с момента, когда
 <test type="Case" name="Сервис заказов публикует уведомление">
     <bean>orderService</bean>
     <method>complete</method>
-    <request>order-1</request>
+    <arg>order-1</arg>
 
     <outboundMessage type="RedisPush" connection="redissonConnectionFactory" channel="orders.events">
         <value type="OrderEvent">
@@ -69,10 +69,10 @@ push. Если несколько подключений смотрят в од�
     <test type="Part" name="SUT подтвердил">
         <bean>pushTestFacade</bean>
         <method>awaitOrder</method>
-        <response type="OrderEvent">
+        <result type="OrderEvent">
             <orderId>order-2</orderId>
             <status>NEW</status>
-        </response>
+        </result>
     </test>
 </test>
 ```

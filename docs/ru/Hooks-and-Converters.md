@@ -37,7 +37,7 @@
 | `TestCase`  | **Да**     | **Да**    | **Да**        |
 | `TestPart`  | **Да**     | **Да**    | **Да**        |
 
-**Причина:** `TestConverter` предназначен для преобразования данных теста (`response`, `request` и т.д.), а
+**Причина:** `TestConverter` предназначен для преобразования данных теста (`result`, `args` и т.д.), а
 у `Container` этих данных нет --- он только группирует дочерние тесты.
 
 BeforeTest
@@ -196,7 +196,7 @@ TestExecutor.runTest()
 
 | Причина                       | Объяснение                                                |
 |-------------------------------|-----------------------------------------------------------|
-| Нет данных для преобразования | У `Container` нет `response`, `request`, `bean`, `method` |
+| Нет данных для преобразования | У `Container` нет `result`, `args`, `bean`, `method` |
 | Container только группирует   | Его задача --- организация иерархии, не выполнение кода   |
 | Преобразование бессмысленно   | Нечего нормализовать/маскировать на уровне контейнера     |
 
@@ -210,9 +210,9 @@ static class Config {
     @Bean  
     TestConverter trimStrings() {  
         return test -> {  
-            // Удаляем пробелы из строковых ответов  
-            if (test.getResponse() instanceof String) {  
-                test.setResponse(((String) test.getResponse()).trim());  
+            // Удаляем пробелы из строковых результатов  
+            if (test.getResult() instanceof String) {  
+                test.setResult(((String) test.getResult()).trim());  
             }  
         };  
     }  
@@ -221,8 +221,8 @@ static class Config {
     TestConverter addReadableCustomData() {  
         return test -> {  
             // Добавляем читаемое представление в custom  
-            if (test.getResponse() instanceof ComplexObject) {  
-                ComplexObject obj = (ComplexObject) test.getResponse();  
+            if (test.getResult() instanceof ComplexObject) {  
+                ComplexObject obj = (ComplexObject) test.getResult();  
                 test.addCustom("readableSummary", obj.toSummaryString());  
                 test.addCustom("itemCount", obj.getItems().size());  
             }  
@@ -317,7 +317,7 @@ afterTests root      ← Assertion (только для root)
 | **Вызывается для Container**       | **Да**                 | **Да**                 | **Нет**                           |
 | **Вызывается для Case**            | Да                     | Да                     | Да                                |
 | **Вызывается для Part**            | Да                     | Да                     | Да                                |
-| **Может модифицировать тест**      | Да (custom данные)     | Да (custom данные)     | **Да (response, request, и др.)** |
+| **Может модифицировать тест**      | Да (custom данные)     | Да (custom данные)     | **Да (result, args, и др.)** |
 | **Вызывается для disabled тестов** | Нет                    | Нет                    | Нет                               |
 | **Наследуется от родителей**       | Нет (бины)             | Нет (бины)             | Нет (бины)                        |
 | **Порядок выполнения**             | По порядку регистрации | По порядку регистрации | По порядку регистрации            |
@@ -369,16 +369,16 @@ public class TestHooksConfig {
     }  
     
     @Bean  
-    TestConverter normalizeResponse() {  
+    TestConverter normalizeResult() {  
         // Выполняется ТОЛЬКО для Case/Part  
         return test -> {  
-            if (test.getResponse() instanceof String) {  
-                test.setResponse(((String) test.getResponse()).trim());  
+            if (test.getResult() instanceof String) {  
+                test.setResult(((String) test.getResult()).trim());  
             }  
             
             // Добавляем читаемое представление в custom  
-            if (test.getResponse() instanceof Order) {  
-                Order order = (Order) test.getResponse();  
+            if (test.getResult() instanceof Order) {  
+                Order order = (Order) test.getResult();  
                 test.addCustom("orderId", order.getId());  
                 test.addCustom("itemCount", order.getItems().size());  
             }  
@@ -405,7 +405,7 @@ public class TestHooksConfig {
 **Решение:**
 
 * `TestConverter` **не вызывается** для `Container` по дизайну
-* У контейнеров нет данных (`response`, `request`) для преобразования
+* У контейнеров нет данных (`result`, `args`) для преобразования
 * Используйте `BeforeTest`/`AfterTest` для логики на уровне контейнера
 
 ### Хуки выполняются в неправильном порядке

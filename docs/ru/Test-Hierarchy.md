@@ -310,8 +310,8 @@ xml
 |-------------------|-----------------------|-----------------------------------------|
 | `bean`            | String                | Имя Spring-бина для вызова метода       |
 | `method`          | String                | Имя метода для вызова                   |
-| `request`         | List<Object>          | Аргументы метода (список `<value>`)     |
-| `response`        | Object                | Ожидаемый результат выполнения          |
+| `args`            | List<Object>          | Аргументы метода (повторяющиеся `<arg>`) |
+| `result`          | Object                | Ожидаемый результат выполнения          |
 | `stubCall`        | List                  | Ожидаемые вызовы стабов                 |
 | `inboundMessage`  | AbstractMessage       | Входное сообщение для тестирования      |
 | `outboundMessage` | List<AbstractMessage> | Ожидаемые исходящие сообщения           |
@@ -333,7 +333,7 @@ xml
     <test type="Case" name="минимальный">  
         <bean>service</bean>  
         <method>run</method>  
-        <response>ok</response>  
+        <result>ok</result>  
     </test>  
 </test>  
 
@@ -375,7 +375,7 @@ xml
     <test type="Case" name="простойТест">  
         <bean>service</bean>  
         <method>simple</method>  
-        <response>result</response>  
+        <result>result</result>  
     </test>  
     
     <!-- Контейнер с группой тестов -->  
@@ -504,10 +504,8 @@ xml
 <test type="Case" name="вызовМетода">  
     <bean>greetingService</bean>  
     <method>greet</method>  
-    <request>  
-        <value>Мир</value>  
-    </request>  
-    <response>Привет, Мир!</response>  
+    <arg>Мир</arg>  
+    <result>Привет, Мир!</result>  
 </test>  
 
 ```
@@ -526,7 +524,7 @@ xml
     <outboundMessage>  
         <payload type="String">исходящие данные</payload>  
     </outboundMessage>  
-    <response type="String">ok</response>  
+    <result type="String">ok</result>  
 </test>  
 
 ```
@@ -572,7 +570,7 @@ xml
 <test type="Case" name="простойКейс">  
     <bean>service</bean>  
     <method>run</method>  
-    <response>ok</response>  
+    <result>ok</result>  
 </test>  
 
 <!-- Case содержит Part, сам не выполняет код -->  
@@ -601,7 +599,7 @@ xml
 <test type="Part" name="шаг">  
     <bean>service</bean>  
     <method>step</method>  
-    <response>ok</response>  
+    <result>ok</result>  
 </test>  
 
 <!-- ❌ Ошибка: Part не может иметь детей -->  
@@ -656,7 +654,7 @@ xml
     <test type="Case" name="простой">  
         <bean>service</bean>  
         <method>run</method>  
-        <response>ok</response>  
+        <result>ok</result>  
     </test>  
 </test>  
 
@@ -693,7 +691,7 @@ xml
         <outboundMessage>  
             <payload type="String">ответ</payload>  
         </outboundMessage>  
-        <response type="String">ok</response>  
+        <result type="String">ok</result>  
     </test>  
 </test>  
 

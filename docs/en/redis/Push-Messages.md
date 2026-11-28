@@ -32,7 +32,7 @@ Call an application method that publishes, and describe the expected push in
 <test type="Case" name="Order service publishes a notification">
     <bean>orderService</bean>
     <method>complete</method>
-    <request>order-1</request>
+    <arg>order-1</arg>
 
     <outboundMessage type="RedisPush" connection="redissonConnectionFactory" channel="orders.events">
         <value type="OrderEvent">
@@ -67,10 +67,10 @@ Pub/Sub message; the echo of the test's own push never appears in `<outboundMess
     <test type="Part" name="SUT acknowledged">
         <bean>pushTestFacade</bean>
         <method>awaitOrder</method>
-        <response type="OrderEvent">
+        <result type="OrderEvent">
             <orderId>order-2</orderId>
             <status>NEW</status>
-        </response>
+        </result>
     </test>
 </test>
 ```

@@ -5,35 +5,35 @@
         <test type="Case" name="new HashMap stays HashMap">
             <bean>collectionsProbe</bean>
             <method>newHashMapClass</method>
-            <response>java.util.HashMap</response>
+            <result>java.util.HashMap</result>
         </test>
         <test type="Case" name="new HashSet stays HashSet">
             <bean>collectionsProbe</bean>
             <method>newHashSetClass</method>
-            <response>java.util.HashSet</response>
+            <result>java.util.HashSet</result>
         </test>
         <test type="Case" name="Map.of is still ordered">
             <bean>collectionsProbe</bean>
             <method>mapOfOrder</method>
-            <request>c</request>
-            <request>a</request>
-            <request>b</request>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-            </response>
+            <arg>c</arg>
+            <arg>a</arg>
+            <arg>b</arg>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+            </result>
         </test>
         <test type="Case" name="Collectors.toSet is still ordered">
             <bean>collectionsProbe</bean>
             <method>toSetReport</method>
-            <response type="ArrayList">
-                <response>c</response>
-                <response>a</response>
-                <response>b</response>
-                <response>class=java.util.LinkedHashSet</response>
-                <response>mutable=true</response>
-            </response>
+            <result type="ArrayList">
+                <result>c</result>
+                <result>a</result>
+                <result>b</result>
+                <result>class=java.util.LinkedHashSet</result>
+                <result>mutable=true</result>
+            </result>
         </test>
     </test>
 </test>

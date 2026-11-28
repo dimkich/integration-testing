@@ -205,7 +205,7 @@ Complete example
     <test type="Case" name="Order rejected">
         <bean>orderService</bean>
         <method>reject</method>
-        <request>order-2</request>
+        <arg>order-2</arg>
 
         <outboundMessage type="KafkaRecord" connection="kafka1" topic="order-rejected">
             <key>order-2</key>

@@ -20,7 +20,7 @@ java.lang.RuntimeException: Method rPush not found in bean redisStringFacade
 
 ### Cause 1: Missing type for non-string arguments in XML
 
-By default, all `<value>` and `<request>` tags in XML without an explicit `type` attribute
+By default, all `<arg>` tags in XML without an explicit `type` attribute
 are treated by the framework as strings (`String`). If your Java method accepts `Integer`,
 `Long`, or `Boolean`, Java reflection cannot match the types.
 
@@ -28,10 +28,10 @@ are treated by the framework as strings (`String`). If your Java method accepts 
 
 ```xml
 <!-- ❌ Incorrect (looks for a method with a String parameter) -->
-<request>10</request>
+<arg>10</arg>
 
         <!-- ✅ Correct -->
-<request type="Integer">10</request>
+<arg type="Integer">10</arg>
 ```
 
 ### Cause 2: Wrong type for variable-length arguments (Varargs)
@@ -44,12 +44,12 @@ a strict `Object[]` array.
 
 ```xml
 <!-- Method: public Long rPush(String key, String... values) -->
-<request>my:list:key</request>
+<arg>my:list:key</arg>
         <!-- ✅ Explicitly wrap varargs in an array -->
-<request type="Object[]">
+<arg type="Object[]">
 <item>value_1</item>
 <item>value_2</item>
-</request>
+</arg>
 ```
 
 Error: No handler for `<Event_Class>`

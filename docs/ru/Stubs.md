@@ -342,26 +342,22 @@ xml
 <test type="Case" name="со стабом">
     <bean>orderService</bean>  
     <method>create</method>  
-    <request>  
-        <value>ORDER-123</value>  
-    </request>  
+    <arg>ORDER-123</arg>  
     
     <!-- Ожидаемый вызов стаба -->
     <stubCall name="paymentService" method="charge">
-        <args>  
-            <value>ORDER-123</value>  
-            <value type="BigDecimal">100.00</value>  
-        </args>  
+        <arg>ORDER-123</arg>  
+        <arg type="BigDecimal">100.00</arg>  
         <!-- Ожидаемый результат -->  
         <result type="PaymentResult">  
             <status>SUCCESS</status>  
         </result>  
     </stubCall>
     
-    <response type="Order">  
+    <result type="Order">  
         <id>ORDER-123</id>  
         <status>CREATED</status>  
-    </response>  
+    </result>  
 </test>  
 
 ```
@@ -420,7 +416,7 @@ xml
 
 | Элемент    | Описание                                        |
 |------------|-------------------------------------------------|
-| `<args>`   | Ожидаемые аргументы вызова (список `<value>`)                      |
+| `<arg>`    | Ожидаемые аргументы вызова (повторяющиеся элементы)                |
 | `<result>` | Ожидаемый результат: `Throwable` бросается, остальные возвращаются |
 
 ### Последовательность результатов

@@ -111,7 +111,7 @@ settings (string key/value), so no extra topic configuration is needed:
     <test type="Case" name="Order processed via service call">
         <bean>orderService</bean>
         <method>processOrder</method>
-        <request>order-2</request>
+        <arg>order-2</arg>
 
         <outboundMessage type="KafkaRecord" connection="kafka1" topic="order-out">
             <key>order-2</key>
@@ -127,7 +127,7 @@ How to read this test:
   ways to start it:
   * `<inboundMessage>` — a message the framework publishes to Kafka, which the application listener
     processes;
-  * `<bean>`/`<method>`/`<request>` — a regular call to an application bean method;
+  * `<bean>`/`<method>`/`<arg>` — a regular call to an application bean method;
 * if a single case has both `<inboundMessage>` and `<bean>`/`<method>`, the method call is ignored — the
   framework only sends the message;
 * `<outboundMessage>` — a message the application must send to the `order-out` topic.

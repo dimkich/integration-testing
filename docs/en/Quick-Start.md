@@ -52,19 +52,15 @@ xml
     <test type="Case" name="greeting">  
         <bean>greetingService</bean>  
         <method>greet</method>  
-        <request>  
-            <value>World</value>  
-        </request>  
-        <response>Hello, World!</response>  
+        <arg>World</arg>  
+        <result>Hello, World!</result>  
     </test>  
     <test type="Case" name="addition">  
         <bean>greetingService</bean>  
         <method>add</method>  
-        <request>  
-            <value type="Integer">10</value>  
-            <value type="Integer">20</value>  
-        </request>  
-        <response type="Integer">30</response>  
+        <arg type="Integer">10</arg>  
+        <arg type="Integer">20</arg>  
+        <result type="Integer">30</result>  
     </test>  
 </test>  
 
@@ -73,7 +69,7 @@ xml
 > ⚠️ **Important:**
 >
 > * `type="String"` is **not specified** --- String is the default type
-> * If `<response>` contains plain text without `type`, it is always treated as `String`
+> * If `<result>` contains plain text without `type`, it is always treated as `String`
 * `type` is only added for non-String types: `Integer`, `Boolean`, `BigDecimal`, etc.
 
 Step 4: Create a Test Class
@@ -131,7 +127,7 @@ What Happens
 | 3    | Parses XML into `Container` → `Case` hierarchy                                  |
 | 4    | Finds Spring bean `greetingService`                                             |
 | 5    | Calls method `greet("World")`                                                   |
-| 6    | Compares result with `<response>`                                               |
+| 6    | Compares result with `<result>`                                                  |
 | 7    | Reports success or failure in JUnit                                             |
 
 Test Structure
@@ -145,8 +141,8 @@ test type="Container" (root, required)
 └── test type="Case" (test case)  
     ├── bean: Spring bean name  
     ├── method: method name  
-    ├── request: method arguments (list of <value>)  
-    └── response: expected result (String by default)  
+    ├── args: method arguments (repeated <arg>)  
+    └── result: expected result (String by default)  
 
 ```
 
@@ -162,29 +158,23 @@ xml
         <test type="Case" name="scenario1">  
             <bean>greetingService</bean>  
             <method>greet</method>  
-            <request>  
-                <value>Test</value>  
-            </request>  
-            <response>Hello, Test!</response>  
+            <arg>Test</arg>  
+            <result>Hello, Test!</result>  
         </test>  
         <test type="Case" name="scenario2">  
             <test type="Part" name="step1">  
                 <bean>greetingService</bean>  
                 <method>add</method>  
-                <request>  
-                    <value type="Integer">5</value>  
-                    <value type="Integer">5</value>  
-                </request>  
-                <response type="Integer">10</response>  
+                <arg type="Integer">5</arg>  
+                <arg type="Integer">5</arg>  
+                <result type="Integer">10</result>  
             </test>  
             <test type="Part" name="step2">  
                 <bean>greetingService</bean>  
                 <method>add</method>  
-                <request>  
-                    <value type="Integer">10</value>  
-                    <value type="Integer">10</value>  
-                </request>  
-                <response type="Integer">20</response>  
+                <arg type="Integer">10</arg>  
+                <arg type="Integer">10</arg>  
+                <result type="Integer">20</result>  
             </test>  
         </test>  
     </test>  
@@ -193,30 +183,28 @@ xml
     <test type="Case" name="disabled" disabled="true">  
         <bean>greetingService</bean>  
         <method>greet</method>  
-        <request>  
-            <value>Skip</value>  
-        </request>  
+        <arg>Skip</arg>  
     </test>  
 </test>  
 
 ```
 
-Data Types for Request and Response
------------------------------------
+Data Types for Args and Result
+------------------------------
 
 |  Java Type   |                XML Format                 |      `type` Attribute      |
 |--------------|-------------------------------------------|----------------------------|
-| `String`     | `<value>text</value>`                     | **not required** (default) |
-| `Integer`    | `<value type="Integer">1</value>`         | required                   |
-| `Long`       | `<value type="Long">1</value>`            | required                   |
-| `Boolean`    | `<value type="Boolean">true</value>`      | required                   |
-| `BigDecimal` | `<value type="BigDecimal">1.23</value>`   | required                   |
-| `null`       | `<value xmlns:xsi="..." xsi:nil="true"/>` | not required               |
+| `String`     | `<arg>text</arg>`                         | **not required** (default) |
+| `Integer`    | `<arg type="Integer">1</arg>`             | required                   |
+| `Long`       | `<arg type="Long">1</arg>`                | required                   |
+| `Boolean`    | `<arg type="Boolean">true</arg>`          | required                   |
+| `BigDecimal` | `<arg type="BigDecimal">1.23</arg>`       | required                   |
+| `null`       | `<arg xmlns:xsi="..." xsi:nil="true"/>`   | not required               |
 
 💡 **Rule:** If `type` is not specified, the framework treats the value as `String`.
 
-Handling Varargs in Requests
-----------------
+Handling Varargs in Arguments
+-----------------------------
 
 If the Spring bean method you are calling uses variable arguments (varargs), for example:  
 public void rPush(String key, String... values)
@@ -228,13 +216,13 @@ In the XML test file, you **must** explicitly specify the type Object[] for the 
     <test type="Part" name="Setup">
         <bean>redisStringFacade</bean>
         <method>rPush</method>
-        <request>list:key</request>
+        <arg>list:key</arg>
         <!-- Use Object[] to match varargs String... values -->
-        <request type="Object[]">
+        <arg type="Object[]">
             <item>v1</item>
             <item>v2</item>
             <item>v3</item>
-        </request>
+        </arg>
     </test>
 ```
 
@@ -269,8 +257,8 @@ Common Problems
 **Cause:** Result does not match expected value.  
 **Solution:**
 
-* Fix `<response>` in the XML test file
-* Check data types in `<request>` (specify `type="..."` for non-String types)
+* Fix `<result>` in the XML test file
+* Check data types in `<arg>` (specify `type="..."` for non-String types)
 
 ### Test is Skipped Without Errors
 
@@ -283,7 +271,7 @@ Common Problems
 **Solution:**
 
 * Check method name in `<method>`
-* Ensure types in `<request>` match method parameters
+* Ensure types in `<arg>` match method parameters
 * For non-String types, always specify `type="..."`
 
 ### Error Running Tests

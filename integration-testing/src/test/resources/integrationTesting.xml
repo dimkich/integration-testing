@@ -14,34 +14,34 @@
         <test type="Case" name="1">
             <bean>converter</bean>
             <method>convertToString</method>
-            <request type="Integer">1</request>
-            <response>1</response>
+            <arg type="Integer">1</arg>
+            <result>1</result>
         </test>
         <test type="Case" name="2">
             <bean>converter</bean>
             <method>convertToString</method>
-            <request type="Integer">1</request>
-            <response>2</response>
+            <arg type="Integer">1</arg>
+            <result>2</result>
         </test>
         <test type="Case" name="3">
             <bean>converter</bean>
             <method>convertToString</method>
-            <request type="Integer">1</request>
-            <response type="IllegalStateException">
+            <arg type="Integer">1</arg>
+            <result type="IllegalStateException">
                 <message>Not supported yet.</message>
-            </response>
+            </result>
         </test>
         <test type="Case" name="4">
             <bean>converter</bean>
             <method>convertToString</method>
-            <request type="Integer">1</request>
-            <response>4</response>
+            <arg type="Integer">1</arg>
+            <result>4</result>
         </test>
         <test type="Case" name="5">
             <bean>converter</bean>
             <method>convertToString</method>
-            <request type="Integer">1</request>
-            <response>1</response>
+            <arg type="Integer">1</arg>
+            <result>1</result>
         </test>
     </test>
     <test type="Container" name="argument equality">
@@ -92,32 +92,32 @@
         <test type="Case" name="bigDecimal scalar">
             <bean>converter</bean>
             <method>charge</method>
-            <request type="BigDecimal">0.1</request>
-            <response>right</response>
+            <arg type="BigDecimal">0.1</arg>
+            <result>right</result>
         </test>
         <test type="Case" name="bigDecimal field">
             <bean>converter</bean>
             <method>amount</method>
-            <request type="Amount">
+            <arg type="Amount">
                 <value>0.1</value>
-            </request>
-            <response>right</response>
+            </arg>
+            <result>right</result>
         </test>
         <test type="Case" name="bigDecimal keys of sorted map">
             <bean>converter</bean>
             <method>sorted</method>
-            <request type="SortedBook">
+            <arg type="SortedBook">
                 <bid key="0.1">12.3</bid>
-            </request>
-            <response>right</response>
+            </arg>
+            <result>right</result>
         </test>
         <test type="Case" name="bigDecimal keys of unordered map">
             <bean>converter</bean>
             <method>unordered</method>
-            <request type="UnorderedBook">
+            <arg type="UnorderedBook">
                 <entry key="0.1">first</entry>
-            </request>
-            <response>right</response>
+            </arg>
+            <result>right</result>
         </test>
     </test>
 </test>

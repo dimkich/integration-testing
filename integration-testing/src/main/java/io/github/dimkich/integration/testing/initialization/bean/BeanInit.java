@@ -1,8 +1,13 @@
 package io.github.dimkich.integration.testing.initialization.bean;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import io.github.dimkich.integration.testing.execution.BeanMethodCall;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -15,14 +20,17 @@ import java.util.List;
  * and provides a mechanism to initialize beans by invoking specific methods on them.
  *
  * <p>Bean initialization is useful when you need to set up test data or configure
- * beans before running tests. Each bean can have one or more methods invoked
- * during the initialization phase.
+ * beans before running tests. Every call is declared as a separate {@code <call>}
+ * element with {@code bean} and {@code method} attributes and optional {@code <arg>}
+ * children.
  *
  * <p>Example XML configuration:
  * <pre>{@code
- * <init type="beanInit" applyTo="TestCase">
- *     <bean name="bean1" method="init"/>
- *     <bean name="bean2" method="setup"/>
+ * <init type="BeanInit" applyTo="TestCase">
+ *     <call bean="bean1" method="init"/>
+ *     <call bean="bean2" method="setup">
+ *         <arg type="Integer">1</arg>
+ *     </call>
  * </init>
  * }</pre>
  *
@@ -34,33 +42,21 @@ import java.util.List;
 @ToString
 public class BeanInit extends TestInit {
     /**
-     * List of bean methods to be invoked during test initialization.
-     * Each element in this list represents a bean and the method to call on it.
+     * Bean method calls to execute during test initialization, in declaration order.
      */
-    private List<BeanMethod> bean;
+    @JsonProperty("call")
+    @JacksonXmlElementWrapper(useWrapping = false)
+    @JacksonXmlProperty(localName = "call")
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private List<BeanMethod> calls;
 
     /**
-     * Represents a bean method configuration that specifies which method
-     * should be invoked on a particular bean during test initialization.
-     *
-     * <p>This nested class is used to configure bean initialization by providing
-     * the bean name and the method name to invoke. Both properties are serialized
-     * as XML attributes when using Jackson XML serialization.
+     * A bean method call. The nested class exists only to give the calls value semantics
+     * (they are stored in a {@link java.util.Set} by {@link BeanInitState}).
      */
     @Data
-    public static class BeanMethod {
-        /**
-         * The name of the bean to initialize.
-         * This is serialized as an XML attribute when using Jackson XML serialization.
-         */
-        @JacksonXmlProperty(isAttribute = true)
-        private String name;
-
-        /**
-         * The name of the method to invoke on the specified bean.
-         * This is serialized as an XML attribute when using Jackson XML serialization.
-         */
-        @JacksonXmlProperty(isAttribute = true)
-        private String method;
+    @EqualsAndHashCode(callSuper = true)
+    @ToString(callSuper = true)
+    public static class BeanMethod extends BeanMethodCall {
     }
 }

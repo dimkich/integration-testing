@@ -342,16 +342,12 @@ xml
 <test type="Case" name="withStub">
     <bean>orderService</bean>  
     <method>create</method>  
-    <request>  
-        <value>ORDER-123</value>  
-    </request>  
+    <arg>ORDER-123</arg>  
     
     <!-- Expected stub call -->
     <stubCall name="paymentService" method="charge">
-        <args>  
-            <value>ORDER-123</value>  
-            <value type="BigDecimal">100.00</value>  
-        </args>  
+        <arg>ORDER-123</arg>  
+        <arg type="BigDecimal">100.00</arg>  
         <!-- Expected result -->  
         <result type="PaymentResult">  
             <status>SUCCESS</status>  
@@ -360,10 +356,10 @@ xml
         <!-- <result type="PaymentException">Error</result> -->  
     </stubCall>
     
-    <response type="Order">  
+    <result type="Order">  
         <id>ORDER-123</id>  
         <status>CREATED</status>  
-    </response>  
+    </result>  
 </test>  
 
 ```
@@ -421,7 +417,7 @@ was recorded after a real method invocation.
 
 | Element    | Description                                 |
 |------------|---------------------------------------------|
-| `<args>`   | Expected call arguments (list of `<value>`)            |
+| `<arg>`    | Expected call arguments (repeated elements)             |
 | `<result>` | Expected result: `Throwable` is thrown, others returned |
 
 ### Result Sequence

@@ -267,7 +267,7 @@ Common Problems
 .addSubTypes(MyMissingType.class, "MyMissingType")  
 
 // ❌ Does not work: using fully qualified name in XML  
-<response type="com.example.MyMissingType">...</response>  
+<result type="com.example.MyMissingType">...</result>  
 
 ```
 
@@ -290,7 +290,7 @@ Common Problems
 Recommendations
 ---------------
 
-1. **Register all polymorphic types** --- if a type is used in `response` or `request` with a `type` attribute, it must
+1. **Register all polymorphic types** --- if a type is used in `<result>` or `<arg>` with a `type` attribute, it must
    be registered.
 2. **Check name uniqueness** --- the framework will throw an exception if a type name is duplicated.
 3. **Use package scanning for DTOs** --- instead of manually registering each type:

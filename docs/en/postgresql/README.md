@@ -124,9 +124,9 @@ The `<diff>` shape is not configurable: it follows the general rules (see
 
         <bean>userService</bean>
         <method>create</method>
-        <request type="Long">100</request>
-        <request>Ivan</request>
-        <request>ivan@example.com</request>
+        <arg type="Long">100</arg>
+        <arg>Ivan</arg>
+        <arg>ivan@example.com</arg>
 
         <diff storage="dataSource">
             <insert key="users/100">
