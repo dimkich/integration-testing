@@ -1,6 +1,7 @@
 <?xml version='1.1' encoding='UTF-8'?>
 <!-- @formatter:off -->
 <test type="Container">
+    <init type="LocaleInit" locale="en-US"/>
     <test type="Container" name="beanInit">
         <test type="Container" name="do not rollback beanInit after test case">
             <init type="BeanInit">
@@ -997,6 +998,113 @@
                     <count>7</count>
                 </response>
             </test>
+        </test>
+    </test>
+    <test type="Container" name="localeInit">
+        <test type="Case" name="en_US">
+            <bean>localeProbe</bean>
+            <method>defaultLocale</method>
+            <response>en_US</response>
+        </test>
+        <test type="Container" name="jdk locale form">
+            <init type="LocaleInit" locale="ru_RU"/>
+            <test type="Case" name="ru_RU">
+                <bean>localeProbe</bean>
+                <method>defaultLocale</method>
+                <response>ru_RU</response>
+            </test>
+        </test>
+        <test type="Case" name="en_US">
+            <bean>localeProbe</bean>
+            <method>defaultLocale</method>
+            <response>en_US</response>
+        </test>
+        <test type="Container" name="root locale">
+            <init type="LocaleInit" locale="ROOT"/>
+            <test type="Case" name="true">
+                <bean>localeProbe</bean>
+                <method>isRootLocale</method>
+                <response>true</response>
+            </test>
+        </test>
+        <test type="Case" name="en_US">
+            <bean>localeProbe</bean>
+            <method>defaultLocale</method>
+            <response>en_US</response>
+        </test>
+        <test type="Container" name="display and format categories">
+            <init type="LocaleInit" display="ru-RU" format="en-US"/>
+            <test type="Case" name="ru_RU">
+                <bean>localeProbe</bean>
+                <method>displayLocale</method>
+                <response>ru_RU</response>
+            </test>
+            <test type="Case" name="en_US">
+                <bean>localeProbe</bean>
+                <method>defaultLocale</method>
+                <response>en_US</response>
+            </test>
+            <test type="Case" name="de_DE">
+                <init type="LocaleInit" locale="de-DE"/>
+                <bean>localeProbe</bean>
+                <method>displayLocale</method>
+                <response>de_DE</response>
+            </test>
+            <test type="Case" name="ru_RU">
+                <bean>localeProbe</bean>
+                <method>displayLocale</method>
+                <response>ru_RU</response>
+            </test>
+            <test type="Case" name="en_US and it_IT">
+                <init type="LocaleInit" format="it-IT"/>
+                <test type="Part" name="ru_RU">
+                    <bean>localeProbe</bean>
+                    <method>displayLocale</method>
+                    <response>ru_RU</response>
+                </test>
+                <test type="Part" name="it_IT">
+                    <bean>localeProbe</bean>
+                    <method>defaultLocale</method>
+                    <response>it_IT</response>
+                </test>
+            </test>
+        </test>
+        <test type="Case" name="do not rollback locale after test part">
+            <init type="LocaleInit" locale="fr-FR"/>
+            <test type="Part" name="fr_FR">
+                <bean>localeProbe</bean>
+                <method>defaultLocale</method>
+                <response>fr_FR</response>
+            </test>
+            <test type="Part" name="it_IT">
+                <init type="LocaleInit" locale="it-IT"/>
+                <bean>localeProbe</bean>
+                <method>defaultLocale</method>
+                <response>it_IT</response>
+            </test>
+            <test type="Part" name="it_IT">
+                <bean>localeProbe</bean>
+                <method>defaultLocale</method>
+                <response>it_IT</response>
+            </test>
+        </test>
+        <test type="Case" name="en_US">
+            <bean>localeProbe</bean>
+            <method>defaultLocale</method>
+            <response>en_US</response>
+        </test>
+        <test type="Container" name="turkish locale">
+            <init type="LocaleInit" locale="tr-TR"/>
+            <test type="Case" name="LITTLE_ENDIAN,INT">
+                <bean>localeProbe</bean>
+                <method>parseBinarySettings</method>
+                <response>LITTLE_ENDIAN,INT</response>
+            </test>
+        </test>
+        <test type="Case" name="en_US">
+            <bean>localeProbe</bean>
+            <method>defaultLocale</method>
+            <response>en_US</response>
         </test>
     </test>
 </test>

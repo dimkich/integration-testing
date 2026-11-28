@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import java.nio.ByteBuffer;
+import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -66,7 +67,7 @@ public enum BinaryDataType {
      * @throws IllegalArgumentException if the type name is not recognized
      */
     public static BinaryDataType fromString(String type) {
-        return switch (type.toUpperCase()) {
+        return switch (type.toUpperCase(Locale.ROOT)) {
             case "LONG" -> LONG;
             case "INTEGER", "INT" -> INT;
             case "SHORT" -> SHORT;

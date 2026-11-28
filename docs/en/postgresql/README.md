@@ -33,6 +33,8 @@ the configured parameters.
 4. **Transition to the next test.** The next `init` restores the database to its target state. If
    reverting rows is cheaper than reloading a table, the framework reverts them; otherwise it reloads
    the table from the DBUnit dataset.
+5. **End of the test file.** The storage default state is applied: tables still loaded after the last
+   test are cleared, and the changes made by the system under test are rolled back or reset.
 
 ## Setup
 

@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.initialization;
 
 import io.github.dimkich.integration.testing.Test;
+import io.github.dimkich.integration.testing.util.Failure;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
@@ -56,11 +57,20 @@ public class InitializationService {
         return null;
     }
 
+    /**
+     * Removes the init state of the test. When the root test is left, every setup is applied once
+     * more with its default state, so global changes do not leak outside the test tree. All setups
+     * are processed even when one of them fails.
+     *
+     * @param test the test being left
+     */
     public void afterTest(Test test) {
-        removeInits(test.getInits());
+        Failure failures = new Failure();
+        failures.run(() -> removeInits(test.getInits()));
         for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
-            builder.getRemoveBuilder().build(test);
+            failures.run(() -> builder.getRemoveBuilder().build(test));
         }
+        failures.throwIfFailed();
     }
 
     private void removeInits(List<TestInit> list) {

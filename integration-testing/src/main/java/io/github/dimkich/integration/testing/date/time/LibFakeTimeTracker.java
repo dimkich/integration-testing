@@ -13,6 +13,7 @@ import org.testcontainers.utility.MountableFile;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -129,7 +130,7 @@ public class LibFakeTimeTracker {
         inspect = imgCmd.exec();
 
         String arch = inspect.getArch();
-        String imageArch = arch != null ? arch.toLowerCase() : "";
+        String imageArch = arch != null ? arch.toLowerCase(Locale.ROOT) : "";
         String osArch = imageArch.contains("arm") || imageArch.contains("aarch") ? "arm64" : "x64";
 
         String type = detectOsType(container);
@@ -165,7 +166,7 @@ public class LibFakeTimeTracker {
      * Detects the OS type (linux or alpine) for choosing the correct libfaketime binary.
      */
     private static String detectOsType(GenericContainer<?> container) {
-        String imageName = container.getDockerImageName().toLowerCase();
+        String imageName = container.getDockerImageName().toLowerCase(Locale.ROOT);
         if (imageName.contains("alpine") || imageName.contains("musl")) {
             return "alpine";
         }

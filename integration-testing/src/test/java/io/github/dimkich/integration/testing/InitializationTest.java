@@ -7,6 +7,8 @@ import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
 import io.github.dimkich.integration.testing.execution.StubCall;
 import io.github.dimkich.integration.testing.execution.StubConstructionAnswer;
 import io.github.dimkich.integration.testing.initialization.InitializationService;
+import io.github.dimkich.integration.testing.serde.binary.BinaryByteOrder;
+import io.github.dimkich.integration.testing.serde.binary.BinaryDataType;
 import io.github.dimkich.integration.testing.storage.sql.SQLDataStorage;
 import io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService;
 import io.github.dimkich.integration.testing.storage.sql.SequenceResetScheduler;
@@ -44,6 +46,8 @@ import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 @MockJavaTime
 @SpringBootTest(classes = InitializationTest.Config.class)
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
@@ -51,9 +55,16 @@ public class InitializationTest {
     private final DynamicTestBuilder dynamicTestBuilder;
 
     private static MockedConstruction<StubCall> stubCall;
+    private static Locale originalDefaultLocale;
+    private static Locale originalDisplayLocale;
+    private static Locale originalFormatLocale;
 
     @BeforeAll
     static void setUp() {
+        originalDefaultLocale = Locale.getDefault();
+        originalDisplayLocale = Locale.getDefault(Locale.Category.DISPLAY);
+        originalFormatLocale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.UK);
         stubCall = Mockito.mockConstruction(StubCall.class,
                 Mockito.withSettings().defaultAnswer(new StubConstructionAnswer(i -> {
                     if (i.getMethod().getName().equals("reset")) {
@@ -76,7 +87,23 @@ public class InitializationTest {
 
     @AfterAll
     static void tearDown() {
-        stubCall.close();
+        try {
+            assertEquals(Locale.UK, Locale.getDefault(),
+                    "LocaleInit declared in the root container must be restored after the test tree");
+            assertEquals(Locale.UK, Locale.getDefault(Locale.Category.DISPLAY),
+                    "LocaleInit declared in the root container must be restored after the test tree");
+            assertEquals(Locale.UK, Locale.getDefault(Locale.Category.FORMAT),
+                    "LocaleInit declared in the root container must be restored after the test tree");
+        } finally {
+            Locale.setDefault(originalDefaultLocale);
+            if (!originalFormatLocale.equals(originalDefaultLocale)) {
+                Locale.setDefault(Locale.Category.FORMAT, originalFormatLocale);
+            }
+            if (!originalDisplayLocale.equals(originalDefaultLocale)) {
+                Locale.setDefault(Locale.Category.DISPLAY, originalDisplayLocale);
+            }
+            stubCall.close();
+        }
     }
 
     @Configuration
@@ -109,6 +136,11 @@ public class InitializationTest {
         @Bean
         StubResetCounter stubResetCounter() {
             return new StubResetCounter();
+        }
+
+        @Bean
+        LocaleProbe localeProbe() {
+            return new LocaleProbe();
         }
 
         @Bean
@@ -298,6 +330,25 @@ public class InitializationTest {
             Map<String, Integer> c = new LinkedHashMap<>(count);
             count.clear();
             return c;
+        }
+    }
+
+    public static class LocaleProbe {
+        public String defaultLocale() {
+            return Locale.getDefault().toString();
+        }
+
+        public String displayLocale() {
+            return Locale.getDefault(Locale.Category.DISPLAY).toString();
+        }
+
+        public String isRootLocale() {
+            return String.valueOf(Locale.getDefault().equals(Locale.ROOT));
+        }
+
+        public String parseBinarySettings() {
+            return BinaryByteOrder.fromString("little_endian") + ","
+                    + BinaryDataType.fromString("int");
         }
     }
 

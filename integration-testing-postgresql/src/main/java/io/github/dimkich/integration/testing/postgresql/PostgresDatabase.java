@@ -8,6 +8,7 @@ import io.github.dimkich.integration.testing.postgresql.config.PostgresPropertie
 import io.github.dimkich.integration.testing.postgresql.dbunit.DisableTriggersOperation;
 import io.github.dimkich.integration.testing.postgresql.dbunit.PostgresFixtureDataTypeFactory;
 import io.github.dimkich.integration.testing.storage.sql.table.TableSet;
+import io.github.dimkich.integration.testing.util.Failure;
 import lombok.Cleanup;
 import lombok.RequiredArgsConstructor;
 import org.dbunit.DatabaseUnitException;
@@ -143,11 +144,8 @@ public class PostgresDatabase {
         try {
             statement.execute(sql);
         } catch (SQLException e) {
-            try {
-                statement.execute("SET session_replication_role = 'origin';\n" + nodeTagSql(null));
-            } catch (SQLException reset) {
-                e.addSuppressed(reset);
-            }
+            Failure.suppress(e, () -> statement.execute(
+                    "SET session_replication_role = 'origin';\n" + nodeTagSql(null)));
             throw e;
         }
     }

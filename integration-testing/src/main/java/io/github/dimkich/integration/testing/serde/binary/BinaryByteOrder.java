@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Locale;
 
 /**
  * Represents byte order for binary envelope parsing.
@@ -46,7 +47,7 @@ public enum BinaryByteOrder {
         if (order == null) {
             return BIG_ENDIAN;
         }
-        return switch (order.toUpperCase()) {
+        return switch (order.toUpperCase(Locale.ROOT)) {
             case "BE", "BIG_ENDIAN" -> BIG_ENDIAN;
             case "LE", "LITTLE_ENDIAN" -> LITTLE_ENDIAN;
             default -> throw new IllegalArgumentException("Unknown byte order: " + order);

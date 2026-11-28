@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
  * {@link NowSetter} implementation that controls time via libfaketime IPC.
@@ -26,7 +27,7 @@ import java.time.format.DateTimeFormatter;
  * observe the new time.
  * <p>
  * Ordered before every other {@link NowSetter} so containers see the new time before a
- * storage setter purges TTL data. Otherwise Redis would not consider expired entries
+ * storage setter purges TTL data. Otherwise, Redis would not consider expired entries
  * expired and would delete them without publishing {@code expired}/{@code hexpired}
  * keyspace notifications.
  * </p>
@@ -35,7 +36,7 @@ import java.time.format.DateTimeFormatter;
  */
 public class LibFakeTimeNowSetter implements NowSetter, Ordered {
     private static final DateTimeFormatter FORMATTER =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSSSSSSSS");
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSSSSSSSS", Locale.ROOT);
     /** Expected daemon acknowledgement after the timestamp file has been replaced. */
     private static final String ACK = "OK";
     /** How long to wait for the daemon acknowledgement; the daemon only renames a file. */

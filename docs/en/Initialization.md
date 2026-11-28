@@ -16,6 +16,7 @@ Supported Initialization Types
 | `BeanInit`          | `BeanInit`          | Invokes methods on Spring beans for setup/teardown                  |
 | `BeanPropertyInit`  | `BeanPropertyInit`  | Sets bean fields/properties for a test and restores them afterward  |
 | `DateTimeInit`      | `DateTimeInit`      | Sets or shifts the mocked system time (requires `@MockJavaTime`)    |
+| `LocaleInit`        | `LocaleInit`        | Sets the default JVM locale and restores it afterward               |
 | `StubInit`          | `StubInit`          | Resets stub call counters                                           |
 | `SqlStorageSetup`   | `SqlStorageSetup`   | Configures SQL storage: SQL scripts and DBUnit datasets             |
 | `SqlStorageInit`    | `SqlStorageInit`    | Configures SQL storage: table clearing, data loading, SQL execution |
@@ -24,11 +25,11 @@ Supported Initialization Types
 Common Attributes
 -----------------
 
-| Attribute | Type   | Description                                                                                                                          | Default      |
-|-----------|--------|--------------------------------------------------------------------------------------------------------------------------------------|--------------|
-| `type`    | String | **Required** . Initialization type: `BeanInit`, `DateTimeInit`, `StubInit`, `SqlStorageSetup`, `SqlStorageInit`, `OnTableChangeInit` | ---          |
-| `applyTo` | String | Scope of application: `TestContainer`, `TestCase`, or `TestPart`                                                                    | Not set      |
-| `name`    | String | Storage name (for `SqlStorageInit` only)                                                                                             | `dataSource` |
+| Attribute | Type   | Description                                                                                                                                        | Default      |
+|-----------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------|--------------|
+| `type`    | String | **Required** . Initialization type: `BeanInit`, `DateTimeInit`, `LocaleInit`, `StubInit`, `SqlStorageSetup`, `SqlStorageInit`, `OnTableChangeInit` | ---          |
+| `applyTo` | String | Scope of application: `TestContainer`, `TestCase`, or `TestPart`                                                                                   | Not set      |
+| `name`    | String | Storage name (for `SqlStorageInit` only)                                                                                                           | `dataSource` |
 
 BeanInit
 --------
@@ -105,19 +106,19 @@ xml
 
 ### Attributes for `<init>`
 
-| Attribute | Required | Description                                                      |
-|-----------|----------|------------------------------------------------------------------|
-| `bean`    | No       | Default Spring bean name for all nested `<property>` elements    |
-| `name`    | No       | Alias for `bean` (does not override an explicitly set `bean`)    |
-| `applyTo` | No       | Scope: `TestCase` or `TestPart`                                  |
+| Attribute | Required | Description                                                   |
+|-----------|----------|---------------------------------------------------------------|
+| `bean`    | No       | Default Spring bean name for all nested `<property>` elements |
+| `name`    | No       | Alias for `bean` (does not override an explicitly set `bean`) |
+| `applyTo` | No       | Scope: `TestCase` or `TestPart`                               |
 
 ### Attributes for `<property>`
 
-| Attribute | Required | Description                                                    |
-|-----------|----------|----------------------------------------------------------------|
-| `bean`    | No       | Bean name; overrides the `bean` of `<init>`                    |
-| `name`    | **Yes**  | Field name or JavaBean property name                           |
-| `type`    | No       | Type of the value (as for any other test element)              |
+| Attribute | Required | Description                                       |
+|-----------|----------|---------------------------------------------------|
+| `bean`    | No       | Bean name; overrides the `bean` of `<init>`       |
+| `name`    | **Yes**  | Field name or JavaBean property name              |
+| `type`    | No       | Type of the value (as for any other test element) |
 
 ### Value Forms
 
@@ -227,6 +228,78 @@ xml
 
 ```
 
+LocaleInit
+----------
+
+### Description
+
+Sets the default JVM locale for the time of the declarative scope. The original
+`Locale.Category.DISPLAY` and `Locale.Category.FORMAT` values are captured before the first
+modification and restored when the declaration leaves its scope. A declaration in the root
+container is also restored when the whole test file finishes, so it does not affect the next
+test classes running in the same JVM.
+
+> `LocaleInit` is applied before a test starts, not when the Spring context is created. If the
+> application reads the default locale while its beans are initializing, or a library caches
+> locale-dependent resources (for example, a JDBC driver error bundle), set the locale at
+> startup as well (`user.language`/`user.country` system properties or a static initializer).
+
+### Attributes
+
+| Attribute | Required | Description                                   |
+|-----------|----------|-----------------------------------------------|
+| `locale`  | No       | Locale for both `DISPLAY` and `FORMAT`        |
+| `display` | No       | Locale for `DISPLAY` only; overrides `locale` |
+| `format`  | No       | Locale for `FORMAT` only; overrides `locale`  |
+
+A value can be a BCP-47 language tag (`en-US`, `zh-Hant-TW`), a locale in the JDK form
+(`ru_RU`, `en_US_POSIX`), or `ROOT`. `Locale.getDefault()` returns the formatting locale, so
+`locale` and `format` affect it; `display` affects only
+`Locale.getDefault(Locale.Category.DISPLAY)`.
+
+### Examples
+
+**Set both categories for the whole file:**
+
+```
+<test type="Container">
+    <init type="LocaleInit" locale="en-US"/>
+    ...
+</test>
+```
+
+**Different locales for display and formatting:**
+
+```
+<init type="LocaleInit" display="ru-RU" format="en-US"/>
+```
+
+**Nested override:**
+
+```
+<test type="Container">
+    <init type="LocaleInit" locale="en-US"/>
+
+    <test type="Case" name="german">
+        <init type="LocaleInit" locale="de-DE"/>
+        <!-- both categories are de_DE -->
+    </test>
+
+    <test type="Case" name="inherited">
+        <!-- both categories are en_US again -->
+    </test>
+</test>
+```
+
+### Inheritance and Rollback
+
+The initialization is stateful and follows the same rules as `DateTimeInit`: a declaration in a
+container applies to the whole subtree, a declaration in a case applies to all its parts, and a
+declaration in a part accumulates inside the case. A nested declaration overrides only the
+categories it specifies: `locale` overrides both, `display` and `format` override their own
+category. A category that is not configured in the current or an enclosing scope is restored to
+the value captured before the first modification.
+
 StubInit
 --------
 
@@ -267,15 +340,18 @@ SqlStorageInit
 Configures SQL database state for integration tests: clearing/loading tables from a DBUnit XML
 dataset, and custom SQL execution.
 
+`SqlStorageSetup` is an action that configures the schema and fixture, not a data state: it is not
+rolled back or reapplied when the test file finishes.
+
 ### Attributes
 
-| Attribute        | Required | Description                                            |
-|------------------|----------|--------------------------------------------------------|
-| `name`           | No       | Storage name (must match configured `SQLDataStorage`)  |
-| `tablesToClear`  | No       | Comma-separated list of tables to clear (set to empty) |
-| `tablesToLoad`   | No       | Comma-separated list of tables to load data into       |
-| `loadAllTables`  | No       | Load all available tables from DBUnit dataset          |
-| `sql`            | No       | List of SQL statements to execute                      |
+| Attribute       | Required | Description                                            |
+|-----------------|----------|--------------------------------------------------------|
+| `name`          | No       | Storage name (must match configured `SQLDataStorage`)  |
+| `tablesToClear` | No       | Comma-separated list of tables to clear (set to empty) |
+| `tablesToLoad`  | No       | Comma-separated list of tables to load data into       |
+| `loadAllTables` | No       | Load all available tables from DBUnit dataset          |
+| `sql`           | No       | List of SQL statements to execute                      |
 
 ### Child Elements
 
@@ -286,10 +362,10 @@ dataset, and custom SQL execution.
 
 ### Table Data States
 
-| State     | Description                                          |
-|-----------|------------------------------------------------------|
-| `CLEARED` | Table data is deleted (default for `tablesToClear`)  |
-| `LOADED`  | Table data is loaded from the DBUnit dataset         |
+| State     | Description                                         |
+|-----------|-----------------------------------------------------|
+| `CLEARED` | Table data is deleted (default for `tablesToClear`) |
+| `LOADED`  | Table data is loaded from the DBUnit dataset        |
 
 ### Execution Order
 
@@ -340,6 +416,11 @@ the framework excludes `GENERATED ALWAYS AS (...) STORED` columns from the inver
 (PostgreSQL recomputes them from the base columns) and restores `GENERATED ALWAYS AS IDENTITY`
 values with `OVERRIDING SYSTEM VALUE` (it deletes and re-inserts the row when the identity value
 actually changed). Storages without an audit log fall back to the plain table-diff executor.
+
+When the root test is left, the storage default state is applied: tables that are still loaded after
+the last test (including inherited `SqlStorageInit` declarations) are cleared, and the changes made
+by the system under test are rolled back or reset. Tables that are already cleared are left
+untouched.
 
 #### Table cache synchronization
 
@@ -435,12 +516,12 @@ Inheritance and Scope (`applyTo`)
 Initialization settings are inherited **top-down** through the test hierarchy. The `applyTo` attribute controls which
 test levels receive the initialization:
 
-| `applyTo` Value | Applied to |
-|-----------------|------------|
+| `applyTo` Value   | Applied to                                                     |
+|-------------------|----------------------------------------------------------------|
 | Not set (default) | The test case, or only the part itself when declared in a part |
-| `TestContainer` | Only containers |
-| `TestCase`      | Only cases |
-| `TestPart`      | Only parts |
+| `TestContainer`   | Only containers                                                |
+| `TestCase`        | Only cases                                                     |
+| `TestPart`        | Only parts                                                     |
 
 ### State Reset Behavior
 

@@ -194,15 +194,27 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
         }
 
         /**
-         * Pops the state and the test element pushed when entering the given test.
+         * Pops the state and the test element pushed when entering the given test. When the root
+         * test is left, applies the default state, so global changes do not leak outside the test
+         * tree.
          *
          * @param test test element being left
+         * @throws Exception if applying the default state fails
          */
-        public void build(Test test) {
+        public void build(Test test) throws Exception {
             if (!testStack.isEmpty() && test == testStack.getLast()) {
                 S state = stateStack.removeLast();
                 log.debug("init state removed {}", state);
                 testStack.removeLast();
+            }
+            if (test.getParentTest() == null && !stateStack.isEmpty()) {
+                S defaultState = stateStack.getFirst();
+                try {
+                    initSetup.apply(initSetup.isStateful() ? currentState : null, defaultState, test);
+                } finally {
+                    currentState = defaultState;
+                }
+                log.debug("init state restored to default {}", defaultState);
             }
         }
     }

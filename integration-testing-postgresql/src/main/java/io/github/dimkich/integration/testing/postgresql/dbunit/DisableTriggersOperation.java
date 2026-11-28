@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.postgresql.dbunit;
 
+import io.github.dimkich.integration.testing.util.Failure;
 import lombok.Cleanup;
 import lombok.RequiredArgsConstructor;
 import org.dbunit.DatabaseUnitException;
@@ -31,18 +32,10 @@ public class DisableTriggersOperation extends DatabaseOperation {
         try {
             operation.execute(connection, dataSet);
         } catch (DatabaseUnitException | SQLException | RuntimeException | Error e) {
-            restoreTriggers(connection, e);
+            Failure.suppress(e, () -> executeSql(connection, ENABLE_TRIGGERS));
             throw e;
         }
         executeSql(connection, ENABLE_TRIGGERS);
-    }
-
-    private void restoreTriggers(IDatabaseConnection connection, Throwable failure) {
-        try {
-            executeSql(connection, ENABLE_TRIGGERS);
-        } catch (SQLException reset) {
-            failure.addSuppressed(reset);
-        }
     }
 
     private void executeSql(IDatabaseConnection connection, String sql) throws SQLException {

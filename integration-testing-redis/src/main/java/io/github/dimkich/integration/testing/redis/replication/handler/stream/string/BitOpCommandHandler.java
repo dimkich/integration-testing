@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Component
 public class BitOpCommandHandler implements RedisStreamHandler<BitOpCommand> {
@@ -41,7 +42,7 @@ public class BitOpCommandHandler implements RedisStreamHandler<BitOpCommand> {
             }
         }
 
-        String op = event.getOp().name().toUpperCase();
+        String op = event.getOp().name().toUpperCase(Locale.ROOT);
         if ("NOT".equals(op) && !sourceArrays.isEmpty()) {
             maxLength = sourceArrays.get(0).length;
         }

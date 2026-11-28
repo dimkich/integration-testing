@@ -41,6 +41,11 @@ public interface InitSetup<T extends TestInit, S extends TestInitState<S>> exten
      * This method is responsible for actually applying the state to the test environment.
      * A stateful setup receives both the previous and the new state; a stateless setup
      * receives only the new state and always gets {@code null} as the previous one.
+     * <p>
+     * When the root test of the tree is left, the method is called once more with the default
+     * state as {@code newState}. A setup that changes global state, such as the default locale,
+     * restores it in this transition, so a declaration in the root container does not leak
+     * outside the test file.
      *
      * @param oldState the previous state, or {@code null} for a stateless setup
      * @param newState the new state to apply

@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.execution.junit;
 
 import io.github.dimkich.integration.testing.Test;
 import io.github.dimkich.integration.testing.execution.TestExecutor;
+import io.github.dimkich.integration.testing.util.Failure;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.function.Executable;
 
@@ -36,11 +37,7 @@ public class JunitExecutable implements Executable {
             testExecutor.before(test);
             testExecutor.runTest();
         } catch (Throwable t) {
-            try {
-                testExecutor.after();
-            } catch (Throwable afterFailure) {
-                t.addSuppressed(afterFailure);
-            }
+            Failure.suppress(t, testExecutor::after);
             throw t;
         }
         testExecutor.after();

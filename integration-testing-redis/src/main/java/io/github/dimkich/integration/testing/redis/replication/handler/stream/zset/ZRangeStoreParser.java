@@ -4,6 +4,8 @@ import com.moilioncircle.redis.replicator.cmd.impl.Limit;
 import io.github.dimkich.integration.testing.redis.replication.NamedCommandParser;
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
+
 @Component
 public class ZRangeStoreParser implements NamedCommandParser<ZRangeStoreCommand> {
 
@@ -25,7 +27,7 @@ public class ZRangeStoreParser implements NamedCommandParser<ZRangeStoreCommand>
         Limit limit = null;
 
         while (i < command.length) {
-            String param = new String((byte[]) command[i++]).toUpperCase();
+            String param = new String((byte[]) command[i++]).toUpperCase(Locale.ROOT);
             switch (param) {
                 case "BYSCORE" -> rangeType = ZRangeStoreCommand.RangeType.SCORE;
                 case "BYLEX" -> rangeType = ZRangeStoreCommand.RangeType.LEX;

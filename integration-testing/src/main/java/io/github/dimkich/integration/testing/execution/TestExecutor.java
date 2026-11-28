@@ -9,6 +9,7 @@ import io.github.dimkich.integration.testing.initialization.InitializationServic
 import io.github.dimkich.integration.testing.message.AbstractMessage;
 import io.github.dimkich.integration.testing.message.TestMessages;
 import io.github.dimkich.integration.testing.storage.TestDataStorages;
+import io.github.dimkich.integration.testing.util.Failure;
 import io.github.dimkich.integration.testing.wait.completion.WaitCompletionList;
 import io.github.sugarcubes.cloner.Cloner;
 import lombok.Getter;
@@ -316,32 +317,19 @@ public class TestExecutor {
      * final assertions for root-level tests.
      * <p>
      * Every cleanup step runs even when an earlier one fails. The first failure is rethrown with the
-     * later ones attached as suppressed exceptions.
+     * later ones attached as suppressed exceptions. Final assertions are executed only when all
+     * cleanup steps succeeded.
      *
      * @param t the test being cleaned up
      * @throws Exception if an error occurs during cleanup
      */
     private void afterConsumer(Test t) throws Exception {
-        Exception failure = null;
-        try {
-            initializationService.afterTest(t);
-        } catch (Exception e) {
-            failure = e;
-        }
+        Failure failures = new Failure();
+        failures.run(() -> initializationService.afterTest(t));
         for (AfterTest afterTest : afterTests) {
-            try {
-                afterTest.after(t);
-            } catch (Exception e) {
-                if (failure == null) {
-                    failure = e;
-                } else {
-                    failure.addSuppressed(e);
-                }
-            }
+            failures.run(() -> afterTest.after(t));
         }
-        if (failure != null) {
-            throw failure;
-        }
+        failures.throwIfFailed();
         if (t.getParentTest() == null) {
             assertion.afterTests(t);
         }

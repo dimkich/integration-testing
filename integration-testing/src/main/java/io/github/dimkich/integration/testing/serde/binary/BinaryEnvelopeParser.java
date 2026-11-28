@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.serde.binary;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -26,7 +27,7 @@ public class BinaryEnvelopeParser {
     public BinaryEnvelopeParser(List<BinarySegmentProvider> providers) {
         this.providerMap = providers.stream()
                 .collect(Collectors.toMap(
-                        p -> p.getName().toUpperCase(),
+                        p -> p.getName().toUpperCase(Locale.ROOT),
                         p -> p,
                         (existing, replacement) -> {
                             throw new IllegalStateException("Duplicate provider for tag: " + existing.getName());
@@ -85,7 +86,7 @@ public class BinaryEnvelopeParser {
             throw new RuntimeException("Expected '}' at the end of tag in " + t.getConfig());
         }
 
-        BinarySegmentProvider provider = providerMap.get(tagName.toUpperCase());
+        BinarySegmentProvider provider = providerMap.get(tagName.toUpperCase(Locale.ROOT));
         if (provider == null) {
             throw new IllegalArgumentException("Unknown binary envelope tag: " + tagName);
         }
