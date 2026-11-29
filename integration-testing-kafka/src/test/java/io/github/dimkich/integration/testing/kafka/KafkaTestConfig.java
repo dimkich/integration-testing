@@ -11,6 +11,7 @@ import io.github.dimkich.integration.testing.kafka.serde.misc.MiscSerDeConfig;
 import io.github.dimkich.integration.testing.kafka.serde.text.TextSerDeConfig;
 import io.github.dimkich.integration.testing.kafka.serde.xml.XmlSerDeConfig;
 import io.github.dimkich.integration.testing.kafka.uncommitted.UncommittedOffsetConfig;
+import io.github.dimkich.integration.testing.message.ExceptionMessageNormalizers;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -35,7 +36,8 @@ public class KafkaTestConfig {
     public TestSetupModule testModule() {
         return new TestSetupModule()
                 .addSubTypes(OrderDto.class, OrderEventDto.class, KafkaNull.class,
-                        MismatchedInputException.class, InvalidDefinitionException.class);
+                        MismatchedInputException.class, InvalidDefinitionException.class)
+                .addExceptionMessageNormalizer(ExceptionMessageNormalizers.jackson());
     }
 
     @Bean

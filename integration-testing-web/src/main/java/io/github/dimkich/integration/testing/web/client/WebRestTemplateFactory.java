@@ -52,7 +52,7 @@ public final class WebRestTemplateFactory {
         customizers.forEach(customizer -> customizer.customize(restTemplate));
         ClientHttpRequestFactory factory = embedded
                 ? restTemplate.getRequestFactory()
-                : new MockMvcClientHttpRequestMultipartFactory(mockMvc.get());
+                : new LazyMockMvcClientHttpRequestFactory(mockMvc);
         restTemplate.setRequestFactory((uri, method) ->
                 factory.createRequest(baseUri(baseUrl, embedded, environment).resolve(uri), method));
         return restTemplate;

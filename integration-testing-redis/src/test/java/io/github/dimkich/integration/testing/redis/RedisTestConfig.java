@@ -11,6 +11,7 @@ import com.moilioncircle.redis.replicator.rdb.dump.datatype.DumpKeyValuePair;
 import io.github.dimkich.integration.testing.TestConverter;
 import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.format.common.type.TypeParser;
+import io.github.dimkich.integration.testing.message.ExceptionMessageNormalizers;
 import io.github.dimkich.integration.testing.redis.client.RedisClient;
 import io.github.dimkich.integration.testing.redis.client.RedisPipeline;
 import io.github.dimkich.integration.testing.redis.config.RedisProperties;
@@ -319,25 +320,9 @@ public class RedisTestConfig {
                         .setMixInAnnotation(BitFieldSubCommands.BitFieldIncrBy.class, BitFieldIncrByMixIn.class)
                         .setMixInAnnotation(BitFieldSubCommands.BitFieldType.class, BitFieldTypeMixin.class)
                         .setMixInAnnotation(BitFieldSubCommands.Offset.class, OffsetMixin.class)
-                );
-    }
-
-    @Bean
-    TestConverter exceptionMessageNormalizer() {
-        return test -> {
-            if (test.getResult() instanceof Throwable t) {
-                String msg = t.getMessage();
-                if (msg != null && msg.contains("channel: [id:")) {
-                    String cleanMessage = msg.split("\\. channel:")[0];
-                    try {
-                        java.lang.reflect.Field field = Throwable.class.getDeclaredField("detailMessage");
-                        field.setAccessible(true);
-                        field.set(t, cleanMessage);
-                    } catch (Exception ignored) {
-                    }
-                }
-            }
-        };
+                )
+                .addExceptionMessageNormalizer(ExceptionMessageNormalizers.jackson())
+                .addExceptionMessageNormalizer(ExceptionMessageNormalizers.redissonChannel());
     }
 
     @Bean

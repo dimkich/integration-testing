@@ -32,66 +32,74 @@ public class FormatHandlerInstantiator extends HandlerInstantiator {
     @Override
     public JsonSerializer<?> serializerInstance(SerializationConfig config,
                                                 Annotated annotated, Class<?> implClass) {
-        return (JsonSerializer<?>) beanFactory.createBean(implClass);
+        return (JsonSerializer<?>) resolve(implClass);
     }
 
     @Override
     public JsonDeserializer<?> deserializerInstance(DeserializationConfig config,
                                                     Annotated annotated, Class<?> implClass) {
-        return (JsonDeserializer<?>) beanFactory.createBean(implClass);
+        return (JsonDeserializer<?>) resolve(implClass);
     }
 
     @Override
     public KeyDeserializer keyDeserializerInstance(DeserializationConfig config,
                                                    Annotated annotated, Class<?> implClass) {
-        return (KeyDeserializer) beanFactory.createBean(implClass);
+        return (KeyDeserializer) resolve(implClass);
     }
 
     @Override
     public TypeResolverBuilder<?> typeResolverBuilderInstance(MapperConfig<?> config,
                                                               Annotated annotated, Class<?> implClass) {
-        return (TypeResolverBuilder<?>) beanFactory.createBean(implClass);
+        return (TypeResolverBuilder<?>) resolve(implClass);
     }
 
     @Override
     public TypeIdResolver typeIdResolverInstance(MapperConfig<?> config,
                                                  Annotated annotated, Class<?> implClass) {
-        return (TypeIdResolver) beanFactory.createBean(implClass);
+        return (TypeIdResolver) resolve(implClass);
     }
 
     @Override
     public ValueInstantiator valueInstantiatorInstance(MapperConfig<?> config,
                                                        Annotated annotated, Class<?> implClass) {
-        return (ValueInstantiator) beanFactory.createBean(implClass);
+        return (ValueInstantiator) resolve(implClass);
     }
 
     @Override
     public ObjectIdGenerator<?> objectIdGeneratorInstance(MapperConfig<?> config,
                                                           Annotated annotated, Class<?> implClass) {
-        return (ObjectIdGenerator<?>) beanFactory.createBean(implClass);
+        return (ObjectIdGenerator<?>) resolve(implClass);
     }
 
     @Override
     public ObjectIdResolver resolverIdGeneratorInstance(MapperConfig<?> config,
                                                         Annotated annotated, Class<?> implClass) {
-        return (ObjectIdResolver) beanFactory.createBean(implClass);
+        return (ObjectIdResolver) resolve(implClass);
     }
 
     @Override
     public PropertyNamingStrategy namingStrategyInstance(MapperConfig<?> config,
                                                          Annotated annotated, Class<?> implClass) {
-        return (PropertyNamingStrategy) beanFactory.createBean(implClass);
+        return (PropertyNamingStrategy) resolve(implClass);
     }
 
     @Override
     public Converter<?, ?> converterInstance(MapperConfig<?> config,
                                              Annotated annotated, Class<?> implClass) {
-        return (Converter<?, ?>) beanFactory.createBean(implClass);
+        return (Converter<?, ?>) resolve(implClass);
     }
 
     @Override
     public VirtualBeanPropertyWriter virtualPropertyWriterInstance(MapperConfig<?> config,
                                                                    Class<?> implClass) {
-        return (VirtualBeanPropertyWriter) beanFactory.createBean(implClass);
+        return (VirtualBeanPropertyWriter) resolve(implClass);
+    }
+
+    /**
+     * Uses a bean declared in the context when there is one, otherwise creates a handler and lets
+     * Spring inject its dependencies.
+     */
+    private <T> T resolve(Class<T> implClass) {
+        return beanFactory.getBeanProvider(implClass).getIfAvailable(() -> beanFactory.createBean(implClass));
     }
 }

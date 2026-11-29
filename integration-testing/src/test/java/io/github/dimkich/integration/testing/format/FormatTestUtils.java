@@ -30,7 +30,6 @@ public class FormatTestUtils {
         compConfig.registerEqualsForType((o1, o2) -> o1 != null && o2 != null, SecureRandom.class);
         compConfig.registerEqualsForType((o1, o2) -> o1.stripTrailingZeros().equals(o2.stripTrailingZeros()),
                 BigDecimal.class);
-        compConfig.compareOnlyFieldsOfTypes();
         compConfig.registerEqualsForType(equalsIgnoreFields("columnNumber", "lineNumber", "inits.test"),
                 TestContainer.class);
         compConfig.registerEqualsForType(equalsIgnoreFields("columnNumber", "lineNumber", "inits.test"),

@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.web;
 
 import io.github.dimkich.integration.testing.DynamicTestBuilder;
 import io.github.dimkich.integration.testing.TestSetupModule;
+import io.github.dimkich.integration.testing.message.ExceptionMessageNormalizers;
 import io.github.dimkich.integration.testing.wait.completion.MethodCountingAwait;
 import io.github.dimkich.integration.testing.web.client.TestHttpClient;
 import io.github.dimkich.integration.testing.web.dto.ChatMessage;
@@ -56,7 +57,9 @@ public class WebEmbeddedMultiClientTest {
     static class EmbeddedMultiConfig {
         @Bean
         TestSetupModule embeddedMultiTestSetupModule() {
-            return new TestSetupModule().addSubTypes(ChatMessage.class);
+            return new TestSetupModule().addSubTypes(ChatMessage.class)
+                    .addExceptionMessageNormalizer(ExceptionMessageNormalizers.jackson())
+                    .addExceptionMessageNormalizer(ExceptionMessageNormalizers.springHttp());
         }
 
         @Bean

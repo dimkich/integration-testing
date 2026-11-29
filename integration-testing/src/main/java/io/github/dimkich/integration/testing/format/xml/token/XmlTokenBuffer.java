@@ -10,7 +10,6 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.util.ClassUtil;
 import com.fasterxml.jackson.databind.util.TokenBuffer;
 import com.fasterxml.jackson.databind.util.TokenBufferReadContext;
-import com.fasterxml.jackson.dataformat.xml.deser.ElementWrappable;
 import com.fasterxml.jackson.dataformat.xml.util.CaseInsensitiveNameSet;
 import io.github.dimkich.integration.testing.format.xml.AttributeAwareParser;
 import lombok.SneakyThrows;
@@ -33,7 +32,7 @@ public class XmlTokenBuffer extends TokenBuffer {
      */
     private static final char ATTRIBUTE_MARKER = '\u0000';
 
-    private final JsonToken currentToken;
+    protected final JsonToken currentToken;
     private JsonParser source;
 
     public XmlTokenBuffer(JsonParser p, DeserializationContext ctxt) {
@@ -112,24 +111,18 @@ public class XmlTokenBuffer extends TokenBuffer {
     @Override
     public JsonParser asParser(ObjectCodec codec) {
         return new XmlTokenParser(_first, codec, _hasNativeTypeIds, _hasNativeObjectIds, _parentContext,
-                _streamReadConstraints, currentToken);
-    }
-
-    @Override
-    public JsonParser asParser(StreamReadConstraints streamReadConstraints) {
-        return new XmlTokenParser(_first, _objectCodec, _hasNativeTypeIds, _hasNativeObjectIds, _parentContext,
-                streamReadConstraints, currentToken);
+                currentToken);
     }
 
     @Override
     public JsonParser asParser(JsonParser src) {
         XmlTokenParser p = new XmlTokenParser(_first, src.getCodec(), _hasNativeTypeIds, _hasNativeObjectIds,
-                _parentContext, src.streamReadConstraints(), currentToken);
+                _parentContext, currentToken);
         p.setLocation(src.currentTokenLocation());
         return p;
     }
 
-    public static class XmlTokenParser extends ParserMinimalBase implements ElementWrappable, AttributeAwareParser {
+    public static class XmlTokenParser extends ParserMinimalBase implements AttributeAwareParser {
         protected final static JacksonFeatureSet<StreamReadCapability> XML_READ_CAPABILITIES =
                 DEFAULT_READ_CAPABILITIES
                         .with(StreamReadCapability.DUPLICATE_PROPERTIES)
@@ -143,11 +136,6 @@ public class XmlTokenBuffer extends TokenBuffer {
          */
 
         protected ObjectCodec _codec;
-
-        /**
-         * @since 2.15
-         */
-        protected final StreamReadConstraints _streamReadConstraints;
 
         /**
          * @since 2.3
@@ -203,7 +191,7 @@ public class XmlTokenBuffer extends TokenBuffer {
         @SuppressWarnings("ClassEscapesDefinedScope")
         public XmlTokenParser(TokenBuffer.Segment firstSeg, ObjectCodec codec, boolean hasNativeTypeIds,
                               boolean hasNativeObjectIds, JsonStreamContext parentContext,
-                              StreamReadConstraints streamReadConstraints, JsonToken currentToken) {
+                              JsonToken currentToken) {
             // 25-Jun-2022, tatu: Ideally would pass parser flags along (as
             //    per [databind#3528]) but for now make sure not to clear the flags
             //    but let defaults be used
@@ -211,7 +199,6 @@ public class XmlTokenBuffer extends TokenBuffer {
             _segment = firstSeg;
             _segmentPtr = -1; // not yet read
             _codec = codec;
-            _streamReadConstraints = streamReadConstraints;
             _parsingContext = XmlTokenBufferReadContext.createRootContext(currentToken, parentContext);
             _hasNativeTypeIds = hasNativeTypeIds;
             _hasNativeObjectIds = hasNativeObjectIds;
@@ -224,7 +211,6 @@ public class XmlTokenBuffer extends TokenBuffer {
             return method;
         }
 
-        @Override
         public void addVirtualWrapping(Set<String> namesToWrap0, boolean caseInsensitive) {
             final Set<String> namesToWrap = caseInsensitive
                     ? CaseInsensitiveNameSet.construct(namesToWrap0)
@@ -291,11 +277,6 @@ public class XmlTokenBuffer extends TokenBuffer {
         @Override
         public JacksonFeatureSet<StreamReadCapability> getReadCapabilities() {
             return XML_READ_CAPABILITIES;
-        }
-
-        @Override
-        public StreamReadConstraints streamReadConstraints() {
-            return _streamReadConstraints;
         }
 
         /*
@@ -592,7 +573,6 @@ public class XmlTokenBuffer extends TokenBuffer {
             if (n instanceof BigInteger) {
                 return (BigInteger) n;
             } else if (n instanceof BigDecimal bd) {
-                streamReadConstraints().validateBigIntegerScale(bd.scale());
                 return bd.toBigInteger();
             }
             // int/long is simple, but let's also just truncate float/double:
@@ -647,7 +627,8 @@ public class XmlTokenBuffer extends TokenBuffer {
 
         @Override
         public NumberType getNumberType() throws IOException {
-            Object n = getNumberValueDeferred();
+            _checkIsNumber();
+            Object n = _currentObject();
             if (n instanceof Integer) return NumberType.INT;
             if (n instanceof Long) return NumberType.LONG;
             if (n instanceof Double) return NumberType.DOUBLE;
@@ -667,13 +648,7 @@ public class XmlTokenBuffer extends TokenBuffer {
             return getNumberValue(false);
         }
 
-        @Override
-        public Object getNumberValueDeferred() throws IOException {
-            _checkIsNumber();
-            return _currentObject();
-        }
-
-        private Number getNumberValue(final boolean preferBigNumbers) throws IOException {
+        protected Number getNumberValue(final boolean preferBigNumbers) throws IOException {
             _checkIsNumber();
             Object value = _currentObject();
             if (value instanceof Number) {

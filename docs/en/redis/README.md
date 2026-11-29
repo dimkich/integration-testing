@@ -4,7 +4,7 @@ Redis Integration Testing
 [Russian version](../../ru/redis/README.md)
 
 This module allows you to test your application's interaction with a Redis database. You can describe
-test scenarios in XML or JSON files: write initial data to Redis before a test, invoke application
+test scenarios in XML files: write initial data to Redis before a test, invoke application
 methods, and verify how the data in the database changed afterward.
 
 The framework opens its own Redis connection (RESP2, Redis 5+) and does not use the application's

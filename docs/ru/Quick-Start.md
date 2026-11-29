@@ -8,7 +8,7 @@
 xml  
 <!-- pom.xml -->  
 <dependency>  
-    <groupId>io.github.dimkich</groupId>  
+    <groupId>io.github.dimkich.integration.testing</groupId>  
     <artifactId>integration-testing</artifactId>  
     <version>0.4.0</version>  
     <scope>test</scope>  

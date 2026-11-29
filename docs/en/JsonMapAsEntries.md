@@ -1,7 +1,7 @@
 ### `@JsonMapAsEntries` Annotation
 
 The `@JsonMapAsEntries` annotation is a tool for controlling the representation of
-collections (`Map`, `Iterable`, `Iterator`) in JSON and XML formats. It allows switching from standard mapping to
+collections (`Map`, `Iterable`, `Iterator`) in XML format. It allows switching from standard mapping to
 entry-list structures, which is essential for working with attributes and complex objects as keys in XML.
 
 *** ** * ** ***

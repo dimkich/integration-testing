@@ -1,0 +1,68 @@
+# Compatibility tests
+
+`integration-testing-compatibility` is a standalone Maven reactor that runs the library test
+sources against the installed `0.4.0` artifact on every supported Spring Boot line. A line is a
+directory (`boot-3.0` … `boot-3.5`) with five cells (`core`, `postgresql`, `redis`, `kafka`,
+`web`). The library main code is never recompiled, so the matrix checks the exact artifact users
+get.
+
+Each leaf directory is named after its artifact: `boot-3.0/boot-3.0-core` has the artifact ID
+`boot-3.0-core`, and the line parent is `boot-3.0`.
+
+## Running the matrix
+
+Run `install` first so the harness picks up the current local artifact, then run the matrix:
+
+```cmd
+mvn -DskipTests install
+mvn -f integration-testing-compatibility/pom.xml -T 10 -fae test
+```
+
+`-T 10` is the recommended level of parallelism; `-T 20` also passes and is only marginally
+faster because the container-heavy cells dominate. A full run is 16188 tests, 0 failures, about
+8 minutes on a 20-CPU Docker Desktop.
+
+## Docker address pools
+
+Docker's default address pools allow only about 31 networks, which the matrix exhausts at high
+parallelism. Increase them in `%USERPROFILE%\.docker\daemon.json`, merging with the existing
+contents, and restart Docker Desktop:
+
+```json
+{
+  "default-address-pools": [
+    { "base": "172.30.0.0/16", "size": 24 },
+    { "base": "172.31.0.0/16", "size": 24 }
+  ]
+}
+```
+
+This gives 512 networks. Docker Desktop must be stopped while `daemon.json` is edited: when it
+starts, it rewrites the file from its cached settings.
+
+After an aborted run, remove stale Testcontainers networks with `docker network prune -f`.
+
+## One cell
+
+```cmd
+mvn -f integration-testing-compatibility/boot-3.0/boot-3.0-core/pom.xml test
+```
+
+## JDK toolchain for Boot 3.0
+
+Boot 3.0 runs its tests on JDK 17 through a Maven toolchain, so the JDK must be listed in
+`%USERPROFILE%\.m2\toolchains.xml`:
+
+```xml
+<toolchains>
+    <toolchain>
+        <type>jdk</type>
+        <provides><version>17.0.9</version></provides>
+        <configuration>
+            <jdkHome>C:\Program Files\Amazon Corretto\jdk17.0.9_8</jdkHome>
+        </configuration>
+    </toolchain>
+</toolchains>
+```
+
+The other lines run on the JDK that runs Maven.

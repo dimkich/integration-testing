@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.dimkich.integration.testing</groupId>
+        <artifactId>integration-testing-compatibility</artifactId>
+        <version>0.4.0</version>
+    </parent>
+
+    <artifactId>boot-3.0</artifactId>
+    <packaging>pom</packaging>
+    <name>${project.artifactId}</name>
+
+    <properties>
+        <spring-boot.version>3.0.13</spring-boot.version>
+        <spring-cloud.version>2022.0.5</spring-cloud.version>
+        <playtika.version>3.0.8</playtika.version>
+    </properties>
+
+    <modules>
+        <module>boot-3.0-core</module>
+        <module>boot-3.0-postgresql</module>
+        <module>boot-3.0-redis</module>
+        <module>boot-3.0-kafka</module>
+        <module>boot-3.0-web</module>
+    </modules>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <jdkToolchain>
+                        <version>[17,18)</version>
+                    </jdkToolchain>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

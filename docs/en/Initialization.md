@@ -134,19 +134,6 @@ xml
 </property>
 ```
 
-### JSON
-
-```json
-{
-  "type": "BeanPropertyInit",
-  "bean": "candleJobFactory",
-  "property": [
-    {"name": "startUpHistoryAmount", "value": ["PeriodDuration", "PT0M"]},
-    {"name": "dynamicCandlesFlag", "value": true}
-  ]
-}
-```
-
 ### Rules
 
 * Values are written through a setter when it is compatible, otherwise through a private field; reading uses a
@@ -476,9 +463,9 @@ state: it runs every time it is in scope and does nothing when no table is stale
 
 ### Child Elements
 
-| Element           | Description                                                                       |
-|-------------------|-----------------------------------------------------------------------------------|
-| `<onTableChange>` | `tableName` + `bean` + `method`; an empty list disables inherited actions          |
+| Element           | Description                                                               |
+|-------------------|---------------------------------------------------------------------------|
+| `<onTableChange>` | `tableName` + `bean` + `method`; an empty list disables inherited actions |
 
 ### Example
 

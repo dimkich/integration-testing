@@ -27,7 +27,6 @@ public class HttpClientErrorExceptionMixin {
     private HttpStatusCode statusCode;
     private int rawStatusCode;
     private HttpHeaders responseHeaders;
-    private String message;
 
     /**
      * Jackson deserializer that restores {@link HttpClientErrorException} instances

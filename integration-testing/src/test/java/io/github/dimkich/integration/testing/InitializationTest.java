@@ -42,6 +42,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.stream.Stream;
@@ -259,7 +260,15 @@ public class InitializationTest {
         TestConverter converter() {
             return t -> {
                 if (!t.isContainer()) {
-                    t.setName(t.getResult().toString());
+                    Object result = t.getResult();
+                    if (result instanceof ZonedDateTime dateTime) {
+                        // Jackson 2.14 keeps ZoneRegion("UTC"), 2.15+ uses ZoneOffset.UTC,
+                        // and toString() renders them differently. The zone id is irrelevant
+                        // for these tests, so normalize it to keep names stable.
+                        t.setName(dateTime.withZoneSameInstant(ZoneId.of("UTC")).toString());
+                    } else {
+                        t.setName(String.valueOf(result));
+                    }
                 }
             };
         }

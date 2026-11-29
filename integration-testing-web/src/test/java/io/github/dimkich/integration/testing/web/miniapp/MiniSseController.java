@@ -140,7 +140,7 @@ public class MiniSseController {
     @SneakyThrows
     @GetMapping(value = "/sse-slow", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<String> slow() {
-        Thread.sleep(2500);
+        Thread.sleep(6000);
         return ResponseEntity.ok()
                 .contentType(MediaType.TEXT_EVENT_STREAM)
                 .body("data: late\n\n");

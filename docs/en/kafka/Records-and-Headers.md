@@ -135,7 +135,7 @@ list with a single value.
 
 Notes:
 
-* in XML, repeated tags with the same name accumulate into a list (in JSON, use an array);
+* in XML, repeated tags with the same name accumulate into a list;
 * during serialization, headers are written "as is" (plain format) or through the Spring mapper —
   this depends on the record base and the `headers` setting (see [Serde](Serde.md));
 * Spring formats may add service headers (`__TypeId__`, `spring_json_header_types`) and Kafka
@@ -159,7 +159,7 @@ If the sniffer cannot parse an application message, the case does not fail immed
 stored together with the error description and is compared as a regular diff during assertions.
 The original bytes are kept as is: key, value and header values are written as `byte[]`, so binary
 payloads (Protobuf, Avro, gzip, ...) are not corrupted by a UTF-8 conversion. In XML, `byte[]` is
-rendered as Base64 (`type="byte[]"`); in JSON — as `["byte[]", "<Base64>"]`. In an expectation, such
+rendered as Base64 (`type="byte[]"`). In an expectation, such
 a record is described with an `<exception>` block:
 
 ```xml

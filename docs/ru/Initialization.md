@@ -431,18 +431,6 @@ xml
 
 ```
 
-```
-json
-{
-  "type": "BeanPropertyInit",
-  "bean": "candleJobFactory",
-  "property": [
-    {"name": "startUpHistoryAmount", "value": ["PeriodDuration", "PT0M"]},
-    {"name": "dynamicCandlesFlag", "value": true}
-  ]
-}
-```
-
 #### Параметры
 
 | Атрибут   | Описание                                                     |

@@ -104,14 +104,14 @@ public class TestTypeResolverBuilder extends StdTypeResolverBuilder {
      * no resolver is available for the given base type
      */
     @Override
+    @SuppressWarnings("deprecation") // the constructor is the only one available in every supported Jackson version
     public TypeDeserializer buildTypeDeserializer(DeserializationConfig config, JavaType baseType, Collection<NamedType> subtypes) {
         TypeIdResolver idResolver = typeResolverFactory.createTypeIdResolver(config, baseType);
         if (idResolver == null) {
             return null;
         }
         return new AsPropertyTypeDeserializer(baseType, idResolver,
-                _typeProperty, _typeIdVisible, null, _includeAs,
-                _strictTypeIdHandling(config, baseType));
+                _typeProperty, _typeIdVisible, null, _includeAs);
     }
 
     /**

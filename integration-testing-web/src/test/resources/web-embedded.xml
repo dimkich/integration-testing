@@ -875,8 +875,7 @@ still alive</comment>
         <outboundMessage type="WebSocketMessage" connection="invalid" url="/sut/ws-invalid">
             <exception>
                 <exceptionType>JsonParseException</exceptionType>
-                <message>Unrecognized token 'echo': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')
- at [Source: (String)"echo:sync"; line: 1, column: 5]</message>
+                <message>Unrecognized token 'echo': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')</message>
             </exception>
             <frameType>TEXT</frameType>
             <payload>echo:sync</payload>
@@ -922,7 +921,7 @@ still alive</comment>
     <test type="Case" name="sse slow subscription">
         <bean>miniConnectionProbe</bean>
         <method>sseSlow</method>
-        <result>SSE subscription to /sut/sse-slow timed out after PT2S</result>
+        <result>SSE subscription to /sut/sse-slow timed out after PT5S</result>
     </test>
     <test type="Case" name="sse bad data type">
         <init type="SseConnect" clear="false">
@@ -940,8 +939,7 @@ still alive</comment>
         <outboundMessage type="Sse" connection="bad" url="/sut/sse-bad">
             <exception>
                 <exceptionType>JsonParseException</exceptionType>
-                <message>Unrecognized token 'not': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')
- at [Source: (String)"not-json"; line: 1, column: 4]</message>
+                <message>Unrecognized token 'not': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')</message>
             </exception>
             <event>bad</event>
             <id>bad:1</id>
@@ -1005,7 +1003,7 @@ still alive</comment>
     <test type="Case" name="websocket handshake timeout">
         <bean>miniConnectionProbe</bean>
         <method>slowWebSocket</method>
-        <result>WebSocket handshake with /sut/ws-slow timed out after PT2S</result>
+        <result>WebSocket handshake with /sut/ws-slow timed out after PT5S</result>
     </test>
     <test type="Case" name="websocket ping">
         <init type="WebSocketConnect" clear="false">

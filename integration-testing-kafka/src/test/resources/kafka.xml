@@ -959,8 +959,7 @@ b25UZXN0RHRv</__TypeId__>
             <outboundMessage type="KafkaRecord" connection="kafka1" topic="json-record-out">
                 <exception>
                     <exceptionType>MismatchedInputException</exceptionType>
-                    <message>Cannot construct instance of `io.github.dimkich.integration.testing.kafka.serde.json.JsonTestDto` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('{invalid json}')
- at [Source: (byte[])""{invalid json}""; line: 1, column: 1]</message>
+                    <message>Cannot construct instance of `io.github.dimkich.integration.testing.kafka.serde.json.JsonTestDto` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('{invalid json}')</message>
                 </exception>
                 <key type="byte[]">ZXJyb3ItaW52YWxpZC1qc29u</key>
                 <value type="byte[]">IntpbnZhbGlkIGpzb259Ig==</value>
@@ -1338,8 +1337,7 @@ b25UZXN0RHRv</__TypeId__>
             <outboundMessage type="KafkaRecord" connection="kafka1" topic="xml-record-out">
                 <exception>
                     <exceptionType>UnrecognizedPropertyException</exceptionType>
-                    <message>Unrecognized field "" (class io.github.dimkich.integration.testing.kafka.serde.json.JsonTestDto), not marked as ignorable (8 known properties: "active", "amount", "price", "id", "timestamp", "tags", "name", "localDateTime"])
- at [Source: (byte[])"&lt;String>&amp;lt;&amp;lt;invalid>>xml&amp;lt;&amp;lt;&lt;/String>"; line: 1, column: 46] (through reference chain: io.github.dimkich.integration.testing.kafka.serde.json.JsonTestDto[""])</message>
+                    <message>Unrecognized field "" (class io.github.dimkich.integration.testing.kafka.serde.json.JsonTestDto), not marked as ignorable (8 known properties: "active", "amount", "price", "id", "timestamp", "tags", "name", "localDateTime") (through reference chain: io.github.dimkich.integration.testing.kafka.serde.json.JsonTestDto[""])</message>
                 </exception>
                 <key type="byte[]">ZXJyb3ItaW52YWxpZC14bWw=</key>
                 <value type="byte[]">PFN0cmluZz4mbHQ7Jmx0O2ludmFsaWQ+PnhtbCZsdDsmbHQ7PC9TdHJpbmc+</value>

@@ -111,11 +111,11 @@ public class BloomFilterAccessor implements RedisDataAccessor<CustomBloomFilter>
 Accessor получает `RedisPipeline`: команды в него только ставятся в очередь и выполняются позже,
 одним батчем. Если для кастомного типа нужна произвольная команда, используйте
 `pipeline.execute("MYCOMMAND".getBytes(), args...)`. Не пытайтесь читать результат команды внутри
-accessor'а — ответы вычитываются только при завершении батча.
+accessor — ответы вычитываются только при завершении батча.
 
 ### Регистрация подтипа `RedisValue` в Jackson
 
-Чтобы новый тип корректно десериализовывался из XML/JSON, зарегистрируйте его
+Чтобы новый тип корректно десериализовывался из XML, зарегистрируйте его
 в `TestSetupModule`:
 
 ```java
@@ -299,7 +299,7 @@ public class MyCustomCommandHandler implements RedisStreamHandler<MyCustomComman
 
     @Override
     public boolean canHandle(Class<? extends Event> eventClass) {
-        return eventClass == MyCustomCommand.class;
+        return MyCustomCommand.class.isAssignableFrom(eventClass);
     }
 
     @Override
@@ -330,7 +330,7 @@ public class MyModuleSnapshotHandler implements RedisSnapshotHandler<KeyStringVa
 
     @Override
     public boolean canHandle(Class<? extends Event> clazz) {
-        return clazz == KeyStringValueModule.class;
+        return KeyStringValueModule.class.isAssignableFrom(clazz);
     }
 
     @Override

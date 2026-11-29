@@ -8,7 +8,7 @@ Step 1: Add the Dependency
 xml  
 <!-- pom.xml -->  
 <dependency>  
-    <groupId>io.github.dimkich</groupId>  
+    <groupId>io.github.dimkich.integration.testing</groupId>  
     <artifactId>integration-testing</artifactId>  
     <version>0.4.0</version>  
     <scope>test</scope>  
@@ -120,14 +120,14 @@ mvn test -Dtest=GreetingIntegrationTest
 What Happens
 ------------
 
-| Step |                                   Description                                   |
+| Step | Description                                                                     |
 |------|---------------------------------------------------------------------------------|
 | 1    | `@IntegrationTesting` activates the framework and loads `IntegrationTestConfig` |
 | 2    | `DynamicTestBuilder` reads `greeting.xml`                                       |
 | 3    | Parses XML into `Container` → `Case` hierarchy                                  |
 | 4    | Finds Spring bean `greetingService`                                             |
 | 5    | Calls method `greet("World")`                                                   |
-| 6    | Compares result with `<result>`                                                  |
+| 6    | Compares result with `<result>`                                                 |
 | 7    | Reports success or failure in JUnit                                             |
 
 Test Structure

@@ -2,8 +2,8 @@
 
 [Russian Version](../ru/README.md)
 
-A high-level framework for Spring Boot integration testing that allows you to define test scenarios declaratively in
-XML/JSON with full control over the environment (Database, Time, Stubs, and Asynchrony).
+A high-level framework for Spring Boot integration testing that allows you to define test scenarios declaratively in XML
+with full control over the environment (Database, Time, Stubs, and Asynchrony).
 
 ## Core Features
 
@@ -101,7 +101,7 @@ XML/JSON with full control over the environment (Database, Time, Stubs, and Asyn
   methods.
 * **[Hooks and Converters](Hooks-and-Converters.md)** — Extending behavior via `BeforeTest`, `AfterTest`,
   and `TestConverter`.
-* **[JsonMapAsEntries Annotation](JsonMapAsEntries.md)** — Advanced collection mapping for XML/JSON.
+* **[JsonMapAsEntries Annotation](JsonMapAsEntries.md)** — Advanced collection mapping for XML.
 * **[ResettableIterator Mechanism](ResettableIterator.md)** — Reusable iterators for logging and multiple assertions.
 
 ---

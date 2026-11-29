@@ -18,6 +18,7 @@
         <spring-boot.version>3.1.12</spring-boot.version>
         <spring-cloud.version>2022.0.5</spring-cloud.version>
         <playtika.version>3.0.8</playtika.version>
+        <redisson.version>3.23.5</redisson.version>
 
         <sugar-cubes-cloner.version>1.2.3</sugar-cubes-cloner.version>
         <sneaky-fun.version>1.0.0</sneaky-fun.version>

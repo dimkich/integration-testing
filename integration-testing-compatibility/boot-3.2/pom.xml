@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.dimkich.integration.testing</groupId>
+        <artifactId>integration-testing-compatibility</artifactId>
+        <version>0.4.0</version>
+    </parent>
+
+    <artifactId>boot-3.2</artifactId>
+    <packaging>pom</packaging>
+    <name>${project.artifactId}</name>
+
+    <properties>
+        <spring-boot.version>3.2.12</spring-boot.version>
+        <spring-cloud.version>2023.0.6</spring-cloud.version>
+        <playtika.version>3.1.6</playtika.version>
+    </properties>
+
+    <modules>
+        <module>boot-3.2-core</module>
+        <module>boot-3.2-postgresql</module>
+        <module>boot-3.2-redis</module>
+        <module>boot-3.2-kafka</module>
+        <module>boot-3.2-web</module>
+    </modules>
+</project>

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import io.github.dimkich.integration.testing.format.common.serializer.ExceptionMessageSerializer;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -33,4 +34,8 @@ public abstract class RestClientResponseExceptionMixin {
 
     @JsonProperty("statusText")
     public abstract String getStatusText();
+
+    @JsonProperty("message")
+    @JsonSerialize(using = ExceptionMessageSerializer.class)
+    public abstract String getMessage();
 }

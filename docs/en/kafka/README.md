@@ -3,8 +3,8 @@ Kafka Integration Testing
 
 [Russian version](../../ru/kafka/README.md)
 
-This module lets you test how your application works with Kafka. Scenarios are described in XML or
-JSON: the test publishes messages to topics, runs application logic and verifies what the application
+This module lets you test how your application works with Kafka. Scenarios are described in XML:
+the test publishes messages to topics, runs application logic and verifies what the application
 sent in response.
 
 How does it work?

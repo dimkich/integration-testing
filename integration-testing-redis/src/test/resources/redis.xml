@@ -8689,8 +8689,7 @@
             <outboundMessage type="RedisPush" connection="redissonConnectionFactory" channel="redisson.TestRedisDto.push">
                 <exception>
                     <exceptionType>SerializationException</exceptionType>
-                    <message>Could not read JSON: Unrecognized token 'not': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')
- at [Source: (byte[])"not-a-dto"; line: 1, column: 5]</message>
+                    <message>Could not read JSON: Unrecognized token 'not': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')</message>
                 </exception>
                 <value type="byte[]">bm90LWEtZHRv</value>
             </outboundMessage>

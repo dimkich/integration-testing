@@ -4,6 +4,7 @@ import io.github.dimkich.integration.testing.DynamicTestBuilder;
 import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.execution.StubBean;
 import io.github.dimkich.integration.testing.execution.StubStaticMethods;
+import io.github.dimkich.integration.testing.message.ExceptionMessageNormalizers;
 import io.github.dimkich.integration.testing.wait.completion.MethodCountingAwait;
 import io.github.dimkich.integration.testing.web.client.TestHttpClientCustomizer;
 import io.github.dimkich.integration.testing.web.dto.ChargeResponse;
@@ -55,13 +56,13 @@ import java.util.stream.Stream;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @ActiveProfiles("test")
-// first-frame and delivery timeouts are shortened to keep the suite fast; connect-timeout stays
-// 2s because web-embedded.xml asserts "PT2S" in handshake and SSE timeout diagnostics; the mock
+// first-frame and delivery timeouts are shortened to keep the suite fast; connect-timeout is
+// 5s because web-embedded.xml asserts "PT5S" in handshake and SSE timeout diagnostics; the mock
 // server body limit is reduced so the limit tests do not send megabytes.
 @TestPropertySource(properties = {
         "integration.testing.web.max-content-length=4KB",
         "integration.testing.web.client.first-frame-timeout=1s",
-        "integration.testing.web.client.connect-timeout=2s",
+        "integration.testing.web.client.connect-timeout=5s",
         "integration.testing.web.client.delivery-timeout=1s"
 })
 public class WebEmbeddedTest {
@@ -84,7 +85,9 @@ public class WebEmbeddedTest {
         @Bean
         TestSetupModule embeddedTestSetupModule() {
             return new TestSetupModule().addSubTypes(ChatMessage.class, ChargeResponse.class, URI.class,
-                    InterruptedException.class, TimeoutException.class, NoSuchAlgorithmException.class);
+                            InterruptedException.class, TimeoutException.class, NoSuchAlgorithmException.class)
+                    .addExceptionMessageNormalizer(ExceptionMessageNormalizers.jackson())
+                    .addExceptionMessageNormalizer(ExceptionMessageNormalizers.springHttp());
         }
 
         @Bean

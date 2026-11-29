@@ -2,18 +2,16 @@ package io.github.dimkich.integration.testing.web.openapi;
 
 import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.web.EnableTestWeb;
-import io.github.dimkich.integration.testing.web.client.MockMvcClientHttpRequestMultipartFactory;
+import io.github.dimkich.integration.testing.web.client.LazyMockMvcClientHttpRequestFactory;
 import io.github.dimkich.integration.testing.web.client.TestRestTemplates;
 import io.github.dimkich.integration.testing.web.config.TestRestTemplateDefinition;
 import io.github.dimkich.integration.testing.web.config.WebTestSettings;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.BeanFactoryAware;
-import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.config.RuntimeBeanReference;
-import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.beans.factory.support.RootBeanDefinition;
@@ -31,7 +29,7 @@ import java.util.List;
  * Registers OpenAPI clients declared by {@link EnableTestWeb.OpenApi}: API proxies, generated
  * {@code ApiClient} beans and the {@code RestTemplate}s they use.
  */
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @ConditionalOnClass(RestTemplate.class)
 public class OpenApiConfig implements BeanDefinitionRegistryPostProcessor, BeanFactoryAware {
     private BeanFactory beanFactory;
@@ -44,7 +42,7 @@ public class OpenApiConfig implements BeanDefinitionRegistryPostProcessor, BeanF
     }
 
     @Bean
-    TestSetupModule openApiTestSetupModule() {
+    static TestSetupModule openApiTestSetupModule() {
         return new TestSetupModule().addSubTypes(SpringErrorDto.class);
     }
 
@@ -68,11 +66,8 @@ public class OpenApiConfig implements BeanDefinitionRegistryPostProcessor, BeanF
             registry.registerBeanDefinition(OpenApiBeanNames.API_FACTORY, new RootBeanDefinition(ApiFactory.class));
 
             if (!embedded) {
-                BeanDefinition requestFactory = BeanDefinitionBuilder
-                        .genericBeanDefinition(MockMvcClientHttpRequestMultipartFactory.class)
-                        .addConstructorArgReference("mockMvc")
-                        .getBeanDefinition();
-                registry.registerBeanDefinition(OpenApiBeanNames.MOCK_MVC_REQUEST_FACTORY, requestFactory);
+                registry.registerBeanDefinition(OpenApiBeanNames.MOCK_MVC_REQUEST_FACTORY,
+                        new RootBeanDefinition(LazyMockMvcClientHttpRequestFactory.class));
             }
         }
     }

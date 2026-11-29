@@ -23,6 +23,7 @@ public class PolymorphicUnwrappedDeserializerModifier extends BeanDeserializerMo
     private final TestTypeResolverBuilder typeResolverBuilder;
 
     @Override
+    @SuppressWarnings("deprecation") // the constructor is the only one available in every supported Jackson version
     public JsonDeserializer<?> modifyDeserializer(DeserializationConfig config, BeanDescription beanDesc,
                                                   JsonDeserializer<?> deserializer) {
         if (!(deserializer instanceof BeanDeserializer beanDeserializer)) {
@@ -44,8 +45,7 @@ public class PolymorphicUnwrappedDeserializerModifier extends BeanDeserializerMo
                     typePropertyName,
                     false,
                     null,
-                    utd.getTypeInclusion(),
-                    true
+                    utd.getTypeInclusion()
             );
         }
         return new PolymorphicUnwrappedDeserializer(beanDeserializer, Set.of("", unwrappedProperty.getName()),

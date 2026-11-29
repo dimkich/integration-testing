@@ -3,6 +3,7 @@ package io.github.dimkich.integration.testing;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.databind.cfg.HandlerInstantiator;
 import com.fasterxml.jackson.databind.ser.PropertyFilter;
+import io.github.dimkich.integration.testing.message.ExceptionMessageNormalizer;
 import io.github.dimkich.integration.testing.storage.diff.presenter.DiffPresenter;
 import io.github.dimkich.integration.testing.storage.diff.renderer.DiffRenderer;
 import io.github.sugarcubes.cloner.CopyAction;
@@ -36,6 +37,7 @@ public class TestSetupModule {
     private final List<Pair<Class<?>, String>> baseTypes = new ArrayList<>();
     private final List<com.fasterxml.jackson.databind.Module> jacksonModules = new ArrayList<>();
     private final List<Pair<String, PropertyFilter>> jacksonFilters = new ArrayList<>();
+    private final List<ExceptionMessageNormalizer> exceptionMessageNormalizers = new ArrayList<>();
     private final Map<Class<?>, BiPredicate<?, ?>> equalsMap = new HashMap<>();
     private final Map<Class<?>, BiPredicate<?, ?>> presetEqualsMap = new HashMap<>();
     private final Map<Field, CopyAction> fieldActions = new LinkedHashMap<>();
@@ -198,6 +200,22 @@ public class TestSetupModule {
      */
     public TestSetupModule addJacksonFilter(String id, PropertyFilter filter) {
         jacksonFilters.add(Pair.of(id, filter));
+        return this;
+    }
+
+    /**
+     * Registers a normalizer applied to exception messages when test data is serialized.
+     * <p>
+     * Normalizers run in module order; each one receives the result of the previous one.
+     * Registration affects only serialization of {@code Throwable} and
+     * {@link io.github.dimkich.integration.testing.message.ExceptionDto} messages, so expected
+     * data can be made stable across library versions without changing runtime objects.
+     *
+     * @param normalizer exception message normalizer
+     * @return this module for chaining
+     */
+    public TestSetupModule addExceptionMessageNormalizer(ExceptionMessageNormalizer normalizer) {
+        exceptionMessageNormalizers.add(normalizer);
         return this;
     }
 

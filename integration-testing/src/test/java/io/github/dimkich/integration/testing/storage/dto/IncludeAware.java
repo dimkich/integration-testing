@@ -18,6 +18,7 @@ import java.util.Map;
  */
 @Data
 @NoArgsConstructor
+@JsonIgnoreProperties(value = "extra", allowGetters = true)
 public class IncludeAware {
     @Getter(onMethod_ = @JsonInclude(JsonInclude.Include.NON_EMPTY))
     private String text;

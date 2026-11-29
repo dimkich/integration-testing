@@ -10,7 +10,7 @@ the same data.
 
 ### 1. Key Features
 
-* **Automatic Wrapping** : When deserializing (reading JSON/XML) data into an `Iterator` type, the library stores the
+* **Automatic Wrapping** : When deserializing (reading XML) data into an `Iterator` type, the library stores the
   elements in an internal list and returns a `ResettableIterator` implementation.
 * **Automatic Reset** : The serializer automatically invokes the `.reset()` method before and after writing data to the
   stream.

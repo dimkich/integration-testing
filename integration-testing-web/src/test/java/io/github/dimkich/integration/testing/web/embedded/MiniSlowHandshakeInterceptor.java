@@ -17,7 +17,7 @@ public class MiniSlowHandshakeInterceptor implements HandshakeInterceptor {
     public boolean beforeHandshake(@NonNull ServerHttpRequest request, @NonNull ServerHttpResponse response,
                                    @NonNull WebSocketHandler wsHandler, @NonNull Map<String, Object> attributes) {
         try {
-            Thread.sleep(2500);
+            Thread.sleep(6000);
             return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

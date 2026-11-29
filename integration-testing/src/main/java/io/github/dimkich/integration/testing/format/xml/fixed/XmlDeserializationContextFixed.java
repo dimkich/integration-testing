@@ -10,11 +10,13 @@ import com.fasterxml.jackson.databind.deser.DefaultDeserializationContext;
 import com.fasterxml.jackson.databind.deser.DeserializerCache;
 import com.fasterxml.jackson.databind.deser.DeserializerFactory;
 import com.fasterxml.jackson.databind.util.TokenBuffer;
-import io.github.dimkich.integration.testing.format.xml.token.XmlTokenBuffer;
+import io.github.dimkich.integration.testing.format.xml.token.XmlTokenBufferSupport;
 
 import java.io.IOException;
+import java.io.Serial;
 
 public class XmlDeserializationContextFixed extends DefaultDeserializationContext {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /*
@@ -50,7 +52,7 @@ public class XmlDeserializationContextFixed extends DefaultDeserializationContex
 
     @Override
     public TokenBuffer bufferForInputBuffering(JsonParser p) {
-        return new XmlTokenBuffer(p, this);
+        return XmlTokenBufferSupport.create(p, this);
     }
 
     @Override

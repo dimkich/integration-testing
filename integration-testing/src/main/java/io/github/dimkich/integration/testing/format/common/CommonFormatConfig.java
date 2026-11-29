@@ -13,10 +13,13 @@ import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueM
 import io.github.dimkich.integration.testing.format.common.map.MapAsEntriesModule;
 import io.github.dimkich.integration.testing.format.common.mixin.*;
 import io.github.dimkich.integration.testing.format.common.serializer.BigDecimalSerializer;
+import io.github.dimkich.integration.testing.format.common.serializer.ExceptionMessageSerializer;
 import io.github.dimkich.integration.testing.format.common.serializer.IteratorDeserializer;
 import io.github.dimkich.integration.testing.format.common.type.TypeGenerator;
 import io.github.dimkich.integration.testing.format.common.type.TypeParser;
 import io.github.dimkich.integration.testing.format.common.type.TypeResolverFactory;
+import io.github.dimkich.integration.testing.message.ExceptionDto;
+import io.github.dimkich.integration.testing.message.ExceptionMessageNormalizer;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffResult;
 import io.github.sugarcubes.cloner.CopyAction;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
@@ -40,7 +43,7 @@ import java.util.*;
 @Configuration
 @ConditionalOnClass(ObjectMapper.class)
 @Import({ObjectMapperConfigurer.class, TypeResolverFactory.class, TypeParser.class, TypeGenerator.class,
-        SimpleTypeDetector.class})
+        SimpleTypeDetector.class, ExceptionMessageSerializer.class})
 public class CommonFormatConfig {
     @Bean
     TestSetupModule commonFormatTestSetupModule(ConfigurableListableBeanFactory beanFactory) throws ClassNotFoundException {
@@ -100,6 +103,7 @@ public class CommonFormatConfig {
                 .addJacksonModule(new SimpleModule().addSerializer(BigDecimal.class, new BigDecimalSerializer())
                         .addDeserializer(Iterator.class, new IteratorDeserializer())
                         .setMixInAnnotation(Throwable.class, ThrowableMixIn.class)
+                        .setMixInAnnotation(ExceptionDto.class, ExceptionDtoMixIn.class)
                         .setMixInAnnotation(FieldError.class, FieldErrorMixIn.class)
                         .setMixInAnnotation(SecureRandom.class, SecureRandomMixIn.class)
                         .setMixInAnnotation(Resource.class, SpringResourceMixIn.class)
@@ -109,5 +113,18 @@ public class CommonFormatConfig {
                 .addJacksonModule(new JavaTimeModule())
                 .addJacksonModule(new StoreLocationModule())
                 .addJacksonModule(new MapAsEntriesModule());
+    }
+
+    /**
+     * Composes exception message normalizers registered by all test setup modules.
+     *
+     * @param modules test setup modules of the current context
+     * @return composed normalizer, identity when no rules are registered
+     */
+    @Bean
+    ExceptionMessageNormalizer exceptionMessageNormalizer(List<TestSetupModule> modules) {
+        return modules.stream()
+                .flatMap(module -> module.getExceptionMessageNormalizers().stream())
+                .reduce(ExceptionMessageNormalizer.identity(), ExceptionMessageNormalizer::andThen);
     }
 }

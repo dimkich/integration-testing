@@ -14,7 +14,7 @@ The module solves the following tasks:
 
 | Task                           | Description                                                     |
 |--------------------------------|-----------------------------------------------------------------|
-| **Register polymorphic types** | Maps Java classes to logical names for XML/JSON                 |
+| **Register polymorphic types** | Maps Java classes to logical names for XML                      |
 | **Configure aliases**          | Allows using short names instead of fully qualified class names |
 | **Customize Jackson**          | Add modules, filters, mixins for serialization                  |
 | **Configure cloning**          | Configure cloning behavior for specific types                   |
@@ -271,7 +271,7 @@ Common Problems
 
 ```
 
-⚠️ **Important:** The framework always uses short type names. Fully qualified names in XML/JSON are not supported.
+⚠️ **Important:** The framework always uses short type names. Fully qualified names in XML are not supported.
 
 ### Cloning Does Not Work for a Type
 

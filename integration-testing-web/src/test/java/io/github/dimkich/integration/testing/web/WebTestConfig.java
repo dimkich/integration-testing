@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.dimkich.integration.testing.TestSetupModule;
+import io.github.dimkich.integration.testing.message.ExceptionMessageNormalizers;
 import io.github.dimkich.integration.testing.web.client.HttpTestClient;
 import io.github.dimkich.integration.testing.web.client.SseTestClient;
 import io.github.dimkich.integration.testing.web.client.TestHttpClientCustomizer;
@@ -43,7 +44,9 @@ public class WebTestConfig {
         return new TestSetupModule()
                 .addSubTypes(ChargeRequest.class, ChargeResponse.class, ChatMessage.class,
                         HttpTestResult.class, SseReceivedEvent.class, FormOrder.class, FormAddress.class,
-                        FormProfile.class);
+                        FormProfile.class)
+                .addExceptionMessageNormalizer(ExceptionMessageNormalizers.jackson())
+                .addExceptionMessageNormalizer(ExceptionMessageNormalizers.springHttp());
     }
 
     @Bean

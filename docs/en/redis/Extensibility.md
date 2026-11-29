@@ -114,7 +114,7 @@ the accessor: replies are drained only when the batch completes.
 
 ### Registering a `RedisValue` Subtype in Jackson
 
-For the new type to be properly deserialized from XML/JSON, register it in
+For the new type to be properly deserialized from XML, register it in
 `TestSetupModule`:
 
 ```java
@@ -298,7 +298,7 @@ public class MyCustomCommandHandler implements RedisStreamHandler<MyCustomComman
 
     @Override
     public boolean canHandle(Class<? extends Event> eventClass) {
-        return eventClass == MyCustomCommand.class;
+        return MyCustomCommand.class.isAssignableFrom(eventClass);
     }
 
     @Override
@@ -328,7 +328,7 @@ public class MyModuleSnapshotHandler implements RedisSnapshotHandler<KeyStringVa
 
     @Override
     public boolean canHandle(Class<? extends Event> clazz) {
-        return clazz == KeyStringValueModule.class;
+        return KeyStringValueModule.class.isAssignableFrom(clazz);
     }
 
     @Override

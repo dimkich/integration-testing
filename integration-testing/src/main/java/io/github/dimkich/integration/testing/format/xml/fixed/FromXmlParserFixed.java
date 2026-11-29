@@ -30,6 +30,24 @@ public class FromXmlParserFixed extends FromXmlParser implements AttributeAwareP
         return _currToken;
     }
 
+    /**
+     * Turns an empty {@code xsi:nil} element read through the text path into {@code VALUE_NULL}.
+     * <p>
+     * {@code FromXmlParser.nextTextValue()} reads text directly from the XML stream and bypasses
+     * {@link #nextToken()}, where {@code xsi:nil} is handled. Collection deserializers use this
+     * method, so without the fix an empty {@code xsi:nil} list item becomes an empty string.
+     */
+    @Override
+    public String nextTextValue() throws IOException {
+        xsiNil = _xmlTokens.hasXsiNil();
+        String text = super.nextTextValue();
+        if (xsiNil && text != null && text.isEmpty()) {
+            _currToken = JsonToken.VALUE_NULL;
+            return null;
+        }
+        return text;
+    }
+
     @Override
     protected int _nextToken() throws IOException {
         int t = super._nextToken();
