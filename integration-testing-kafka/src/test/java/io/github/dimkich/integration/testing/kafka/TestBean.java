@@ -18,6 +18,7 @@ import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.kafka.support.KafkaNull;
 import org.springframework.messaging.support.MessageBuilder;
 
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -99,7 +100,7 @@ public class TestBean {
         }
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked", "deprecation"})
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public void sendOffsetsInTransactionDeprecated(String templateBeanName, String topic, Object key, Object payload,
                                                    String groupId) {
         KafkaTemplate template = context.getBean(templateBeanName, KafkaTemplate.class);
@@ -107,8 +108,29 @@ public class TestBean {
         try (Producer producer = producerFactory.createProducer()) {
             producer.beginTransaction();
             producer.send(new ProducerRecord<>(topic, key, payload));
-            producer.sendOffsetsToTransaction(
-                    Map.of(new TopicPartition(topic, 0), new OffsetAndMetadata(0)), groupId);
+            Map<TopicPartition, OffsetAndMetadata> offsets =
+                    Map.of(new TopicPartition(topic, 0), new OffsetAndMetadata(0));
+            Method deprecated = null;
+            for (Method method : Producer.class.getMethods()) {
+                Class<?>[] parameterTypes = method.getParameterTypes();
+                if (method.getName().equals("sendOffsetsToTransaction")
+                        && parameterTypes.length == 2
+                        && parameterTypes[0] == Map.class
+                        && parameterTypes[1] == String.class) {
+                    deprecated = method;
+                    break;
+                }
+            }
+            try {
+                if (deprecated == null) {
+                    // Kafka 4 removed the deprecated overload: exercise the modern one instead
+                    producer.sendOffsetsToTransaction(offsets, new ConsumerGroupMetadata(groupId));
+                } else {
+                    deprecated.invoke(producer, offsets, groupId);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Failed to call sendOffsetsToTransaction(Map, String)", e);
+            }
             producer.commitTransaction();
         }
     }

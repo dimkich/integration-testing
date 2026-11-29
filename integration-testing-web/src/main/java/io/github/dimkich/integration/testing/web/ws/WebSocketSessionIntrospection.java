@@ -1,9 +1,11 @@
 package io.github.dimkich.integration.testing.web.ws;
 
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import io.github.dimkich.integration.testing.web.delivery.WebDelivery;
 import io.github.dimkich.integration.testing.web.delivery.WsSessionKey;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.lang.NonNull;
 
 import java.lang.ref.Reference;
@@ -102,19 +104,29 @@ final class WebSocketSessionIntrospection {
         }
         try {
             Object headers = getHandshakeHeaders.invoke(session);
-            if (headers instanceof Map<?, ?> values) {
-                Object raw = values.get(WebDelivery.WS_SESSION_HEADER);
-                if (raw instanceof List<?> list && !list.isEmpty()) {
-                    raw = list.get(0);
-                }
-                if (raw instanceof String value && !value.isEmpty()) {
-                    return new WsSessionKey(value);
-                }
+            // Spring Framework 7 no longer implements Map in HttpHeaders, so the values are read
+            // through the cross-version helper instead of a Map cast.
+            List<String> values = headers instanceof HttpHeaders httpHeaders
+                    ? BootHttpHeaders.values(httpHeaders, WebDelivery.WS_SESSION_HEADER)
+                    : mapValues(headers);
+            if (!values.isEmpty() && !values.get(0).isEmpty()) {
+                return new WsSessionKey(values.get(0));
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             log.debug("Failed to read the handshake headers of a WebSocket session", e);
         }
         return null;
+    }
+
+    private static List<String> mapValues(Object headers) {
+        if (!(headers instanceof Map<?, ?> values)) {
+            return List.of();
+        }
+        Object raw = values.get(WebDelivery.WS_SESSION_HEADER);
+        if (raw instanceof List<?> list) {
+            return list.stream().filter(String.class::isInstance).map(String.class::cast).toList();
+        }
+        return raw instanceof String value ? List.of(value) : List.of();
     }
 
     private static ClassValue<Method> method(String name) {

@@ -2,7 +2,6 @@ package io.github.dimkich.integration.testing.web.client;
 
 import io.github.dimkich.integration.testing.storage.exclusion.FieldExclusionTree;
 import lombok.experimental.UtilityClass;
-import org.springframework.boot.web.client.RestTemplateCustomizer;
 import org.springframework.core.env.Environment;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,7 +41,7 @@ public final class WebRestTemplateFactory {
      */
     public static RestTemplate create(String baseUrl, boolean embedded, Environment environment,
                                       Supplier<MockMvc> mockMvc,
-                                      Collection<RestTemplateCustomizer> customizers,
+                                      Collection<TestRestTemplateCustomizer> customizers,
                                       FieldExclusionTree excludedHeaders,
                                       FieldExclusionTree excludedBody) {
         RestTemplate restTemplate = new ExcludingRestTemplate(excludedHeaders, excludedBody);

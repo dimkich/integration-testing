@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.web.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.dimkich.integration.testing.storage.exclusion.FieldExclusionTree;
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import io.github.dimkich.integration.testing.web.config.FieldExclusions;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -24,6 +25,7 @@ import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -140,12 +142,13 @@ public class TestHttpClient {
         RawHttpResponse response = transport.send(uri, request.getMethod(), headers, payload);
         cookieStore.store(response.headers());
         HttpHeaders prepared = new HttpHeaders();
-        prepared.putAll(response.headers());
-        excludedHeaders.process(prepared);
+        Map<String, List<String>> headerValues = BootHttpHeaders.toMap(response.headers());
+        excludedHeaders.process(headerValues);
+        BootHttpHeaders.replace(prepared, headerValues);
         checkError(response.status().value(), response.statusText(), prepared, response.body());
         T result = codec.decode(response.body(), response.headers(), response.status(), bodyType, bodyClass);
         FieldExclusions.processBody(excludedBody, result);
-        return new ResponseEntity<>(result, prepared, response.status());
+        return new ResponseEntity<>(result, BootHttpHeaders.asMultiValueMap(prepared), response.status());
     }
 
     /**
@@ -225,7 +228,7 @@ public class TestHttpClient {
      */
     public HttpHeaders prepareHeaders(HttpHeaders source, HttpMethod method, URI uri) {
         HttpHeaders headers = new HttpHeaders();
-        headers.putAll(source);
+        BootHttpHeaders.copy(source, headers);
         for (TestHttpClientCustomizer customizer : customizers) {
             customizer.customize(this, method, uri, headers);
         }

@@ -1,10 +1,11 @@
 package io.github.dimkich.integration.testing.web.client;
 
+import io.github.dimkich.integration.testing.web.boot.BootRestTemplateCustomizers;
 import io.github.dimkich.integration.testing.web.config.WebExclusions;
 import io.github.dimkich.integration.testing.web.config.WebTestSettings;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.web.client.RestTemplateCustomizer;
 import org.springframework.core.env.Environment;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.RestTemplate;
@@ -19,7 +20,7 @@ public class TestRestTemplates {
     private final Environment environment;
     private final WebTestSettings settings;
     private final ObjectProvider<MockMvc> mockMvc;
-    private final ObjectProvider<RestTemplateCustomizer> customizers;
+    private final ListableBeanFactory beanFactory;
     private final WebExclusions exclusions;
 
     /**
@@ -31,7 +32,7 @@ public class TestRestTemplates {
      */
     public RestTemplate create(String basePath) {
         return WebRestTemplateFactory.create(basePath, settings.embedded(), environment,
-                mockMvc::getObject, customizers.orderedStream().toList(),
+                mockMvc::getObject, BootRestTemplateCustomizers.resolve(beanFactory),
                 exclusions.headerTree(), exclusions.bodyTree());
     }
 }

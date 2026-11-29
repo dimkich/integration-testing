@@ -2,9 +2,14 @@
 
 `integration-testing-compatibility` is a standalone Maven reactor that runs the library test
 sources against the installed `0.4.0` artifact on every supported Spring Boot line. A line is a
-directory (`boot-3.0` … `boot-3.5`) with five cells (`core`, `postgresql`, `redis`, `kafka`,
+directory (`boot-3.0` … `boot-4.0`) with five cells (`core`, `postgresql`, `redis`, `kafka`,
 `web`). The library main code is never recompiled, so the matrix checks the exact artifact users
 get.
+
+The `boot-4.0` line runs on Spring Boot 4.0, Spring Cloud 2025.1 and Playtika Testcontainers 4.0.
+Boot 4 ships JUnit 6, so the line overrides Surefire to 3.5.6. It also pins BouncyCastle to 1.78.1:
+otherwise the test classpath mixes a newer `bcprov` with the `bcpkix` pulled by the installed web
+artifact.
 
 Each leaf directory is named after its artifact: `boot-3.0/boot-3.0-core` has the artifact ID
 `boot-3.0-core`, and the line parent is `boot-3.0`.
@@ -19,8 +24,8 @@ mvn -f integration-testing-compatibility/pom.xml -T 10 -fae test
 ```
 
 `-T 10` is the recommended level of parallelism; `-T 20` also passes and is only marginally
-faster because the container-heavy cells dominate. A full run is 16188 tests, 0 failures, about
-8 minutes on a 20-CPU Docker Desktop.
+faster because the container-heavy cells dominate. A full run is about 8–10 minutes on a 20-CPU
+Docker Desktop and must end with 0 failures.
 
 ## Docker address pools
 

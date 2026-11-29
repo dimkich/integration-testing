@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.web.ws;
 
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import io.github.dimkich.integration.testing.web.client.TestHttpClient;
 import io.github.dimkich.integration.testing.web.delivery.WebDelivery;
 import io.github.dimkich.integration.testing.web.delivery.WsSessionKey;
@@ -55,7 +56,7 @@ final class WebSocketHandshake {
             throw new IllegalStateException("WebSocket handshake with " + url + " was interrupted", e);
         }
         HttpHeaders headers = client.prepareHeaders(request.getHeaders(), HttpMethod.GET, target);
-        List<String> protocols = headers.getOrDefault(PROTOCOLS_HEADER, List.of());
+        List<String> protocols = BootHttpHeaders.values(headers, PROTOCOLS_HEADER);
         return new Prepared(target, headers, protocols);
     }
 

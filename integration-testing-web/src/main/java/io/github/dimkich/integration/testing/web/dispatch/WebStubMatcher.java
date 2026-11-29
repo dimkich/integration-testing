@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.web.dispatch;
 
 import io.github.dimkich.integration.testing.storage.exclusion.FieldExclusionTree;
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import io.github.dimkich.integration.testing.web.config.ExcludedFieldsProperties;
 import io.github.dimkich.integration.testing.web.config.ExcludedFieldsResolver;
 import io.github.dimkich.integration.testing.web.config.HttpEndpoint;
@@ -70,9 +71,11 @@ public class WebStubMatcher {
         HttpHeaders expected = toHeaders(declared);
         HttpHeaders actualHeaders = new HttpHeaders();
         exchange.requestHeaders().forEach(entry -> actualHeaders.add(entry.getKey(), entry.getValue()));
-        tree.process(expected);
-        tree.process(actualHeaders);
-        return values.matches(expected, actualHeaders::get);
+        Map<String, List<String>> expectedValues = BootHttpHeaders.toMap(expected);
+        Map<String, List<String>> actualValues = BootHttpHeaders.toMap(actualHeaders);
+        tree.process(expectedValues);
+        tree.process(actualValues);
+        return values.matches(expectedValues, actualValues::get);
     }
 
     private static HttpHeaders toHeaders(Map<String, List<String>> source) {

@@ -13,6 +13,12 @@
 </dependency>
 ```
 
+Модуль работает на Spring Boot 3.0–4.0. На Boot 4 для `@AutoConfigureMockMvc` нужен
+`spring-boot-starter-webmvc-test`: аннотация и `MockMvcBuilderCustomizer` переехали в пакет
+`org.springframework.boot.webmvc.test.autoconfigure`. `RestTemplateCustomizer` на Boot 4
+находится в `org.springframework.boot.restclient` (артефакт `spring-boot-restclient`),
+а `spring-boot-starter-web` заменён на `spring-boot-starter-webmvc`.
+
 На тестовом классе:
 
 ```java
@@ -89,7 +95,8 @@ public class MyApiTest {
 в embedded-окружении и `http://localhost` в `MOCK`).
 
 К создаваемым `RestTemplate` применяются все бины `RestTemplateCustomizer` из тестового контекста —
-через них можно добавить авторизацию, логирование и другие сквозные заголовки. В embedded-окружении
+через них можно добавить авторизацию, логирование и другие сквозные заголовки. На Boot 4 этот
+интерфейс находится в `org.springframework.boot.restclient`. В embedded-окружении
 поддерживаются все HTTP-методы, включая `PATCH`.
 
 В окружении `MOCK` запросы клиентов идут через `MockMvc`, поэтому нужен `@AutoConfigureMockMvc`;

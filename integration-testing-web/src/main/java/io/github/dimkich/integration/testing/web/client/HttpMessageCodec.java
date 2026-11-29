@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.web.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -75,7 +76,7 @@ final class HttpMessageCodec {
         }
         MediaType contentType = headers.getContentType();
         MockClientHttpResponse response = new MockClientHttpResponse(body, status);
-        response.getHeaders().putAll(headers);
+        BootHttpHeaders.copy(headers, response.getHeaders());
         Class<?> targetClass = bodyClass == null ? rawClass(bodyType) : bodyClass;
         HttpMessageConverter<?> converter = findReader(bodyType, targetClass, contentType);
         return readBody(converter, bodyType, targetClass, response);

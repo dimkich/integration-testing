@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.dimkich.integration.testing</groupId>
+        <artifactId>integration-testing-compatibility</artifactId>
+        <version>0.4.0</version>
+    </parent>
+
+    <artifactId>boot-4.0</artifactId>
+    <packaging>pom</packaging>
+    <name>${project.artifactId}</name>
+
+    <properties>
+        <spring-boot.version>4.0.10</spring-boot.version>
+        <spring-cloud.version>2025.1.5</spring-cloud.version>
+        <playtika.version>4.0.4</playtika.version>
+
+        <!-- Boot 4 ships JUnit 6, which needs a newer provider than 3.5.3. -->
+        <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
+        <bouncycastle.version>1.78.1</bouncycastle.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!--
+                Spring Cloud 2025 manages a newer bcprov than the bcpkix pulled by the
+                installed web artifact; all BouncyCastle jars must stay in lockstep.
+            -->
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcutil-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcpkix-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <modules>
+        <module>boot-4.0-core</module>
+        <module>boot-4.0-postgresql</module>
+        <module>boot-4.0-redis</module>
+        <module>boot-4.0-kafka</module>
+        <module>boot-4.0-web</module>
+    </modules>
+</project>

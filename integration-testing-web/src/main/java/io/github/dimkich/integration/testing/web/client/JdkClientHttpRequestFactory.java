@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.web.client;
 
+import lombok.Getter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
@@ -18,6 +19,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * {@link ClientHttpRequestFactory} based on {@code java.net.http.HttpClient}. Unlike the default
@@ -62,6 +65,8 @@ public class JdkClientHttpRequestFactory implements ClientHttpRequestFactory {
         private final HttpClient httpClient;
         private final Duration requestTimeout;
         private final HttpHeaders headers = new HttpHeaders();
+        @Getter
+        private final Map<String, Object> attributes = new HashMap<>();
         private final ByteArrayOutputStream body = new ByteArrayOutputStream();
 
         private JdkClientHttpRequest(URI uri, HttpMethod method, HttpClient httpClient,
@@ -136,7 +141,6 @@ public class JdkClientHttpRequestFactory implements ClientHttpRequestFactory {
             return HttpStatusCode.valueOf(status);
         }
 
-        @Override
         public int getRawStatusCode() {
             return status;
         }

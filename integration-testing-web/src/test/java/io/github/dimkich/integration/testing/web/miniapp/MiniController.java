@@ -4,8 +4,8 @@ import io.github.dimkich.integration.testing.web.dto.ChargeResponse;
 import io.github.dimkich.integration.testing.web.openapi.SpringErrorDto;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,14 @@ import java.util.Map;
 @RestController
 @RequestMapping("/mini")
 public class MiniController {
+    // A fixed JSON string keeps the property order and the content length identical on Jackson 2
+    // and Jackson 3: the tests assert the raw error message and the response headers.
+    private static final String ERROR_JSON = "{\"status\":400,\"error\":\"Bad Request\","
+            + "\"message\":\"Validation failed\",\"errors\":[{\"codes\":[\"Positive\"],"
+            + "\"arguments\":null,\"defaultMessage\":\"must be positive\",\"objectName\":\"charge\","
+            + "\"field\":\"amount\",\"rejectedValue\":\"abc\",\"bindingFailure\":false,"
+            + "\"code\":\"Positive\"}],\"path\":\"/mini/charge/bad\"}";
+    private static final int ERROR_LENGTH = ERROR_JSON.getBytes(StandardCharsets.UTF_8).length;
 
     /**
      * Returns a charge or a {@link SpringErrorDto} with a validation error.
@@ -40,7 +49,8 @@ public class MiniController {
     @GetMapping("/charge/{id}")
     public ResponseEntity<?> getCharge(@PathVariable String id) {
         if ("bad".equals(id)) {
-            return ResponseEntity.badRequest().body(error());
+            return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON)
+                    .contentLength(ERROR_LENGTH).body(ERROR_JSON);
         }
         return ResponseEntity.ok(new ChargeResponse("tx-" + id, "SUCCESS"));
     }
@@ -253,16 +263,5 @@ public class MiniController {
     @GetMapping("/status/{code}")
     public ResponseEntity<String> status(@PathVariable int code) {
         return ResponseEntity.status(code).body("status");
-    }
-
-    private SpringErrorDto error() {
-        SpringErrorDto dto = new SpringErrorDto();
-        dto.setStatus(400);
-        dto.setError("Bad Request");
-        dto.setMessage("Validation failed");
-        dto.setErrors(List.of(new FieldError("charge", "amount", "abc", false,
-                new String[]{"Positive"}, null, "must be positive")));
-        dto.setPath("/mini/charge/bad");
-        return dto;
     }
 }

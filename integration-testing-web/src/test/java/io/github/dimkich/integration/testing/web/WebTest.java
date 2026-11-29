@@ -6,7 +6,6 @@ import io.github.dimkich.integration.testing.web.miniapp.MiniApplication;
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
@@ -24,9 +23,8 @@ import java.util.stream.Stream;
         },
         restTemplates = @EnableTestWeb.RestTemplate(beanName = "miniRestTemplate",
                 basePath = "http://localhost"))
-@SpringBootTest(classes = {MiniApplication.class, WebTestConfig.class},
+@SpringBootTest(classes = {MiniApplication.class, WebTestConfig.class, MockMvcTestConfig.class},
         webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public class WebTest {

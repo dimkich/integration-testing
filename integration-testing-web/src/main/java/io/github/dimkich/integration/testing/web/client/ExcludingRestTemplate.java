@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.web.client;
 
 import io.github.dimkich.integration.testing.storage.exclusion.FieldExclusionTree;
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import io.github.dimkich.integration.testing.web.config.FieldExclusions;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -14,6 +15,8 @@ import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -38,7 +41,9 @@ final class ExcludingRestTemplate extends RestTemplate {
     @Override
     protected void handleResponse(@NonNull URI url, @NonNull HttpMethod method,
                                  @NonNull ClientHttpResponse response) throws IOException {
-        excludedHeaders.process(response.getHeaders());
+        Map<String, List<String>> headers = BootHttpHeaders.toMap(response.getHeaders());
+        excludedHeaders.process(headers);
+        BootHttpHeaders.replace(response.getHeaders(), headers);
         super.handleResponse(url, method, response);
     }
 

@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.web.client;
 
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
@@ -30,7 +31,7 @@ final class MockMvcHttpTransport implements HttpTransport {
     public RawHttpResponse send(URI uri, HttpMethod method, HttpHeaders headers, byte[] body) {
         try {
             ClientHttpRequest request = requestFactory().createRequest(uri, method);
-            request.getHeaders().addAll(headers);
+            BootHttpHeaders.copy(headers, request.getHeaders());
             if (body != null) {
                 request.getBody().write(body);
             }

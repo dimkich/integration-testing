@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.web.client;
 
 import dev.baecher.multipart.StreamingMultipartParser;
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import lombok.SneakyThrows;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -16,8 +17,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.util.ReflectionUtils;
 
 import java.io.ByteArrayInputStream;
+import java.lang.reflect.Method;
 import java.net.URI;
 import java.util.List;
 public class MockClientHttpRequestMultipart extends MockClientHttpRequest {
@@ -45,24 +48,24 @@ public class MockClientHttpRequestMultipart extends MockClientHttpRequest {
             StreamingMultipartParser parser = new StreamingMultipartParser(new ByteArrayInputStream(getBodyAsBytes()));
             MockMultipartFile file;
             MockMultipartHttpServletRequestBuilder builder = MockMvcRequestBuilders.multipart(httpMethod, uri);
-            builder.headers(getHeaders());
+            invoke(builder, "headers", HttpHeaders.class, getHeaders());
 
             while (parser.hasNext()) {
                 StreamingMultipartParser.Part part = parser.next();
                 file = new MockMultipartFile(part.getHeaders().getName(), part.getHeaders().getFilename(),
                         part.getHeaders().getHeaderValue("content-type"), part.getInputStream());
-                builder.file(file);
+                invoke(builder, "file", MockMultipartFile.class, file);
             }
             MockHttpServletResponse response = mockMvc.perform(builder).andReturn().getResponse();
             HttpStatusCode status = HttpStatusCode.valueOf(response.getStatus());
             byte[] body = response.getContentAsByteArray();
             MockClientHttpResponse clientResponse = new MockClientHttpResponse(body, status);
-            clientResponse.getHeaders().putAll(getResponseHeaders(response));
+            BootHttpHeaders.copy(getResponseHeaders(response), clientResponse.getHeaders());
             return clientResponse;
         }
 
         originalRequest.getBody().write(getBodyAsBytes());
-        originalRequest.getHeaders().addAll(getHeaders());
+        BootHttpHeaders.copy(getHeaders(), originalRequest.getHeaders());
         return originalRequest.execute();
     }
 
@@ -75,5 +78,18 @@ public class MockClientHttpRequestMultipart extends MockClientHttpRequest {
             }
         }
         return headers;
+    }
+
+    /**
+     * Invokes a fluent builder method. Spring Framework 7 moved these methods into generic base
+     * classes, so their descriptors compiled against Spring Framework 6 are absent at runtime.
+     */
+    private static void invoke(Object target, String methodName, Class<?> parameterType, Object argument) {
+        Method method = ReflectionUtils.findMethod(target.getClass(), methodName, parameterType);
+        if (method == null) {
+            throw new IllegalStateException("Method " + methodName + "(" + parameterType.getName()
+                    + ") not found in " + target.getClass().getName());
+        }
+        ReflectionUtils.invokeMethod(method, target, argument);
     }
 }

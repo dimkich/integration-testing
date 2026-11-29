@@ -9,9 +9,9 @@ import org.junit.jupiter.api.TestFactory;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +26,6 @@ import static org.mockito.ArgumentMatchers.any;
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class SimpleTest {
     private final DynamicTestBuilder dynamicTestBuilder;
-    @MockBean
     private final Assertion assertion;
     @Getter
     private static SimpleTest instance;
@@ -59,6 +58,12 @@ public class SimpleTest {
 
     @Configuration
     static class Config {
+        @Bean
+        @Primary
+        Assertion assertion() {
+            return Mockito.mock(Assertion.class);
+        }
+
         @Bean
         Consumer<?> consumer() {
             return Mockito.mock(Consumer.class, Mockito.withSettings()

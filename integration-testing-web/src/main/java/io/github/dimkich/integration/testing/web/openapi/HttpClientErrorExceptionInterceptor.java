@@ -1,10 +1,12 @@
 package io.github.dimkich.integration.testing.web.openapi;
 
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.http.client.MockClientHttpResponse;
 import org.springframework.web.client.HttpMessageConverterExtractor;
@@ -27,11 +29,14 @@ public class HttpClientErrorExceptionInterceptor implements MethodInterceptor {
             if (invocation.getMethod().getReturnType() != ResponseEntity.class) {
                 throw e;
             }
+            HttpHeaders headers = e.getResponseHeaders();
             MockClientHttpResponse response = new MockClientHttpResponse(e.getResponseBodyAsByteArray(), e.getStatusCode());
-            if (e.getResponseHeaders() != null) {
-                response.getHeaders().addAll(e.getResponseHeaders());
+            if (headers != null) {
+                BootHttpHeaders.copy(headers, response.getHeaders());
             }
-            return new ResponseEntity<>(extractor.extractData(response), e.getResponseHeaders(), e.getStatusCode());
+            return new ResponseEntity<>(extractor.extractData(response),
+                    BootHttpHeaders.asMultiValueMap(headers == null ? new HttpHeaders() : headers),
+                    e.getStatusCode());
         }
     }
 }

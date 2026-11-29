@@ -17,7 +17,8 @@ import java.util.Map;
 public class HttpHeadersSerializer extends JsonSerializer<HttpHeaders> {
     @Override
     public void serialize(HttpHeaders headers, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-        List<Map.Entry<String, List<String>>> entries = new ArrayList<>(headers.entrySet());
+        List<Map.Entry<String, List<String>>> entries = new ArrayList<>();
+        headers.forEach((name, values) -> entries.add(Map.entry(name, values)));
         entries.sort((left, right) -> String.CASE_INSENSITIVE_ORDER.compare(left.getKey(), right.getKey()));
         gen.writeStartObject();
         for (Map.Entry<String, List<String>> entry : entries) {

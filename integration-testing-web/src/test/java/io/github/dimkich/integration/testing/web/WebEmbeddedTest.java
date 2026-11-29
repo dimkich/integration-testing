@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.web;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.dimkich.integration.testing.DynamicTestBuilder;
 import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.execution.StubBean;
@@ -17,11 +18,12 @@ import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.web.client.RestTemplateCustomizer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
@@ -82,6 +84,17 @@ public class WebEmbeddedTest {
     @Import(WebProbeConfig.class)
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     static class EmbeddedConfig {
+        /**
+         * Provides the Jackson 2 mapper under a stable name. Boot 3 creates it automatically, while
+         * Boot 4 can build a {@code JsonMapper} subclass or omit the mapper entirely, which breaks
+         * both stubbing by name and exact class matching.
+         */
+        @Bean
+        @Primary
+        ObjectMapper jacksonObjectMapper() {
+            return new ObjectMapper();
+        }
+
         @Bean
         TestSetupModule embeddedTestSetupModule() {
             return new TestSetupModule().addSubTypes(ChatMessage.class, ChargeResponse.class, URI.class,
@@ -109,11 +122,13 @@ public class WebEmbeddedTest {
 
         @Bean
         @SuppressWarnings("UastIncorrectHttpHeaderInspection")
-        RestTemplateCustomizer restTemplateHeaderCustomizer() {
-            return restTemplate -> restTemplate.getInterceptors().add((request, body, execution) -> {
-                request.getHeaders().set("X-Rest-Template", "yes");
-                return execution.execute(request, body);
-            });
+        static BeanFactoryPostProcessor restTemplateHeaderCustomizer() {
+            return beanFactory -> BootTestRestTemplateCustomizer.register(beanFactory,
+                    restTemplate -> restTemplate.getInterceptors().add(
+                            (request, body, execution) -> {
+                                request.getHeaders().set("X-Rest-Template", "yes");
+                                return execution.execute(request, body);
+                            }));
         }
     }
 }

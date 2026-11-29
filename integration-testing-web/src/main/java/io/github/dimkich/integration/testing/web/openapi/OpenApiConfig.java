@@ -87,8 +87,9 @@ public class OpenApiConfig implements BeanDefinitionRegistryPostProcessor, BeanF
     /**
      * Registers default {@code RestTemplate} beans for OpenAPI clients that do not reference an
      * existing template. Templates are built through {@link TestRestTemplates}, so
-     * {@link org.springframework.boot.web.client.RestTemplateCustomizer} beans from the context
-     * are applied automatically.
+     * {@code RestTemplateCustomizer} beans from the context are applied automatically. The
+     * interface lives in {@code org.springframework.boot.web.client} on Spring Boot 3 and in
+     * {@code org.springframework.boot.restclient} on Spring Boot 4.
      */
     @TestConfiguration
     public static class RestTemplateConfig implements BeanFactoryPostProcessor {

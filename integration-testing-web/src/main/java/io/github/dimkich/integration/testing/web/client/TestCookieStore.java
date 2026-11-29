@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.web.client;
 
+import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 
@@ -34,7 +35,7 @@ public class TestCookieStore {
      */
     public void apply(HttpHeaders headers) {
         String value = cookieHeaderValue();
-        if (value == null || headers.containsKey(HttpHeaders.COOKIE)) {
+        if (value == null || !BootHttpHeaders.values(headers, HttpHeaders.COOKIE).isEmpty()) {
             return;
         }
         headers.add(HttpHeaders.COOKIE, value);
@@ -61,8 +62,8 @@ public class TestCookieStore {
      * @param responseHeaders response headers
      */
     public void store(HttpHeaders responseHeaders) {
-        List<String> setCookies = responseHeaders.get(HttpHeaders.SET_COOKIE);
-        if (setCookies == null) {
+        List<String> setCookies = BootHttpHeaders.values(responseHeaders, HttpHeaders.SET_COOKIE);
+        if (setCookies.isEmpty()) {
             return;
         }
         for (String setCookie : setCookies) {

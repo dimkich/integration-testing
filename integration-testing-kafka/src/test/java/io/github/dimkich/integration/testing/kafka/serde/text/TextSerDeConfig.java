@@ -56,12 +56,22 @@ public class TextSerDeConfig {
     }
 
     @Bean
+    @SuppressWarnings("NullableProblems")
     public RecordMessageConverter textRecordMessageConverter() {
         return new RecordMessageConverter() {
-            @Override
-            @SuppressWarnings("NullableProblems")
+            // Spring Kafka 3.x signature
             public Message<?> toMessage(ConsumerRecord<?, ?> record, Acknowledgment acknowledgment,
                                         org.apache.kafka.clients.consumer.Consumer<?, ?> consumer, Type payloadType) {
+                return convert(record);
+            }
+
+            // Spring Kafka 4.x signature
+            public Message<?> toMessage(ConsumerRecord<?, ?> record, Object acknowledgment,
+                                        Object consumer, Type payloadType) {
+                return convert(record);
+            }
+
+            private Message<?> convert(ConsumerRecord<?, ?> record) {
                 Object value = record.value();
                 Object key = record.key();
                 Map<String, Object> msgHeaders = new HashMap<>();

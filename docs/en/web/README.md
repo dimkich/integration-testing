@@ -13,6 +13,12 @@ over a real loopback network: HTTP requests, Server-Sent Events and WebSocket.
 </dependency>
 ```
 
+The module works on Spring Boot 3.0–4.0. On Boot 4 `@AutoConfigureMockMvc` requires
+`spring-boot-starter-webmvc-test`: the annotation and `MockMvcBuilderCustomizer` moved to
+`org.springframework.boot.webmvc.test.autoconfigure`. `RestTemplateCustomizer` lives in
+`org.springframework.boot.restclient` on Boot 4 (artifact `spring-boot-restclient`), and
+`spring-boot-starter-web` is replaced by `spring-boot-starter-webmvc`.
+
 ```java
 @EnableTestWeb
 @SpringBootTest
@@ -88,8 +94,9 @@ relative URLs are resolved from the test application address
 `MOCK`).
 
 All `RestTemplateCustomizer` beans from the test context are applied to the created `RestTemplate`s,
-so they can add authorization, logging and other cross-cutting headers. In an embedded environment
-every HTTP method including `PATCH` is supported.
+so they can add authorization, logging and other cross-cutting headers. On Boot 4 the interface
+lives in `org.springframework.boot.restclient`. In an embedded environment every HTTP method
+including `PATCH` is supported.
 
 In the `MOCK` environment client requests go through `MockMvc`, so `@AutoConfigureMockMvc` is
 required; `multipart/form-data` is supported. In `RANDOM_PORT` and `DEFINED_PORT` the clients send

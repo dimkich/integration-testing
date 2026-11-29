@@ -1,7 +1,6 @@
 package io.github.dimkich.integration.testing.web.openapi;
 
 import lombok.Data;
-import org.springframework.validation.FieldError;
 
 import java.util.List;
 
@@ -13,6 +12,6 @@ public class SpringErrorDto {
     private Integer status;
     private String error;
     private String message;
-    private List<FieldError> errors;
+    private List<SpringFieldError> errors;
     private String path;
 }
