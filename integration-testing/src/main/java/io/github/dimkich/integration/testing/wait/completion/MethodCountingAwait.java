@@ -101,7 +101,9 @@ public @interface MethodCountingAwait {
     @Documented
     @Target(TYPE)
     @Retention(RUNTIME)
+    @IntegrationTesting
     @interface List {
+        @SuppressWarnings("UnusedReturnValue")
         MethodCountingAwait[] value();
     }
 }

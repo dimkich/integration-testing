@@ -1,5 +1,7 @@
 package io.github.dimkich.integration.testing.wait.completion;
 
+import io.github.dimkich.integration.testing.IntegrationTesting;
+
 import java.lang.annotation.*;
 import java.util.function.Consumer;
 
@@ -52,6 +54,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Repeatable(FutureLikeAwait.List.class)
+@IntegrationTesting
 public @interface FutureLikeAwait {
     /**
      * A DSL expression to identify the "injection points" (constructors or methods)
@@ -99,7 +102,9 @@ public @interface FutureLikeAwait {
     @Documented
     @Target(TYPE)
     @Retention(RUNTIME)
+    @IntegrationTesting
     @interface List {
+        @SuppressWarnings("UnusedReturnValue")
         FutureLikeAwait[] value();
     }
 

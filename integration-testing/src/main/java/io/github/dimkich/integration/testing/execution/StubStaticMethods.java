@@ -71,10 +71,12 @@ public @interface StubStaticMethods {
     @Target(TYPE)
     @Retention(RUNTIME)
     @Documented
+    @IntegrationTesting
     @interface List {
         /**
          * Collection of {@link StubStaticMethods} declarations.
          */
+        @SuppressWarnings("UnusedReturnValue")
         StubStaticMethods[] value();
     }
 }

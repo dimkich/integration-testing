@@ -55,10 +55,12 @@ public @interface OnMethodExit {
     @Documented
     @Target(TYPE)
     @Retention(RUNTIME)
+    @IntegrationTesting
     @interface List {
         /**
          * @return the repeated annotations
          */
+        @SuppressWarnings("UnusedReturnValue")
         OnMethodExit[] value();
     }
 }

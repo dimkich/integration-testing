@@ -51,10 +51,12 @@ public @interface OnMethodEnter {
     @Documented
     @Target(TYPE)
     @Retention(RUNTIME)
+    @IntegrationTesting
     @interface List {
         /**
          * @return the repeated annotations
          */
+        @SuppressWarnings("UnusedReturnValue")
         OnMethodEnter[] value();
     }
 }

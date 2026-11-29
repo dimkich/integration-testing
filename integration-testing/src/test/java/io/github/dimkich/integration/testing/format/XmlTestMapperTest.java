@@ -43,6 +43,7 @@ import org.springframework.core.io.ByteArrayResource;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.time.ZoneId;
 import java.util.*;
@@ -142,6 +143,36 @@ class XmlTestMapperTest {
                 {new Value(new BigDecimal("1.230000")), """
 <Value>
     <value type="BigDecimal">1.23</value>
+</Value>
+"""},
+                {new Value(new BigInteger("123456789012345678901234567890")), """
+<Value>
+    <value type="BigInteger">123456789012345678901234567890</value>
+</Value>
+"""},
+                {new Value(Long.MAX_VALUE), """
+<Value>
+    <value type="Long">9223372036854775807</value>
+</Value>
+"""},
+                {new Value(Long.MIN_VALUE), """
+<Value>
+    <value type="Long">-9223372036854775808</value>
+</Value>
+"""},
+                {new Value(Double.NaN), """
+<Value>
+    <value type="Double">NaN</value>
+</Value>
+"""},
+                {new Value(Double.POSITIVE_INFINITY), """
+<Value>
+    <value type="Double">Infinity</value>
+</Value>
+"""},
+                {new Value(new byte[0]), """
+<Value>
+    <value type="byte[]"></value>
 </Value>
 """},
                 {new Value(ZoneId.of("Europe/Moscow")), """

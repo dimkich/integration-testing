@@ -116,7 +116,9 @@ public @interface QueueLikeAwait {
     @Documented
     @Target(TYPE)
     @Retention(RUNTIME)
+    @IntegrationTesting
     @interface List {
+        @SuppressWarnings("UnusedReturnValue")
         QueueLikeAwait[] value();
     }
 

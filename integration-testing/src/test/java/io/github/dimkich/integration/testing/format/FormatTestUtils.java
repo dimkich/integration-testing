@@ -30,6 +30,18 @@ public class FormatTestUtils {
         compConfig.registerEqualsForType((o1, o2) -> o1 != null && o2 != null, SecureRandom.class);
         compConfig.registerEqualsForType((o1, o2) -> o1.stripTrailingZeros().equals(o2.stripTrailingZeros()),
                 BigDecimal.class);
+        compConfig.registerEqualsForType((d1, d2) -> {
+            if (d1 == null || d2 == null) {
+                return d1 == d2;
+            }
+            if (d1.isNaN() || d2.isNaN()) {
+                return d1.isNaN() && d2.isNaN();
+            }
+            if (d1.isInfinite() || d2.isInfinite()) {
+                return Double.compare(d1, d2) == 0;
+            }
+            return Math.abs(d1 - d2) <= 1.0e-15;
+        }, Double.class);
         compConfig.registerEqualsForType(equalsIgnoreFields("columnNumber", "lineNumber", "inits.test"),
                 TestContainer.class);
         compConfig.registerEqualsForType(equalsIgnoreFields("columnNumber", "lineNumber", "inits.test"),

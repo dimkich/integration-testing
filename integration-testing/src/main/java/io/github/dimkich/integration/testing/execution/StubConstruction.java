@@ -87,10 +87,12 @@ public @interface StubConstruction {
     @Target(TYPE)
     @Retention(RUNTIME)
     @Documented
+    @IntegrationTesting
     @interface List {
         /**
          * Collection of {@link StubConstruction} declarations.
          */
+        @SuppressWarnings("UnusedReturnValue")
         StubConstruction[] value();
     }
 }

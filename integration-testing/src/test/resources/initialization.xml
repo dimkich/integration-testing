@@ -1012,6 +1012,49 @@
                 </result>
             </test>
         </test>
+        <test type="Container" name="setter resolution and null baseline">
+            <test type="Case" name="{alias=value, nullable=value}">
+                <init type="BeanPropertyInit" bean="setterBean">
+                    <property name="alias">value</property>
+                    <property name="nullable">value</property>
+                </init>
+                <bean>setterProbe</bean>
+                <method>state</method>
+                <result type="LinkedHashMap">
+                    <alias>value</alias>
+                    <nullable>value</nullable>
+                </result>
+            </test>
+            <test type="Case" name="{alias=base, nullable=null}">
+                <bean>setterProbe</bean>
+                <method>state</method>
+                <result type="LinkedHashMap">
+                    <alias>base</alias>
+                    <nullable>null</nullable>
+                </result>
+            </test>
+        </test>
+        <test type="Container" name="unchanged value is not applied">
+            <init type="BeanPropertyInit" applyTo="TestCase" bean="setterBean">
+                <property name="alias">base</property>
+            </init>
+            <test type="Case" name="{alias=base, nullable=null}">
+                <bean>setterProbe</bean>
+                <method>state</method>
+                <result type="LinkedHashMap">
+                    <alias>base</alias>
+                    <nullable>null</nullable>
+                </result>
+            </test>
+            <test type="Case" name="{alias=base, nullable=null}">
+                <bean>setterProbe</bean>
+                <method>state</method>
+                <result type="LinkedHashMap">
+                    <alias>base</alias>
+                    <nullable>null</nullable>
+                </result>
+            </test>
+        </test>
     </test>
     <test type="Container" name="localeInit">
         <test type="Case" name="en_US">

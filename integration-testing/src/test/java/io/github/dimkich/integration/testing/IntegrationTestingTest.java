@@ -23,6 +23,8 @@ import java.util.stream.Stream;
 
 @SpringBootTest(classes = IntegrationTestingTest.Config.class)
 @StubBean(stubClass = IntegrationTestingTest.Converter.class)
+@StubBean(name = "limitedConverter", stubClass = IntegrationTestingTest.LimitedConverter.class,
+        methods = "charge")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class IntegrationTestingTest {
     private final DynamicTestBuilder dynamicTestBuilder;
@@ -39,12 +41,33 @@ public class IntegrationTestingTest {
         TestSetupModule testModule() {
             return new TestSetupModule().addSubTypes(Amount.class, SortedBook.class, UnorderedBook.class);
         }
+
+        @Bean
+        LimitedConverter limitedConverter() {
+            return new LimitedConverter();
+        }
+    }
+
+    public static class LimitedConverter {
+        public String charge(String value) {
+            return "real " + value;
+        }
+
+        public String convertToString(Integer value) {
+            return "real " + value;
+        }
     }
 
     @Component("converter")
     public static class Converter {
+        private static final String NO_ARGS_RESULT = "real no args";
+
         public String convertToString(Integer integer) {
-            return String.valueOf(integer);
+            return "real " + integer;
+        }
+
+        public String noArgs() {
+            return NO_ARGS_RESULT;
         }
 
         public String charge(BigDecimal amount) {

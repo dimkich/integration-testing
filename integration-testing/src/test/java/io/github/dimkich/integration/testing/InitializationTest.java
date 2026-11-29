@@ -239,6 +239,16 @@ public class InitializationTest {
             return new PropertyAccessProbe(propertyAccessBean, proxiedPropertyAccessBean);
         }
 
+        @Bean
+        SetterBean setterBean() {
+            return new SetterBean();
+        }
+
+        @Bean
+        SetterProbe setterProbe(SetterBean setterBean) {
+            return new SetterProbe(setterBean);
+        }
+
         private static SQLDataStorageService createStorageService(
                 InitializationService initializationService,
                 TableRegistry tableRegistry,
@@ -604,6 +614,33 @@ public class InitializationTest {
     public static class PropertyAccessBean {
         private boolean enabled = false;
         private String label = "base";
+    }
+
+    /**
+     * Bean with a setter of an incompatible type and a field of the target type: a property
+     * assignment has to fall back to the field. The setter fails if it is called by mistake.
+     */
+    @Getter
+    public static class SetterBean {
+        @SuppressWarnings("FieldMayBeFinal")
+        private String alias = "base";
+        private String nullable;
+
+        public void setAlias(Integer value) {
+            throw new AssertionError("Incompatible setter must not be called");
+        }
+    }
+
+    @RequiredArgsConstructor
+    public static class SetterProbe {
+        private final SetterBean bean;
+
+        public Map<String, String> state() {
+            Map<String, String> state = new LinkedHashMap<>();
+            state.put("alias", bean.getAlias());
+            state.put("nullable", String.valueOf(bean.getNullable()));
+            return state;
+        }
     }
 
     @RequiredArgsConstructor

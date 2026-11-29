@@ -106,7 +106,9 @@ public @interface MethodPairAwait {
     @Documented
     @Target(TYPE)
     @Retention(RUNTIME)
+    @IntegrationTesting
     @interface List {
+        @SuppressWarnings("UnusedReturnValue")
         MethodPairAwait[] value();
     }
 }

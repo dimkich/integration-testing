@@ -57,7 +57,9 @@ public @interface RedisKeyspaceEventsAwait {
     @Documented
     @Target(ElementType.TYPE)
     @Retention(RetentionPolicy.RUNTIME)
+    @IntegrationTesting
     @interface List {
+        @SuppressWarnings("UnusedReturnValue")
         RedisKeyspaceEventsAwait[] value();
     }
 }

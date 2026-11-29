@@ -120,4 +120,40 @@
             <result>right</result>
         </test>
     </test>
+    <test type="Container" name="stubCall options">
+        <stubCall name="converter" method="convertToString" disabled="true">
+            <arg type="Integer">1</arg>
+            <result>stubbed</result>
+        </stubCall>
+        <stubCall name="limitedConverter" method="charge">
+            <arg type="String">x</arg>
+            <result>stubbed</result>
+        </stubCall>
+        <stubCall name="converter" method="noArgs">
+            <result>stubbed no args</result>
+        </stubCall>
+        <test type="Case" name="disabled stub calls real method">
+            <bean>converter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result>real 1</result>
+        </test>
+        <test type="Case" name="method filter keeps other methods real">
+            <bean>limitedConverter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result>real 1</result>
+        </test>
+        <test type="Case" name="filtered method is stubbed">
+            <bean>limitedConverter</bean>
+            <method>charge</method>
+            <arg type="String">x</arg>
+            <result>stubbed</result>
+        </test>
+        <test type="Case" name="stub call without arguments">
+            <bean>converter</bean>
+            <method>noArgs</method>
+            <result>stubbed no args</result>
+        </test>
+    </test>
 </test>

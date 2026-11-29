@@ -79,10 +79,12 @@ public @interface StubBean {
     @Target(TYPE)
     @Retention(RUNTIME)
     @Documented
+    @IntegrationTesting
     @interface List {
         /**
          * Collection of {@link StubBean} declarations.
          */
+        @SuppressWarnings("UnusedReturnValue")
         StubBean[] value();
     }
 }
