@@ -7,7 +7,14 @@ release.properties
 dependency-reduced-pom.xml
 buildNumber.properties
 .mvn/timing.properties
-.idea/
+.idea/*
+!.idea/.gitignore
+!.idea/inspectionProfiles/
+!.idea/inspectionProfiles/Project_Default.xml
+!.idea/scopes/
+!.idea/scopes/*.xml
+!.idea/dictionaries/
+!.idea/dictionaries/integration_testing.xml
 .gradle
 .intellijPlatform
 integration-testing-idea-plugin/bin

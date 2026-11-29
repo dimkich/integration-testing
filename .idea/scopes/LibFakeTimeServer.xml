@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="LibFakeTimeServer" pattern="file:libfaketime-server//*" />
+</component>

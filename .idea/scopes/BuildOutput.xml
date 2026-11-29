@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="BuildOutput" pattern="file:*target//*" />
+</component>

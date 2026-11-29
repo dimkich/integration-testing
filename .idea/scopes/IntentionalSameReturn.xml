@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="IntentionalSameReturn" pattern="file:*TestSerdeComponent.java||file:*TestBean.java||file:*RedisTestConfig.java||file:*BinaryEnvelopeTokenizer.java" />
+</component>
