@@ -12,6 +12,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
  * {@code fail} query parameter the callback throws instead of closing the session, so the test
  * client must not hang waiting for a readiness signal.
  */
+@SuppressWarnings("deprecation")
 public class MiniCloseWebSocketHandler extends TextWebSocketHandler {
     @Override
     @SneakyThrows

@@ -9,6 +9,7 @@ import org.springframework.lang.Nullable;
 
 @Getter
 @RequiredArgsConstructor
+@SuppressWarnings("deprecation")
 public class RoleProvider implements TestSerdeProviderFactory<Object, ByteBuffer, TestSerdeContext, ComponentRole,
         StandardSerdeProperties> {
 

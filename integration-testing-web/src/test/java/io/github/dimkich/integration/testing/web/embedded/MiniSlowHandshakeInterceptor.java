@@ -12,6 +12,7 @@ import java.util.Map;
  * Delays the WebSocket handshake by two seconds, which is longer than the one-second connect
  * timeout of the diagnostic test connection. It covers the client-side handshake timeout.
  */
+@SuppressWarnings("deprecation")
 public class MiniSlowHandshakeInterceptor implements HandshakeInterceptor {
     @Override
     public boolean beforeHandshake(@NonNull ServerHttpRequest request, @NonNull ServerHttpResponse response,

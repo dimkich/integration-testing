@@ -94,24 +94,20 @@ public class ByteBuddyUtils {
      *
      * @param constructor constructor to make accessible
      * @param <T>         type being constructed
-     * @return the same constructor instance for fluent usage
      */
-    public static <T> Constructor<T> makeAccessible(Constructor<T> constructor) {
+    public static <T> void makeAccessible(Constructor<T> constructor) {
         openModuleOfClass(constructor.getDeclaringClass());
         constructor.setAccessible(true);
-        return constructor;
     }
 
     /**
      * Makes the supplied {@link Field} accessible and opens its declaring module if needed.
      *
      * @param field field to make accessible
-     * @return the same field instance for fluent usage
      */
-    public static Field makeAccessible(Field field) {
+    public static void makeAccessible(Field field) {
         openModuleOfClass(field.getDeclaringClass());
         field.setAccessible(true);
-        return field;
     }
 
     /**

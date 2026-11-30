@@ -23,8 +23,21 @@ class TNodeTest {
                 {"<t>tx</t>", find(n -> n.findChildNode("t").getValue()), "tx"},
                 {"<t a=\"1\"/>", find(n -> n.findChildNode("t").getAttributeValue("a")), "1"},
                 {"<r><a><b/></a><b/><b/></r>", find(TNode::findNodes),
-                        "\n<r>\n    <a>\n        <b/>\n    </a>\n    <b/>\n    <b/>\n</r>;\n<a>\n    <b/>\n</a>;\n" +
-                                "<b/>;\n<b/>;\n<b/>"},
+                        """
+
+                                <r>
+                                    <a>
+                                        <b/>
+                                    </a>
+                                    <b/>
+                                    <b/>
+                                </r>;
+                                <a>
+                                    <b/>
+                                </a>;
+                                <b/>;
+                                <b/>;
+                                <b/>"""},
                 {"<r><a><b/></a><b/><b/></r>", find(n -> n.findNodes("b")), "\n<b/>;\n<b/>;\n<b/>"},
                 {"<r><a><b/></a><b/><b/></r>", find(n -> n.findChildNode("r").findChildNode("b")),
                         "\n<b/>"},

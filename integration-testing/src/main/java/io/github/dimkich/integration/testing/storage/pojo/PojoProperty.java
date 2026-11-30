@@ -16,12 +16,12 @@ import java.lang.reflect.Field;
  * @see PojoAccessor
  * @see PojoAccessorService
  */
+@Getter
 @RequiredArgsConstructor
 public class PojoProperty {
     /**
      * The reflected field for this property.
      */
-    @Getter
     private final Field field;
 
     /**

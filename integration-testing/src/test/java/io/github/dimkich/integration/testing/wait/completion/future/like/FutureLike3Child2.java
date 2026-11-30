@@ -7,6 +7,7 @@ public class FutureLike3Child2 extends FutureLike3 {
     }
 
     @Override
+    @SuppressWarnings("EmptyMethod")
     public void await() {
         super.await();
     }

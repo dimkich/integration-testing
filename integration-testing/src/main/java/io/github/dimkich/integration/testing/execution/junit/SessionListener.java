@@ -26,7 +26,7 @@ import java.util.Map;
  * {@link #getExecutionListener()} to bridge JUnit execution state with test logic.
  */
 public class SessionListener implements LauncherSessionListener {
-    /**
+    /*
      * Bootstraps essential instrumentation classes.
      * <p>
      * Classes like {@code JavaTimeAdvice} and various trackers must reside in the Boot

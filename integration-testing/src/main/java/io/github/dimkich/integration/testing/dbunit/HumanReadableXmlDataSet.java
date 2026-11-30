@@ -22,6 +22,7 @@ public class HumanReadableXmlDataSet extends CachedDataSet {
         HumanReadableXmlDataSet.write(dataSet, out, null);
     }
 
+    @SuppressWarnings("RedundantThrows")
     public static void write(IDataSet dataSet, OutputStream out, Charset charset) throws IOException, DataSetException {
         HumanReadableXmlWriter datasetWriter = new HumanReadableXmlWriter(out, charset);
         datasetWriter.write(dataSet);

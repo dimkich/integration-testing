@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * into a topic, so a test can observe whether the frame has already been handled. No delays or
  * helper threads are involved.
  */
+@SuppressWarnings("deprecation")
 public class MiniWatchWebSocketHandler extends TextWebSocketHandler {
     private final Map<String, Set<WebSocketSession>> subscriptions = new ConcurrentHashMap<>();
 

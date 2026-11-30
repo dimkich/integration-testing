@@ -325,6 +325,7 @@ public abstract class Test extends BeanMethodCall {
      * @throws InvocationTargetException if the method throws an exception and the converter does not handle it
      * @throws IllegalStateException     if the test has no bean method call or the method cannot be invoked
      */
+    @SuppressWarnings("RedundantThrows")
     public void executeMethod(BeanMethodInvoker invoker, BiFunction<String, Object, Object> resultConverter)
             throws InvocationTargetException {
         if (getBean() == null || getMethod() == null) {

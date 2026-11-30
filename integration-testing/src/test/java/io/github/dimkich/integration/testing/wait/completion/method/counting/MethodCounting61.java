@@ -7,7 +7,7 @@ public class MethodCounting61<T> {
         new Processor().method();
     }
 
-    private class Processor {
+    private static class Processor {
         private void method() {
             MethodCalls.add(getClass(), "method (count = " + MethodCountingTracker.getActiveTasks() + ")");
         }

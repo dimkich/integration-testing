@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
  * receives its own readiness signal.
  */
 @Slf4j
+@SuppressWarnings("deprecation")
 public class MiniReadyWebSocketHandler extends TextWebSocketHandler {
     private static volatile CountDownLatch secondEntered = new CountDownLatch(1);
     private static volatile CountDownLatch firstDone = new CountDownLatch(1);

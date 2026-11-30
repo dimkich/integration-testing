@@ -29,6 +29,7 @@ import java.util.Map;
 
 @Configuration
 @Import(JsonProcessor.class)
+@SuppressWarnings("deprecation")
 public class JsonSerDeConfig {
 
     @Value("${embedded.kafka.brokerList}")

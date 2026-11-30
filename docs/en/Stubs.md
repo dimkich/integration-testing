@@ -415,8 +415,8 @@ was recorded after a real method invocation.
 
 ### Elements Inside stubCall
 
-| Element    | Description                                 |
-|------------|---------------------------------------------|
+| Element    | Description                                             |
+|------------|---------------------------------------------------------|
 | `<arg>`    | Expected call arguments (repeated elements)             |
 | `<result>` | Expected result: `Throwable` is thrown, others returned |
 

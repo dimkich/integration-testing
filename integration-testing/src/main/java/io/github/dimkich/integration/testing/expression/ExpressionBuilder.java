@@ -155,7 +155,7 @@ public class ExpressionBuilder<T> {
 
             return createObject(cbe.getClazz());
         } catch (Exception e) {
-            log.error("Janino compilation error: [" + expression + "]", e);
+            log.error("Janino compilation error: [{}]", expression, e);
             throw new IllegalArgumentException("Janino compilation error: [" + expression + "]. " + e.getMessage(), e);
         }
     }
@@ -170,12 +170,11 @@ public class ExpressionBuilder<T> {
                 char next = input.charAt(i + 1);
                 if (inString && next == '\'') {
                     sb.append('\'');
-                    i++;
                 } else {
                     sb.append('\\');
                     sb.append(next);
-                    i++;
                 }
+                i++;
                 continue;
             }
             if (!inString && c == '\'' && i + 1 < input.length() && input.charAt(i + 1) == '\'') {

@@ -17,6 +17,7 @@ import java.nio.ByteBuffer;
  * frame with a binary JSON message, so the test covers both directions of the binary transport.
  */
 @RequiredArgsConstructor
+@SuppressWarnings("deprecation")
 public class MiniBinaryWebSocketHandler extends AbstractWebSocketHandler {
     private final ObjectMapper objectMapper;
 

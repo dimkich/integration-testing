@@ -17,6 +17,7 @@ import java.nio.file.Paths;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 public class FileAssertSaver {
@@ -58,11 +59,11 @@ public class FileAssertSaver {
                             int fileNum = Integer.parseInt(temp.substring(0, temp.indexOf("\"")));
                             String spaces = " ".repeat(countBeginningSpaces(line));
 
-                            VirtualFile expected = LocalFileSystem.getInstance().findFileByNioFile(
-                                    Path.of(dir.getPath() + File.separator + fileNum + EXPECTED_FILE_POSTFIX));
+                            VirtualFile expected = Objects.requireNonNull(LocalFileSystem.getInstance().findFileByNioFile(
+                                    Path.of(dir.getPath() + File.separator + fileNum + EXPECTED_FILE_POSTFIX)));
                             expected.setCharset(StandardCharsets.UTF_8);
                             VfsUtil.markDirtyAndRefresh(false, false, false, expected);
-                            Document document = FileDocumentManager.getInstance().getDocument(expected);
+                            Document document = Objects.requireNonNull(FileDocumentManager.getInstance().getDocument(expected));
                             BufferedReader test = new BufferedReader(new StringReader(document.getText()));
                             while ((line = test.readLine()) != null) {
                                 writer.write(line.trim().startsWith("<") ? spaces + line : line);
@@ -72,7 +73,7 @@ public class FileAssertSaver {
                     }
                     writer.flush();
                 }
-                VirtualFile virtualFile = LocalFileSystem.getInstance().findFileByNioFile(Path.of(originalFilePath));
+                VirtualFile virtualFile = Objects.requireNonNull(LocalFileSystem.getInstance().findFileByNioFile(Path.of(originalFilePath)));
                 WriteCommandAction.runWriteCommandAction(project, "Integration Tests " + new Date(), null, () -> {
                     try {
                         virtualFile.setWritable(true);

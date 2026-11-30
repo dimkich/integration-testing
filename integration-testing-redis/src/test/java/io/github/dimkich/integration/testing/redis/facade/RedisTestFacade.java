@@ -37,6 +37,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -50,6 +51,7 @@ import java.util.function.Supplier;
  * hash serializers (JDK serialization by default, like {@code RedisTemplate}).
  */
 @RequiredArgsConstructor
+@SuppressWarnings("deprecation")
 public class RedisTestFacade<K, V> {
 
     private final Jedis jedis;
@@ -893,13 +895,17 @@ public class RedisTestFacade<K, V> {
                 args.add(bytes(String.valueOf(bitFieldSet.getValue())));
             } else if (subCommand instanceof BitFieldSubCommands.BitFieldIncrBy bitFieldIncrBy) {
                 args.add(bytes(String.valueOf(bitFieldIncrBy.getValue())));
-                if (bitFieldIncrBy.getOverflow() != null) {
-                    args.add(bytes("OVERFLOW"));
-                    args.add(bytes(bitFieldIncrBy.getOverflow().name()));
-                }
+                args.addAll(List.of(overflowArgs(bitFieldIncrBy)));
             }
         }
         return args.toArray(new byte[0][]);
+    }
+
+    @SuppressWarnings("OptionalOfNullableMisuse")
+    private static byte[][] overflowArgs(BitFieldSubCommands.BitFieldIncrBy command) {
+        return Optional.ofNullable(command.getOverflow())
+                .map(overflow -> new byte[][]{bytes("OVERFLOW"), bytes(overflow.name())})
+                .orElseGet(() -> new byte[0][]);
     }
 
     /**

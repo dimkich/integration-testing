@@ -29,6 +29,7 @@ import java.util.Map;
 
 @Configuration
 @Import(XmlProcessor.class)
+@SuppressWarnings("deprecation")
 public class XmlSerDeConfig {
 
     @Value("${embedded.kafka.brokerList}")

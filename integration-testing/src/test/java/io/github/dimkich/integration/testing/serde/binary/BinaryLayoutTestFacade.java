@@ -27,6 +27,10 @@ public class BinaryLayoutTestFacade {
     }
 
     private String formatHex(ByteBuffer data) {
-        return data == null ? null : hexFormat.formatHex(TestSerdeConverter.toByteArray(data));
+        if (data == null) {
+            return null;
+        }
+        byte[] bytes = TestSerdeConverter.toByteArray(data);
+        return bytes == null ? null : hexFormat.formatHex(bytes);
     }
 }

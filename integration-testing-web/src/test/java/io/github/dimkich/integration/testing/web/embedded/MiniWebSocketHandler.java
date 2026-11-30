@@ -16,6 +16,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
  * store and the message exchange.
  */
 @RequiredArgsConstructor
+@SuppressWarnings("deprecation")
 public class MiniWebSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper objectMapper;
 

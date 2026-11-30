@@ -7,6 +7,7 @@ import lombok.Getter;
 import org.springframework.lang.Nullable;
 
 @Getter
+@SuppressWarnings("deprecation")
 public class TaggedDeserializerProvider
         implements TestSerdeProviderFactory<ByteBuffer, Object, TestSerdeContext, ComponentRole,
         StandardSerdeProperties> {

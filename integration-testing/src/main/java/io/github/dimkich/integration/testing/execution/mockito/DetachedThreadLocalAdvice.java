@@ -35,7 +35,7 @@ public class DetachedThreadLocalAdvice {
      * {@link DetachedThreadLocal} methods and decides whether to skip the original call.
      *
      * @param method the intercepted method
-     * @param args   the method arguments (may be modified in-place)
+     * @param args   the method arguments (can be modified in-place)
      * @return {@code true} to skip the original method invocation, {@code false} to proceed
      * as normal
      */
@@ -62,7 +62,7 @@ public class DetachedThreadLocalAdvice {
      *
      * @param obj         the intercepted {@link DetachedThreadLocal} instance
      * @param method      the intercepted method
-     * @param returnValue the method return value (may be reassigned)
+     * @param returnValue the method return value (can be reassigned)
      * @param args        the method arguments
      */
     @SuppressWarnings({"ParameterCanBeLocal", "UnusedAssignment", "unchecked"})

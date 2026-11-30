@@ -13,6 +13,7 @@ import java.util.Map;
  * Rejects the WebSocket handshake with an unauthorized status. It covers the client-side
  * handshake error with the response status.
  */
+@SuppressWarnings("deprecation")
 public class MiniRejectHandshakeInterceptor implements HandshakeInterceptor {
     @Override
     public boolean beforeHandshake(@NonNull ServerHttpRequest request, @NonNull ServerHttpResponse response,

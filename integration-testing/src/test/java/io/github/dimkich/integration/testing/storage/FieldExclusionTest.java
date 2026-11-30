@@ -30,7 +30,7 @@ public class FieldExclusionTest {
     private DynamicTestBuilder dynamicTestBuilder;
 
     @TestFactory
-    Stream<DynamicNode> tests() throws Exception {
+    Stream<DynamicNode> tests() {
         return dynamicTestBuilder.build("storage/fieldExclusion.xml");
     }
 

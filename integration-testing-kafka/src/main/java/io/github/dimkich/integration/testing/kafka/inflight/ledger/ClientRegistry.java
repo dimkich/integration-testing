@@ -97,7 +97,7 @@ final class ClientRegistry {
      * <p>All iterations are guarded by the same mutex used by
      * {@code Collections.synchronizedMap/Set} for individual operations.
      *
-     * @param normalizedBootstrap normalized bootstrap.servers of the cluster to clear
+     * @param normalizedBootstrap normalized bootstrap. Servers of the cluster to clear
      */
     void removeByBootstrap(String normalizedBootstrap) {
         if (normalizedBootstrap == null) {

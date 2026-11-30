@@ -20,15 +20,15 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
  * }</pre>
  */
 public abstract class TestMethodCallMixin {
-    @JacksonXmlProperty(isAttribute = false)
+    @JacksonXmlProperty
     public abstract String getBean();
 
-    @JacksonXmlProperty(isAttribute = false)
+    @JacksonXmlProperty
     public abstract void setBean(String bean);
 
-    @JacksonXmlProperty(isAttribute = false)
+    @JacksonXmlProperty
     public abstract String getMethod();
 
-    @JacksonXmlProperty(isAttribute = false)
+    @JacksonXmlProperty
     public abstract void setMethod(String method);
 }

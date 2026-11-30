@@ -13,6 +13,7 @@ import org.springframework.lang.Nullable;
 import java.nio.charset.StandardCharsets;
 
 @Getter
+@SuppressWarnings("deprecation")
 public class UnrelatedContextSerializerProvider
         implements TestSerdeProviderFactory<Object, ByteBuffer, UnrelatedSerdeContext, ComponentRole,
         StandardSerdeProperties> {

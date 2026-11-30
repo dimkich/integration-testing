@@ -12,6 +12,7 @@ import org.springframework.web.socket.handler.WebSocketSessionDecorator;
  * decorator. It covers that a frame delegated by the decorator is counted once, otherwise the
  * delivery wait would expect a frame that is never sent.
  */
+@SuppressWarnings("deprecation")
 public class MiniDecoratedSendWebSocketHandler extends TextWebSocketHandler {
     @Override
     @SneakyThrows

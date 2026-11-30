@@ -29,6 +29,7 @@ import java.util.stream.Stream;
 
 @MockJavaTime
 @SpringBootTest(classes = SerdeTest.Config.class)
+@SuppressWarnings("deprecation")
 public class SerdeTest {
 
     @Autowired

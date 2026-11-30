@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * Converts a PostgreSQL geometric literal into maps and lists of {@link Double} coordinates.
- * Point-like values become {@code {x, y}} maps; multi-point types become lists of such maps.
+ * Point-like values become {@code {x, y}} maps; multipoint types become lists of such maps.
  * The order of keys follows the order of coordinates in the literal.
  */
 final class PostgresGeometryConverter extends PostgresConverter {

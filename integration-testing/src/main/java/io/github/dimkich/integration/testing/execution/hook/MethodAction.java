@@ -24,5 +24,6 @@ public interface MethodAction {
      *               if it completed normally
      * @throws Exception if the action fails; the exception is logged and swallowed
      */
+    @SuppressWarnings("RedundantThrows")
     void execute(Object target, Executable method, Object[] args, Object returnValue, Throwable thrown) throws Exception;
 }

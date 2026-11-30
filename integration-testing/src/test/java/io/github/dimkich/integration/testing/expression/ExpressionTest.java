@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ExpressionTest {
     public static class A {
+        @SuppressWarnings("EmptyMethod")
         public void method() {
         }
     }
@@ -192,19 +193,15 @@ class ExpressionTest {
             return new Invoke(expr, target, new Object[0], expected, null);
         }
 
-        static Invoke of(String expr, Object target, Object[] args, boolean expected) {
-            return new Invoke(expr, target, args, expected, null);
+        static Invoke of(String expr, Object target, Object[] args) {
+            return new Invoke(expr, target, args, true, null);
         }
 
         static Invoke of(String expr, String error) {
             return new Invoke(expr, null, null, false, error);
         }
 
-        static Invoke of(String expr, Object target, String error) {
-            return new Invoke(expr, target, null, false, error);
-        }
-
-        public void run() throws Exception {
+        public void run() {
             try {
                 BiPredicate<Object, Object[]> predicate = ExpressionFactory.createInvokePredicate(expression);
                 boolean actual = predicate.test(target, args);
@@ -226,11 +223,11 @@ class ExpressionTest {
         return List.of(
                 Invoke.of("o.get() instanceof java.util.List", list, true),
                 Invoke.of("o.isInstance(java.util.Map.class)", list, false),
-                Invoke.of("a.size() == 1 && a.arg(0).get().equals('test')", null, new Object[]{"test"}, true),
-                Invoke.of("a.size() == 2", null, new Object[]{1, 2}, true),
+                Invoke.of("a.size() == 1 && a.arg(0).get().equals('test')", null, new Object[]{"test"}),
+                Invoke.of("a.size() == 2", null, new Object[]{1, 2}),
                 Invoke.of("o.asList().size() == 1", list, true),
                 Invoke.of("o.asList().get(0).equals('test')", list, true),
-                Invoke.of("!o.isNull() && a.size() > 0 && a.arg(0).get() instanceof String", "some", new Object[]{"str"}, true),
+                Invoke.of("!o.isNull() && a.size() > 0 && a.arg(0).get() instanceof String", "some", new Object[]{"str"}),
                 Invoke.of("o.asString().equals('test')", "test", true),
                 Invoke.of("o.asString().charAt(1) == ''e''", "test", true),
                 Invoke.of("o.asString().charAt(3) == ''2''", "test", false),
@@ -244,14 +241,14 @@ class ExpressionTest {
                 Invoke.of("(String)o.get().substring(0)", "A method named \"substring\" is not declared"),
                 Invoke.of("o.get() instanceof NonExistentClass", "Cannot determine simple type"),
                 Invoke.of("o.asString().charAt(1) == 'e'", "Cannot compare types \"char\" and \"java.lang.String\""),
-                Invoke.of("o.call('ensureCapacity', (long)10).isNull()", new ArrayList<>(), "ensureCapacity with params"),
-                Invoke.of("o.call('ensureCapacity', true).isNull()", new ArrayList<>(), "ensureCapacity with params")
+                new Invoke("o.call('ensureCapacity', (long)10).isNull()", new ArrayList<>(), null, false, "ensureCapacity with params"),
+                new Invoke("o.call('ensureCapacity', true).isNull()", new ArrayList<>(), null, false, "ensureCapacity with params")
         );
     }
 
     @ParameterizedTest
     @MethodSource("invokeData")
-    void testInvokeMatcher(Invoke testCase) throws Exception {
+    void testInvokeMatcher(Invoke testCase) {
         testCase.run();
     }
 
@@ -272,19 +269,26 @@ class ExpressionTest {
             return new ObjectCase(expr, target, false, error);
         }
 
-        public void run() throws Exception {
+        public void run() {
             try {
                 Predicate<Object> predicate = ExpressionFactory.createObjectPredicate(expression);
                 boolean actual = predicate.test(target);
                 assertEquals(expected, actual, "Failed expression: " + expression + " on target: " + target);
             } catch (Exception e) {
-                if (error == null) throw e;
-                if (e instanceof InvocationTargetException ite) {
-                    e = (Exception) ite.getTargetException();
+                if (error == null) {
+                    throw e;
                 }
-                assertTrue(e.getMessage().contains(error),
-                        "Expected error containing: " + error + " but got: " + e.getMessage());
+                Exception actual = unwrap(e);
+                assertTrue(actual.getMessage().contains(error),
+                        "Expected error containing: " + error + " but got: " + actual.getMessage());
             }
+        }
+
+        private static Exception unwrap(Exception e) {
+            if (e instanceof InvocationTargetException ite) {
+                return (Exception) ite.getTargetException();
+            }
+            return e;
         }
     }
 
@@ -309,7 +313,7 @@ class ExpressionTest {
                 ObjectCase.of("o.isInstance(int.class)", 1, true),
                 ObjectCase.of("o.isSameClass(int.class)", 100, true),
                 ObjectCase.of("o.isSameClass(byte.class)", 100, false),
-                ObjectCase.of("o.isSameClass(int.class)", Integer.valueOf(100), true),
+                ObjectCase.of("o.isSameClass(int.class)", 100, true),
                 ObjectCase.of("o.isInstance(long.class)", 1L, true),
                 ObjectCase.of("o.isInstance(boolean.class)", true, true),
                 ObjectCase.of("o.isInstance(double.class)", 1.0, true),
@@ -396,7 +400,7 @@ class ExpressionTest {
 
     @ParameterizedTest
     @MethodSource("objectData")
-    void testObjectPredicate(ObjectCase testCase) throws Exception {
+    void testObjectPredicate(ObjectCase testCase) {
         testCase.run();
     }
 
@@ -418,7 +422,7 @@ class ExpressionTest {
             return new FunctionCase(expr, null, returnType, null, error);
         }
 
-        public void run() throws Exception {
+        public void run() {
             try {
                 Function<Object, ?> function = ExpressionFactory.createObjectFunction(expression, returnType);
                 Object actual = function.apply(target);
@@ -480,7 +484,7 @@ class ExpressionTest {
 
     @ParameterizedTest
     @MethodSource("functionData")
-    void testObjectFunction(FunctionCase testCase) throws Exception {
+    void testObjectFunction(FunctionCase testCase) {
         testCase.run();
     }
 
@@ -499,10 +503,6 @@ class ExpressionTest {
 
         static ConsumerCase of(String expr, String error) {
             return new ConsumerCase(expr, null, null, error);
-        }
-
-        static ConsumerCase of(String expr, Object target, String error) {
-            return new ConsumerCase(expr, target, null, error);
         }
 
         public void run() throws Exception {
@@ -526,7 +526,7 @@ class ExpressionTest {
         StringBuilder sb = new StringBuilder("hello");
 
         class StatusHolder {
-            public String status = "none";
+            public final String status = "none";
         }
         StatusHolder holder = new StatusHolder();
 
@@ -557,7 +557,8 @@ class ExpressionTest {
                 ConsumerCase.of("o.unknownMethod()", "A method named \"unknownMethod\" is not declared"),
                 ConsumerCase.of("return o.asString()", "Method must not return a value"),
                 ConsumerCase.of("{ o.asList().add('1') o.asList().add('2') }", "is not a type"),
-                ConsumerCase.of("o.asList().add(123)", new ArrayList<String>(), "Argument 0 of method \"add\" is not applicable")
+                new ConsumerCase("o.asList().add(123)", new ArrayList<String>(), null,
+                        "Argument 0 of method \"add\" is not applicable")
         );
     }
 

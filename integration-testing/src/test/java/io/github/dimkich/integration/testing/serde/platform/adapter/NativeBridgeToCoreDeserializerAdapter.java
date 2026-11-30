@@ -8,6 +8,7 @@ import lombok.Getter;
 import org.springframework.lang.Nullable;
 
 @Getter
+@SuppressWarnings("deprecation")
 public class NativeBridgeToCoreDeserializerAdapter implements TestSerdeAdapter<
         NativeBridgeDeserializer,
         ByteBuffer,

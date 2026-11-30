@@ -29,7 +29,7 @@ public class PropertyInheritanceTest {
     private DynamicTestBuilder dynamicTestBuilder;
 
     @TestFactory
-    Stream<DynamicNode> tests() throws Exception {
+    Stream<DynamicNode> tests() {
         return dynamicTestBuilder.build("config/property-inheritance.xml");
     }
 

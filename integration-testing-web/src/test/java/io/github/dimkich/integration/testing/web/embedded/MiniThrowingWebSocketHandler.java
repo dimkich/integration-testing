@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * that an inbound frame is reported as handled even when {@code handleMessage} throws, so the
  * test does not hang waiting for the barrier.
  */
+@SuppressWarnings("deprecation")
 public class MiniThrowingWebSocketHandler extends TextWebSocketHandler {
     private final AtomicInteger attempts = new AtomicInteger();
 

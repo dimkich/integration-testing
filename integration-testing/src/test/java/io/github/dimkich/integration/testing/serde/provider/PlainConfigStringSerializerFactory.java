@@ -12,6 +12,7 @@ import lombok.Getter;
 import org.springframework.lang.Nullable;
 
 @Getter
+@SuppressWarnings("deprecation")
 public class PlainConfigStringSerializerFactory
         implements TestSerdeConverterFactory<Object, ByteBuffer, TestSerdeContext, ComponentRole, PlainConfig> {
 

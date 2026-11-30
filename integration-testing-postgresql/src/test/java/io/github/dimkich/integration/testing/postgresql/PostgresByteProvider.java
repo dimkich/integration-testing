@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
  * Test-only provider that demonstrates an explicit {@link Byte} serde override for a PostgreSQL
  * column.
  */
+@SuppressWarnings("deprecation")
 public final class PostgresByteProvider implements TestSerdeProviderFactory<ByteBuffer, Object,
         PostgresColumnSerdeContext, ComponentRole, StandardSerdeProperties> {
 

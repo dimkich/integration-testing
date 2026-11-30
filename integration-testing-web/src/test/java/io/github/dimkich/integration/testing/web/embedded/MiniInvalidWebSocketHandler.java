@@ -12,6 +12,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
  * frame. Separate responses let the test wait for each frame, so it covers the error path of the
  * client-side payload conversion without depending on delivery timing.
  */
+@SuppressWarnings("deprecation")
 public class MiniInvalidWebSocketHandler extends TextWebSocketHandler {
     @Override
     @SneakyThrows

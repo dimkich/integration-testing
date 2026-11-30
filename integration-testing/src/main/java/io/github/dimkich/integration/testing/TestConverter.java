@@ -35,6 +35,7 @@ public interface TestConverter {
      * @param test the test instance to convert or transform
      * @throws Exception if an error occurs during conversion
      */
+    @SuppressWarnings("RedundantThrows")
     void convert(Test test) throws Exception;
 
     /**

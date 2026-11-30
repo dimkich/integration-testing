@@ -12,7 +12,6 @@ import org.dbunit.util.xml.XmlWriter;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.UnsupportedEncodingException;
 import java.io.Writer;
 import java.nio.charset.Charset;
 
@@ -22,6 +21,7 @@ public class HumanReadableXmlWriter implements IDataSetConsumer {
     private final XmlWriter xmlWriter;
     private ITableMetaData activeMetaData;
 
+    @SuppressWarnings("RedundantThrows")
     public HumanReadableXmlWriter(OutputStream out) throws IOException {
         this(out, null);
     }

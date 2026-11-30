@@ -18,16 +18,11 @@ public class XmlFactoryFixed extends XmlFactory {
     public FromXmlParser createParser(XMLStreamReader sr) throws IOException {
         // note: should NOT move parser if already pointing to START_ELEMENT
         if (sr.getEventType() != XMLStreamConstants.START_ELEMENT) {
-            sr = _initializeXmlReader(sr);
+            _initializeXmlReader(sr);
         }
 
         // false -> not managed
-        FromXmlParser xp = new FromXmlParserFixed(_createContext(_createContentReference(sr), false),
-                _parserFeatures, _xmlParserFeatures, _objectCodec, sr, _nameProcessor);
-        if (_cfgNameForTextElement != null) {
-            xp.setXMLTextElementName(_cfgNameForTextElement);
-        }
-        return xp;
+        return createFixedParser(_createContext(_createContentReference(sr), false), sr);
     }
 
     @Override
@@ -38,13 +33,7 @@ public class XmlFactoryFixed extends XmlFactory {
         } catch (XMLStreamException e) {
             return StaxUtil.throwAsParseException(e, null);
         }
-        sr = _initializeXmlReader(sr);
-        FromXmlParser xp = new FromXmlParserFixed(ctxt, _parserFeatures, _xmlParserFeatures,
-                _objectCodec, sr, _nameProcessor);
-        if (_cfgNameForTextElement != null) {
-            xp.setXMLTextElementName(_cfgNameForTextElement);
-        }
-        return xp;
+        return createFixedParser(ctxt, sr);
     }
 
     @Override
@@ -55,13 +44,7 @@ public class XmlFactoryFixed extends XmlFactory {
         } catch (XMLStreamException e) {
             return StaxUtil.throwAsParseException(e, null);
         }
-        sr = _initializeXmlReader(sr);
-        FromXmlParser xp = new FromXmlParserFixed(ctxt, _parserFeatures, _xmlParserFeatures,
-                _objectCodec, sr, _nameProcessor);
-        if (_cfgNameForTextElement != null) {
-            xp.setXMLTextElementName(_cfgNameForTextElement);
-        }
-        return xp;
+        return createFixedParser(ctxt, sr);
     }
 
     @Override
@@ -81,13 +64,7 @@ public class XmlFactoryFixed extends XmlFactory {
         } catch (XMLStreamException e) {
             return StaxUtil.throwAsParseException(e, null);
         }
-        sr = _initializeXmlReader(sr);
-        FromXmlParser xp = new FromXmlParserFixed(ctxt, _parserFeatures, _xmlParserFeatures,
-                _objectCodec, sr, _nameProcessor);
-        if (_cfgNameForTextElement != null) {
-            xp.setXMLTextElementName(_cfgNameForTextElement);
-        }
-        return xp;
+        return createFixedParser(ctxt, sr);
     }
 
     @Override
@@ -104,7 +81,11 @@ public class XmlFactoryFixed extends XmlFactory {
         } catch (XMLStreamException e) {
             return StaxUtil.throwAsParseException(e, null);
         }
-        sr = _initializeXmlReader(sr);
+        return createFixedParser(ctxt, sr);
+    }
+
+    private FromXmlParser createFixedParser(IOContext ctxt, XMLStreamReader sr) throws IOException {
+        _initializeXmlReader(sr);
         FromXmlParser xp = new FromXmlParserFixed(ctxt, _parserFeatures, _xmlParserFeatures,
                 _objectCodec, sr, _nameProcessor);
         if (_cfgNameForTextElement != null) {

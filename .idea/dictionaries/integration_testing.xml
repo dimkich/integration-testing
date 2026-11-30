@@ -1,66 +1,358 @@
 <component name="ProjectDictionaryState">
   <dictionary name="integration_testing">
     <words>
+      <w>AAAAAAAAAAA</w>
+      <w>AAFF</w>
+      <w>ABCDEF</w>
+      <w>ABSTTL</w>
+      <w>AFFFF</w>
       <w>AQID</w>
       <w>Asynchrony</w>
       <w>BAUG</w>
+      <w>BIGSERIAL</w>
+      <w>BITOP</w>
+      <w>BLMOVE</w>
+      <w>BRPOP</w>
       <w>BTCUSD</w>
+      <w>BUSYKEY</w>
+      <w>BYBOX</w>
       <w>BYLEX</w>
       <w>BYSCORE</w>
+      <w>Bhcn</w>
+      <w>CDPATH</w>
+      <w>Canonicalizes</w>
+      <w>DFAKE</w>
       <w>Delegatee</w>
       <w>Demin</w>
+      <w>Dorg</w>
+      <w>Dsmb</w>
+      <w>ERRORLEVEL</w>
+      <w>EXAT</w>
+      <w>EXPIREAT</w>
       <w>FAKETIME</w>
+      <w>FFFF</w>
+      <w>FFFFFFF</w>
+      <w>FLUSHALL</w>
+      <w>FLUSHDB</w>
       <w>FQCN</w>
+      <w>FROMMEMBER</w>
       <w>Faketime</w>
+      <w>Fzaz</w>
+      <w>GAZP</w>
+      <w>GC'd</w>
+      <w>GCLCD</w>
+      <w>GEOADD</w>
+      <w>GEOSEARCHSTORE</w>
+      <w>GETSET</w>
+      <w>Geohash</w>
+      <w>Glud</w>
+      <w>Glzd</w>
+      <w>Gobjects</w>
       <w>Gpzb</w>
+      <w>Gxhd</w>
+      <w>Gxhe</w>
+      <w>HDEL</w>
+      <w>HEXISTS</w>
+      <w>HEXPIRE</w>
+      <w>HGETALL</w>
+      <w>HLEN</w>
+      <w>HPERSIST</w>
+      <w>HPEXPIREAT</w>
+      <w>HPTTL</w>
+      <w>HTTL</w>
       <w>Hant</w>
+      <w>IDLETIME</w>
+      <w>INCRBY</w>
+      <w>Ijoib</w>
       <w>Instantiator</w>
       <w>Intpbn</w>
+      <w>JAVACMD</w>
+      <w>Jpbmc</w>
+      <w>Jvbnpl</w>
+      <w>Jvcm</w>
+      <w>KEEPREF</w>
+      <w>KEEPTTL</w>
+      <w>LINSERT</w>
+      <w>LLEN</w>
+      <w>LMOVE</w>
+      <w>LPOP</w>
+      <w>LPUSHX</w>
+      <w>LREM</w>
+      <w>LSET</w>
+      <w>Liveness</w>
+      <w>Lkpz</w>
       <w>MOEX</w>
       <w>MYCUSTOMCMD</w>
+      <w>Markable</w>
       <w>Monitorable</w>
+      <w>NODELAY</w>
+      <w>NOMKSTREAM</w>
+      <w>Nlcl</w>
+      <w>Nvbi</w>
+      <w>ORDINALITY</w>
+      <w>OXXX</w>
+      <w>PEXPIRE</w>
+      <w>PEXPIREAT</w>
+      <w>PFADD</w>
+      <w>PFCOUNT</w>
+      <w>PFMERGE</w>
+      <w>PSETEX</w>
+      <w>PSUBSCRIBE</w>
+      <w>PTHREAD</w>
+      <w>PXAT</w>
       <w>Playtika</w>
+      <w>Pnhtb</w>
       <w>Postgre</w>
+      <w>REPLCONF</w>
+      <w>RPOP</w>
+      <w>RPOPLPUSH</w>
+      <w>RPUSH</w>
+      <w>RPUSHX</w>
+      <w>Rebalance</w>
       <w>Repro</w>
+      <w>Rlcg</w>
+      <w>Rlcklk</w>
+      <w>Rpdm</w>
       <w>SBER</w>
+      <w>SCARD</w>
+      <w>SDIFFSTORE</w>
+      <w>SETBIT</w>
+      <w>SETEX</w>
+      <w>SETNX</w>
+      <w>SETRANGE</w>
+      <w>SINTERSTORE</w>
+      <w>SMOVE</w>
+      <w>SPUBLISH</w>
+      <w>SQL's</w>
+      <w>SREM</w>
+      <w>STOREDIST</w>
+      <w>SUNIONSTORE</w>
+      <w>SWAPDB</w>
+      <w>Sqls</w>
+      <w>TQBR</w>
       <w>TQCB</w>
+      <w>Timestamptz</w>
+      <w>Timetz</w>
+      <w>UTIME</w>
+      <w>UZXN</w>
+      <w>Unconfigured</w>
       <w>Uninterruptibly</w>
+      <w>Upserted</w>
+      <w>Utbm</w>
+      <w>Vjcm</w>
+      <w>Whhc</w>
       <w>Wrappable</w>
+      <w>Wxvc</w>
+      <w>XADD</w>
+      <w>XDEL</w>
+      <w>XDELEX</w>
+      <w>XLEN</w>
+      <w>XORMASK</w>
+      <w>XTRIM</w>
+      <w>Xgub</w>
+      <w>Xhwa</w>
+      <w>Xllcn</w>
+      <w>ZCARD</w>
+      <w>ZDIFFSTORE</w>
+      <w>ZINCRBY</w>
+      <w>ZINTERSTORE</w>
+      <w>ZPOPMAX</w>
+      <w>ZPOPMIN</w>
       <w>ZRANGESTORE</w>
+      <w>ZREM</w>
+      <w>ZREMRANGEBYLEX</w>
+      <w>ZREMRANGEBYRANK</w>
+      <w>ZREMRANGEBYSCORE</w>
+      <w>ZSET</w>
+      <w>ZUNIONSTORE</w>
+      <w>Zabcdefghijklmnopqrstuvwxyz</w>
+      <w>Zhbg</w>
+      <w>Zlbn</w>
       <w>aarch</w>
+      <w>acks</w>
+      <w>alnum</w>
+      <w>appname</w>
+      <w>arities</w>
       <w>asynchrony</w>
+      <w>attgenerated</w>
+      <w>attidentity</w>
+      <w>attisdropped</w>
+      <w>attname</w>
+      <w>attnum</w>
+      <w>attrelid</w>
+      <w>atttypid</w>
       <w>bbpojo</w>
       <w>bbser</w>
+      <w>bigserial</w>
+      <w>blmove</w>
+      <w>bnat</w>
+      <w>bparts</w>
+      <w>brec</w>
+      <w>brplp</w>
+      <w>buildx</w>
       <w>cbuf</w>
+      <w>cmlu</w>
       <w>ctxt</w>
+      <w>daterange</w>
+      <w>ddoub</w>
+      <w>deallocation</w>
       <w>decapitalized</w>
       <w>delegatee</w>
+      <w>delex</w>
+      <w>demin</w>
       <w>deser</w>
+      <w>desynchronize</w>
+      <w>diff'ы</w>
       <w>dimkich</w>
+      <w>disambiguates</w>
+      <w>diskless</w>
+      <w>dists</w>
+      <w>drange</w>
+      <w>dups</w>
+      <w>eebc</w>
+      <w>endlocal</w>
+      <w>evenodd</w>
+      <w>exat</w>
+      <w>expireat</w>
       <w>faketime</w>
+      <w>firstword</w>
+      <w>flushdb</w>
+      <w>fqcn</w>
+      <w>geohash</w>
+      <w>getset</w>
       <w>handshaker</w>
+      <w>hexpire</w>
       <w>hexpired</w>
+      <w>hget</w>
       <w>hset</w>
+      <w>iface</w>
+      <w>ifeq</w>
+      <w>ihash</w>
+      <w>incrby</w>
+      <w>indisprimary</w>
+      <w>indkey</w>
+      <w>indrelid</w>
       <w>instantiator</w>
+      <w>intr</w>
+      <w>itjson</w>
+      <w>itrow</w>
+      <w>ittl</w>
+      <w>izset</w>
+      <w>jgen</w>
+      <w>keepable</w>
+      <w>keepttl</w>
       <w>keyevent</w>
+      <w>leet</w>
+      <w>lexl</w>
       <w>libfaketime</w>
+      <w>liveness</w>
+      <w>lmove</w>
       <w>loopback</w>
+      <w>lpop</w>
       <w>lpush</w>
+      <w>lpushx</w>
+      <w>lrem</w>
+      <w>lsdm</w>
+      <w>lseg</w>
+      <w>lsegs</w>
+      <w>lset</w>
+      <w>ludm</w>
+      <w>markable</w>
+      <w>member'ов</w>
+      <w>memoizes</w>
+      <w>moex</w>
+      <w>mset</w>
+      <w>msetnx</w>
+      <w>namme</w>
       <w>noid</w>
+      <w>nokey</w>
+      <w>nomkstream</w>
+      <w>noncompliant</w>
       <w>novalue</w>
+      <w>nspname</w>
+      <w>numrange</w>
+      <w>numrng</w>
+      <w>objid</w>
+      <w>objkey</w>
       <w>offset</w>
+      <w>offset'а</w>
       <w>offset'ами</w>
       <w>offset'ов</w>
       <w>offset'ы</w>
       <w>oversized</w>
+      <w>pexpire</w>
+      <w>plpgsql</w>
+      <w>pmessage</w>
+      <w>popmax</w>
+      <w>popmin</w>
+      <w>psetex</w>
+      <w>pthread</w>
+      <w>pttl</w>
+      <w>pxat</w>
+      <w>readarray</w>
+      <w>rebalance</w>
+      <w>rebalances</w>
       <w>rebalancing</w>
+      <w>refobjid</w>
+      <w>relkind</w>
+      <w>relname</w>
+      <w>relnamespace</w>
+      <w>renamenx</w>
+      <w>replicator's</w>
+      <w>rneg</w>
+      <w>rplp</w>
+      <w>rpop</w>
+      <w>rpush</w>
+      <w>rpushx</w>
       <w>sadd</w>
+      <w>sdiff</w>
+      <w>setex</w>
+      <w>setlocal</w>
+      <w>setnx</w>
+      <w>setval</w>
+      <w>shellness</w>
+      <w>smallserial</w>
+      <w>smove</w>
+      <w>sqls</w>
+      <w>srem</w>
+      <w>strpos</w>
+      <w>strrec</w>
       <w>subprotocol</w>
       <w>subprotocols</w>
+      <w>sunion</w>
+      <w>suppressable</w>
+      <w>te'st</w>
+      <w>thirdparty</w>
+      <w>thiz</w>
       <w>throwables</w>
+      <w>timestamptz</w>
+      <w>timetz</w>
+      <w>tsrange</w>
+      <w>tsrng</w>
+      <w>tstzrange</w>
+      <w>tstzrng</w>
+      <w>tsvector</w>
+      <w>ttls</w>
+      <w>typbasetype</w>
+      <w>typcategory</w>
+      <w>typdelim</w>
+      <w>typelem</w>
+      <w>typname</w>
+      <w>typrelid</w>
+      <w>typtype</w>
+      <w>ulimit</w>
+      <w>unconfigured</w>
+      <w>unioned</w>
+      <w>unwrapper</w>
       <w>utype</w>
+      <w>varbit</w>
       <w>whoami</w>
+      <w>xmlr</w>
       <w>zadd</w>
+      <w>zdiff</w>
+      <w>zrange</w>
+      <w>zset</w>
+      <w>zunion</w>
     </words>
   </dictionary>
 </component>

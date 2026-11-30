@@ -64,6 +64,7 @@ import static org.mockito.Mockito.when;
 
 @Configuration
 @Import({RedisReplicationMockFacade.class, RedisReplicatorSpyProcessor.class})
+@SuppressWarnings("deprecation")
 public class RedisTestConfig {
     /** Envelope written by {@link #binaryValueSerializer} and decoded by the test schema. */
     public static final String BINARY_VALUE_ENVELOPE = "{VER(1)}{LEN(INT, BE)}{CONTENT}";
@@ -361,6 +362,7 @@ public class RedisTestConfig {
         private final TestSerdeConverter<ByteBuffer, Object, TestSerdeContext> deserializer;
 
         @Override
+        @SuppressWarnings("NullableProblems")
         public byte[] serialize(TestRedisDto value) {
             return TestSerdeConverter.toByteArray(serializer.convert(value, TestSerdeContext.EMPTY));
         }

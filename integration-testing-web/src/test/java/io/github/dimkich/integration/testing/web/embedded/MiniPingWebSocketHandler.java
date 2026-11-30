@@ -13,6 +13,7 @@ import java.nio.ByteBuffer;
  * Endpoint of the embedded test application that sends a ping followed by a welcome frame. It
  * covers the pong response of the test WebSocket client.
  */
+@SuppressWarnings("deprecation")
 public class MiniPingWebSocketHandler extends TextWebSocketHandler {
     @Override
     @SneakyThrows

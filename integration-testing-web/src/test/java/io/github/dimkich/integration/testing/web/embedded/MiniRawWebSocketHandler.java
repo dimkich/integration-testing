@@ -10,6 +10,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
  * Endpoint of the embedded test application that sends no initial frame and echoes text payloads
  * without JSON conversion. It covers string payloads and the absence of a welcome frame.
  */
+@SuppressWarnings("deprecation")
 public class MiniRawWebSocketHandler extends TextWebSocketHandler {
     @Override
     @SneakyThrows

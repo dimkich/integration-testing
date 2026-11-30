@@ -304,11 +304,11 @@ static class Config {
 
 **Why this is useful:**
 
-| Problem                                               | Solution via `custom`               |
-|-------------------------------------------------------|-------------------------------------|
+| Problem                                             | Solution via `custom`               |
+|-----------------------------------------------------|-------------------------------------|
 | Complex objects in `result` are hard to read in XML | Add `custom` with brief description |
-| Need to store metadata for debugging                  | Store in `custom`                   |
-| Additional information needed for report              | Add to `custom`                     |
+| Need to store metadata for debugging                | Store in `custom`                   |
+| Additional information needed for report            | Add to `custom`                     |
 
 **XML example with custom:**
 

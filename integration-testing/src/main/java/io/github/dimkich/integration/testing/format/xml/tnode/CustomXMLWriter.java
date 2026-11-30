@@ -147,7 +147,7 @@ public class CustomXMLWriter extends XMLWriter {
 
     @Override
     @SneakyThrows
-    protected void writeAttribute(String qualifiedName, String value) throws IOException {
+    protected void writeAttribute(String qualifiedName, String value) {
         charArrayWriter.reset();
         xmlWriter.writeAttribute(qualifiedName, value);
         xmlWriter.flush();

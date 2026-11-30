@@ -122,7 +122,7 @@ public class ExpressionFactory {
     }
 
     /**
-     * Creates a {@link Consumer} to execute side-effect operations on an object.
+     * Creates a {@link Consumer} to execute side effect operations on an object.
      *
      * @param exp the expression logic (supports multi-statement blocks).
      *            Available variable: {@code o} ({@link ObjectWrapper}).

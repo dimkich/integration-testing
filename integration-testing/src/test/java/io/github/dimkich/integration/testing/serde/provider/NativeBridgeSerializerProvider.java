@@ -8,6 +8,7 @@ import lombok.Getter;
 import org.springframework.lang.Nullable;
 
 @Getter
+@SuppressWarnings("deprecation")
 public class NativeBridgeSerializerProvider
         implements TestSerdeProviderFactory<Object, ByteBuffer, TestSerdeContext, ComponentRole,
         StandardSerdeProperties> {

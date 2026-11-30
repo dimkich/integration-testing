@@ -348,7 +348,7 @@ public class XorMaskSegmentProvider implements BinarySegmentProvider {
 
     @Override
     public BinarySegment create(List<String> params) {
-        byte mask = (byte) Integer.decode(params.get(0)).intValue();
+        byte mask = (byte) Integer.decode(params.getFirst()).intValue();
         return new XorMaskSegment(mask);
     }
 }

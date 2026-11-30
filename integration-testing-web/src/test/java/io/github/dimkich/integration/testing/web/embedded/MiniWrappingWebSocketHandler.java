@@ -11,6 +11,7 @@ import org.springframework.web.socket.handler.WebSocketHandlerDecorator;
  * Decorator that replaces the message object before delegating. It covers that one inbound frame
  * is counted as handled once even when the handler chain does not share the message instance.
  */
+@SuppressWarnings("deprecation")
 public class MiniWrappingWebSocketHandler extends WebSocketHandlerDecorator {
 
     /**

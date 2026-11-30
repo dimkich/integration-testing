@@ -14,7 +14,7 @@ import java.util.Map;
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonRootName("root")
-@Getter(onMethod_ = @JsonInclude(value = JsonInclude.Include.ALWAYS))
+@Getter(onMethod_ = @JsonInclude)
 public class IncludeAlways {
     private Integer id;
     private String code;

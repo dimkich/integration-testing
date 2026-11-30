@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.wait.completion.queue.like;
 
 import io.github.dimkich.integration.testing.expression.PointcutId;
+import io.github.dimkich.integration.testing.wait.completion.QueueLikeAwait;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.implementation.bytecode.assign.Assigner;
 

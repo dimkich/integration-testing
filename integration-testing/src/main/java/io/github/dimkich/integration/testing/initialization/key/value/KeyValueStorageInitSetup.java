@@ -103,6 +103,7 @@ public class KeyValueStorageInitSetup implements InitSetup<KeyValueStorageInit, 
      * @throws Exception if clearing storage fails or if loading data into storage fails
      */
     @Override
+    @SuppressWarnings("RedundantThrows")
     public void apply(KeyValueStorageInitState oldState, KeyValueStorageInitState newState, Test test) throws Exception {
         for (Map.Entry<KeyValueDataStorage, KeyValueStorageInitState.StorageState> entry : newState.getStorageStates().entrySet()) {
             KeyValueDataStorage storage = entry.getKey();

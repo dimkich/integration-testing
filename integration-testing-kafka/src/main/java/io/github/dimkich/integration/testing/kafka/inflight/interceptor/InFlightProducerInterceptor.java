@@ -86,7 +86,7 @@ public class InFlightProducerInterceptor implements ProducerInterceptor<Object, 
     /**
      * Discards buffered transactional offsets when the producer is closed. A
      * producer may be closed without committing/aborting (e.g. abandoned
-     * transaction or container teardown); without this, its pending offsets would
+     * transaction or container teardown); without this, it's pending offsets would
      * leak in this cluster's transaction tracker.
      */
     @Override

@@ -10,6 +10,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
  * Endpoint of the embedded test application that answers with one text message split into two
  * WebSocket fragments. It covers the assembly of fragmented frames by the test WebSocket client.
  */
+@SuppressWarnings("deprecation")
 public class MiniFragmentWebSocketHandler extends TextWebSocketHandler {
     @Override
     @SneakyThrows

@@ -11,6 +11,7 @@ import lombok.Getter;
 import org.springframework.lang.Nullable;
 
 @Getter
+@SuppressWarnings("deprecation")
 public class TaggedRecordDeserializerProvider
         implements TestSerdeProviderFactory<ByteBuffer, Object, TestSerdeContext, ComponentRole,
         TestRecordProperties> {

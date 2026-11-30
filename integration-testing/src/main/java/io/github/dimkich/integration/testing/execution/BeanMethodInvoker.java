@@ -84,8 +84,6 @@ public class BeanMethodInvoker {
             ReflectionUtils.makeAccessible(method);
             log.debug("Invoke bean '{}' method '{}' with args {}", call.getBean(), call.getMethod(), args);
             return method.invoke(target, args.toArray());
-        } catch (InvocationTargetException e) {
-            throw e;
         } catch (IllegalAccessException | IllegalArgumentException e) {
             throw new IllegalStateException(String.format(
                     "Failed to invoke method '%s' on bean '%s'", call.getMethod(), call.getBean()), e);

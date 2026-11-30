@@ -6,6 +6,7 @@ import java.nio.ByteBuffer;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -51,6 +52,7 @@ class TestSerdeConverterTest {
         ByteBuffer buffer = TestSerdeConverter.wrap(new byte[]{1, 2, 3});
 
         byte[] bytes = TestSerdeConverter.toByteArray(buffer);
+        assertNotNull(bytes);
         bytes[0] = 42;
 
         assertEquals(1, buffer.get(0));

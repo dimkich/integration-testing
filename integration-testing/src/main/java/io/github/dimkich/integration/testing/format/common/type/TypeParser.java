@@ -39,7 +39,9 @@ public class TypeParser {
     public Type parse(String typeDesc) {
         Tokenizer tokenizer = new Tokenizer(typeDesc);
         Type type = getType(tokenizer);
-        while (tokenizer.nextToken() != Tokenizer.Token.EOF) {
+        Tokenizer.Token token = tokenizer.nextToken();
+        while (token != Tokenizer.Token.EOF) {
+            token = tokenizer.nextToken();
         }
         return type;
     }

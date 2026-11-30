@@ -30,7 +30,7 @@ public class PolymorphicAsPropertyTypeSerializer extends AsPropertyTypeSerialize
 
     @Override
     @SneakyThrows
-    public WritableTypeId writeTypePrefix(JsonGenerator gen, WritableTypeId idMetadata) throws IOException {
+    public WritableTypeId writeTypePrefix(JsonGenerator gen, WritableTypeId idMetadata) {
         ToXmlGenerator generator = (ToXmlGenerator) gen;
         WritableTypeId id = null;
         switch (idMetadata.valueShape) {

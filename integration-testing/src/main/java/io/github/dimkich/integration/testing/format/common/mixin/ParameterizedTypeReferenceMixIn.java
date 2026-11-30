@@ -19,16 +19,16 @@ import java.util.concurrent.ConcurrentHashMap;
 @JsonSerialize(using = ParameterizedTypeReferenceMixIn.Serializer.class)
 @JsonDeserialize(using = ParameterizedTypeReferenceMixIn.Deserializer.class)
 public class ParameterizedTypeReferenceMixIn {
-    static class Serializer extends StdScalarSerializer<ParameterizedTypeReference> {
+    static class Serializer extends StdScalarSerializer<ParameterizedTypeReference<?>> {
         private final TypeGenerator typeGenerator;
 
         public Serializer(TypeGenerator typeGenerator) {
-            super(ParameterizedTypeReference.class);
+            super(ParameterizedTypeReference.class, false);
             this.typeGenerator = typeGenerator;
         }
 
         @Override
-        public void serialize(ParameterizedTypeReference value, JsonGenerator gen, SerializerProvider provider) throws IOException {
+        public void serialize(ParameterizedTypeReference<?> value, JsonGenerator gen, SerializerProvider provider) throws IOException {
             gen.writeString(typeGenerator.generate(value.getType(), provider.getConfig()));
         }
     }
