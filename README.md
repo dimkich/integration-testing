@@ -19,7 +19,7 @@ Kafka messages, HTTP/SSE/WebSocket endpoints, time and asynchronous processing.
 ## Requirements
 
 - JDK 17 or newer.
-- Spring Boot 3.0–4.0. Spring Boot 2 is not supported.
+- Spring Boot 3.0–4.2. Spring Boot 2 is not supported.
 
 ## Compatibility
 
@@ -32,6 +32,8 @@ Kafka messages, HTTP/SSE/WebSocket endpoints, time and asynchronous processing.
 | 3.4.X       | 2024.0.x     | 3.1.X                   |
 | 3.5.X       | 2025.0.x     | 3.1.X                   |
 | 4.0.X       | 2025.1.x     | 4.0.X                   |
+| 4.1.X       | 2025.1.x     | 4.1.X                   |
+| 4.2.X       | 2026.0.x     | 4.1.X                   |
 
 The artifact is built against Spring Boot 3.1.12 and works on every line above; no dependency
 version pins are required.

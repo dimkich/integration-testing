@@ -13,7 +13,7 @@ over a real loopback network: HTTP requests, Server-Sent Events and WebSocket.
 </dependency>
 ```
 
-The module works on Spring Boot 3.0–4.0. On Boot 4 `@AutoConfigureMockMvc` requires
+The module works on Spring Boot 3.0–4.2. On Boot 4 `@AutoConfigureMockMvc` requires
 `spring-boot-starter-webmvc-test`: the annotation and `MockMvcBuilderCustomizer` moved to
 `org.springframework.boot.webmvc.test.autoconfigure`. `RestTemplateCustomizer` lives in
 `org.springframework.boot.restclient` on Boot 4 (artifact `spring-boot-restclient`), and

@@ -1,7 +1,9 @@
 package io.github.dimkich.integration.testing.web.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.dimkich.integration.testing.web.boot.BootClassResolver;
 import io.github.dimkich.integration.testing.web.boot.BootHttpHeaders;
+import lombok.SneakyThrows;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -158,9 +160,23 @@ final class HttpMessageCodec {
         list.add(new ByteArrayHttpMessageConverter());
         list.add(new StringHttpMessageConverter(StandardCharsets.UTF_8));
         list.add(new FormHttpMessageConverter());
+        addMultipartConverter(list);
         MappingJackson2HttpMessageConverter jackson = new MappingJackson2HttpMessageConverter(objectMapper);
         jackson.setDefaultCharset(StandardCharsets.UTF_8);
         list.add(jackson);
         return list;
+    }
+
+    /**
+     * Since Spring Framework 7.1 multipart bodies use a dedicated converter instead of
+     * {@link FormHttpMessageConverter}. The class is absent on older lines, so it is resolved by name.
+     */
+    @SneakyThrows
+    private static void addMultipartConverter(List<HttpMessageConverter<?>> list) {
+        Class<?> type = BootClassResolver.resolve(
+                "org.springframework.http.converter.multipart.MultipartHttpMessageConverter");
+        if (type != null) {
+            list.add((HttpMessageConverter<?>) type.getDeclaredConstructor().newInstance());
+        }
     }
 }

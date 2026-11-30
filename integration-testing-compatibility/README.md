@@ -2,14 +2,16 @@
 
 `integration-testing-compatibility` is a standalone Maven reactor that runs the library test
 sources against the installed `0.4.0` artifact on every supported Spring Boot line. A line is a
-directory (`boot-3.0` … `boot-4.0`) with five cells (`core`, `postgresql`, `redis`, `kafka`,
+directory (`boot-3.0` … `boot-4.2`) with five cells (`core`, `postgresql`, `redis`, `kafka`,
 `web`). The library main code is never recompiled, so the matrix checks the exact artifact users
 get.
 
 The `boot-4.0` line runs on Spring Boot 4.0, Spring Cloud 2025.1 and Playtika Testcontainers 4.0.
-Boot 4 ships JUnit 6, so the line overrides Surefire to 3.5.6. It also pins BouncyCastle to 1.78.1:
-otherwise the test classpath mixes a newer `bcprov` with the `bcpkix` pulled by the installed web
-artifact.
+The `boot-4.1` line runs on Spring Boot 4.1, the same Spring Cloud 2025.1 line and Playtika
+Testcontainers 4.1. The `boot-4.2` line runs on Spring Boot 4.2, Spring Cloud 2026.0 and Playtika
+Testcontainers 4.1. Boot 4 ships JUnit 6, so all three lines override Surefire to 3.5.6. They also
+pin BouncyCastle to 1.78.1: otherwise the test classpath mixes a newer `bcprov` with the `bcpkix`
+pulled by the installed web artifact.
 
 Each leaf directory is named after its artifact: `boot-3.0/boot-3.0-core` has the artifact ID
 `boot-3.0-core`, and the line parent is `boot-3.0`.

@@ -13,7 +13,7 @@
 </dependency>
 ```
 
-Модуль работает на Spring Boot 3.0–4.0. На Boot 4 для `@AutoConfigureMockMvc` нужен
+Модуль работает на Spring Boot 3.0–4.2. На Boot 4 для `@AutoConfigureMockMvc` нужен
 `spring-boot-starter-webmvc-test`: аннотация и `MockMvcBuilderCustomizer` переехали в пакет
 `org.springframework.boot.webmvc.test.autoconfigure`. `RestTemplateCustomizer` на Boot 4
 находится в `org.springframework.boot.restclient` (артефакт `spring-boot-restclient`),
