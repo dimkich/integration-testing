@@ -88,7 +88,8 @@ public class WebProperties {
         private Duration requestTimeout = Duration.ofSeconds(30);
 
         /**
-         * Timeout of an SSE subscription or a WebSocket handshake.
+         * Default timeout of an SSE subscription or a WebSocket handshake. A connection
+         * declaration can override it with its own {@code connectTimeout}.
          */
         private Duration connectTimeout = Duration.ofSeconds(5);
 

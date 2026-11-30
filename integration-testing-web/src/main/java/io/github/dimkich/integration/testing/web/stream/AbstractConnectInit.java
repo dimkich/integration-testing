@@ -7,6 +7,8 @@ import lombok.Setter;
 import lombok.ToString;
 import org.springframework.http.RequestEntity;
 
+import java.time.Duration;
+
 /**
  * Common declaration of a streaming connection to the system under test: an SSE subscription or
  * a WebSocket connection. The connection is described by an ordinary request, so headers, cookies
@@ -55,6 +57,25 @@ public abstract class AbstractConnectInit extends TestInit {
      */
     @ToString.Include
     private String dataType;
+
+    /**
+     * Timeout of opening this connection: the wait for SSE response headers or for the WebSocket
+     * handshake. For a WebSocket connection the same value also bounds sending a frame.
+     * <p>
+     * When empty, the client-wide {@code integration.testing.web.client.connect-timeout} is used.
+     * The value is an ISO-8601 duration, for example {@code PT1S} or {@code PT30S}.
+     * <p>
+     * XML Example:
+     * <pre>{@code
+     * <init type="WebSocketConnect" clear="false">
+     *     <connectTimeout>PT1S</connectTimeout>
+     *     <connection>slow-ws</connection>
+     *     <request>...</request>
+     * </init>
+     * }</pre>
+     */
+    @ToString.Include
+    private Duration connectTimeout;
 
     /**
      * Closes all connections of the transport before opening this one.

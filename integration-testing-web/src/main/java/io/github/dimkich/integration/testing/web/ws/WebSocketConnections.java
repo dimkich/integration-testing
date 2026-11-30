@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * clients are declared, the connection element specifies the client by name.
  */
 public class WebSocketConnections extends AbstractConnectionRegistry<WebSocketConnection> {
-    private final Duration connectTimeout;
+    private final Duration defaultConnectTimeout;
     private final Duration firstFrameTimeout;
     private final WsDelivery delivery;
 
@@ -33,14 +33,14 @@ public class WebSocketConnections extends AbstractConnectionRegistry<WebSocketCo
      *
      * @param clients           clients declared by the test
      * @param testMessages      captured message queue
-     * @param connectTimeout    connection and handshake timeout
+     * @param connectTimeout    default connection and handshake timeout
      * @param firstFrameTimeout maximum wait for WebSocket readiness after the handshake
      * @param delivery          delivery state shared with instrumentation hooks
      */
     public WebSocketConnections(TestHttpClients clients, TestMessages testMessages,
                                 Duration connectTimeout, Duration firstFrameTimeout, WsDelivery delivery) {
         super(clients, testMessages, "WebSocket", WebSocketConnection.class);
-        this.connectTimeout = connectTimeout;
+        this.defaultConnectTimeout = connectTimeout;
         this.firstFrameTimeout = firstFrameTimeout;
         this.delivery = delivery;
     }
@@ -123,9 +123,10 @@ public class WebSocketConnections extends AbstractConnectionRegistry<WebSocketCo
 
     @Override
     protected StreamingConnection openConnection(TestHttpClient client, Consumer<AbstractMessage> sink,
-                                                 String connection, RequestEntity<?> request, Type dataType) {
+                                                 String connection, RequestEntity<?> request, Type dataType,
+                                                 Duration connectTimeout) {
         WebSocketConnection next = new WebSocketConnection(client, sink, connection, request, dataType,
-                connectTimeout, firstFrameTimeout, delivery);
+                connectTimeout == null ? defaultConnectTimeout : connectTimeout, firstFrameTimeout, delivery);
         next.open();
         return next;
     }

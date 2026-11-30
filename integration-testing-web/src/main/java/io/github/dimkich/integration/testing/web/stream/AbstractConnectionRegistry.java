@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.RequestEntity;
 
 import java.lang.reflect.Type;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -76,7 +77,7 @@ public abstract class AbstractConnectionRegistry<C extends StreamingConnection> 
             replace(connection, previous, client);
         }
         C next = connectionType.cast(openConnection(client, this::publish, connection, init.getRequest(),
-                dataType));
+                dataType, init.getConnectTimeout()));
         connections.put(connection, next);
     }
 
@@ -112,15 +113,17 @@ public abstract class AbstractConnectionRegistry<C extends StreamingConnection> 
     /**
      * Opens a new connection. The returned connection is already open.
      *
-     * @param client     client of the connection
-     * @param sink       consumer of captured messages
-     * @param connection connection name
-     * @param request    connection request
-     * @param dataType   type of the captured payload, may be {@code null}
+     * @param client           client of the connection
+     * @param sink             consumer of captured messages
+     * @param connection       connection name
+     * @param request          connection request
+     * @param dataType         type of the captured payload, may be {@code null}
+     * @param connectTimeout   per-connection timeout, {@code null} means the registry default
      * @return opened connection
      */
     protected abstract StreamingConnection openConnection(TestHttpClient client, Consumer<AbstractMessage> sink,
-                                                          String connection, RequestEntity<?> request, Type dataType);
+                                                          String connection, RequestEntity<?> request, Type dataType,
+                                                          Duration connectTimeout);
 
     /**
      * Clears the delivery state of the transport.

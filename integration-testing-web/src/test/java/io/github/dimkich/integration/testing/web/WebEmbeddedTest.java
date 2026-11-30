@@ -10,6 +10,7 @@ import io.github.dimkich.integration.testing.wait.completion.MethodCountingAwait
 import io.github.dimkich.integration.testing.web.client.TestHttpClientCustomizer;
 import io.github.dimkich.integration.testing.web.dto.ChargeResponse;
 import io.github.dimkich.integration.testing.web.dto.ChatMessage;
+import io.github.dimkich.integration.testing.web.embedded.MiniConnectionProbe;
 import io.github.dimkich.integration.testing.web.embedded.MiniWebSocketConfig;
 import io.github.dimkich.integration.testing.web.miniapp.MiniApi;
 import io.github.dimkich.integration.testing.web.miniapp.MiniApplication;
@@ -58,21 +59,26 @@ import java.util.stream.Stream;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @ActiveProfiles("test")
-// first-frame and delivery timeouts are shortened to keep the suite fast; connect-timeout is
-// 5s because web-embedded.xml asserts "PT5S" in handshake and SSE timeout diagnostics; the mock
-// server body limit is reduced so the limit tests do not send megabytes.
+// The first-frame and delivery timeouts are shortened to keep the suite fast. The connect timeout
+// is generous for ordinary connections, because the first TLS handshake on a loaded machine can
+// take seconds; the timeout diagnostics override it per connection with one second. The mock server
+// body limit is reduced so the limit tests do not send megabytes.
 @TestPropertySource(properties = {
         "integration.testing.web.max-content-length=4KB",
         "integration.testing.web.client.first-frame-timeout=1s",
-        "integration.testing.web.client.connect-timeout=5s",
+        "integration.testing.web.client.connect-timeout=30s",
         "integration.testing.web.client.delivery-timeout=1s"
 })
 public class WebEmbeddedTest {
     @Autowired
     private DynamicTestBuilder dynamicTestBuilder;
 
+    @Autowired
+    private MiniConnectionProbe miniConnectionProbe;
+
     @TestFactory
     Stream<DynamicNode> tests() {
+        miniConnectionProbe.warmUpSecureWebSocket();
         return dynamicTestBuilder.build("web-embedded.xml");
     }
 

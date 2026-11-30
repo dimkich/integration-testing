@@ -275,7 +275,8 @@ The `client` attribute selects the client that opens the connection. It can be o
 single client is declared; with several clients an init without the attribute fails and lists the
 available names. When `connection` is omitted, the name `default` is used. An init without
 `request` does not open a connection: with `clear="true"` it only closes connections of that
-transport.
+transport. The optional `<connectTimeout>` element overrides the client-wide `connect-timeout` for
+this connection; the value is an ISO-8601 duration, for example `PT1S`.
 
 Received events and frames are asserted with ordinary outbound messages:
 
@@ -351,6 +352,8 @@ integration:
 `request-timeout` limits an ordinary HTTP request, `connect-timeout` limits an SSE subscription,
 the WebSocket handshake and sending a WebSocket frame, and `delivery-timeout` limits waiting for
 events and frames written by the application, including the handling of frames sent by the test.
+A connection declaration can override `connect-timeout` with its own `connectTimeout` element; see
+the init elements above.
 
 `first-frame-timeout` limits the wait for WebSocket readiness after the handshake. For Spring
 WebSocket the client waits until the application has completed connection setup and sent the initial

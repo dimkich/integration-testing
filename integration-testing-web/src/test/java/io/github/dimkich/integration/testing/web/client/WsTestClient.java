@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.web.client;
 
 import io.github.dimkich.integration.testing.web.server.WebServerManager;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -23,12 +24,54 @@ import java.util.concurrent.TimeUnit;
 /**
  * JDK WebSocket client used as the system under test in web module tests.
  */
+@Slf4j
 @RequiredArgsConstructor
 public class WsTestClient {
     private final WebServerManager manager;
     private final BlockingQueue<Object> messages = new LinkedBlockingQueue<>();
     private volatile WebSocket webSocket;
     private volatile CountDownLatch pong = new CountDownLatch(1);
+
+    /**
+     * Opens and closes one WebSocket connection before the suite. The first TLS handshake and the
+     * first WebSocket upgrade on the mock server pay a cold-start cost that can exceed the connect
+     * timeout on a loaded machine, so the measured secure handshake must not be the first one.
+     * A warm-up failure never fails the suite.
+     *
+     * @param server mock server name
+     * @param path   WebSocket endpoint path
+     */
+    public void warmUp(String server, String path) {
+        long start = System.nanoTime();
+        boolean opened;
+        try {
+            opened = connectWithRetry(server, path);
+        } finally {
+            try {
+                close();
+            } catch (RuntimeException e) {
+                log.debug("WebSocket warm-up close failed", e);
+            }
+        }
+        log.info("WebSocket warm-up finished with [{}] in {} ms", opened ? "opened" : "failed",
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+    }
+
+    private boolean connectWithRetry(String server, String path) {
+        try {
+            connect(server, path);
+            return true;
+        } catch (RuntimeException e) {
+            log.debug("WebSocket warm-up failed", e);
+        }
+        try {
+            connect(server, path);
+            return true;
+        } catch (RuntimeException e) {
+            log.debug("WebSocket warm-up retry failed", e);
+            return false;
+        }
+    }
 
     public void connect(String server, String path) {
         String url = manager.getUrl(server).replaceFirst("^http", "ws") + path;

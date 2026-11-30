@@ -9,15 +9,15 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
 import java.util.Map;
 
 /**
- * Delays the WebSocket handshake longer than the connect timeout of the test client. It covers
- * the client-side handshake timeout.
+ * Delays the WebSocket handshake by two seconds, which is longer than the one-second connect
+ * timeout of the diagnostic test connection. It covers the client-side handshake timeout.
  */
 public class MiniSlowHandshakeInterceptor implements HandshakeInterceptor {
     @Override
     public boolean beforeHandshake(@NonNull ServerHttpRequest request, @NonNull ServerHttpResponse response,
                                    @NonNull WebSocketHandler wsHandler, @NonNull Map<String, Object> attributes) {
         try {
-            Thread.sleep(6000);
+            Thread.sleep(2000);
             return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

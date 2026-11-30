@@ -52,6 +52,8 @@ import java.util.concurrent.atomic.AtomicLong;
 @RequiredArgsConstructor
 @SuppressWarnings("SameReturnValue")
 public class MiniConnectionProbe {
+    private static final Duration PROBE_CONNECT_TIMEOUT = Duration.ofSeconds(1);
+
     private final StreamingConnections connections;
     private final TestHttpClients clients;
     private final WebServerManager manager;
@@ -121,11 +123,19 @@ public class MiniConnectionProbe {
 
     /**
      * Tries to subscribe to an endpoint that delays its response headers.
+     * <p>
+     * The connection declaration overrides the client-wide timeout with one second, which is
+     * shorter than the two-second server delay, so the test asserts the real timeout error without
+     * waiting for the default client timeout.
      *
      * @return error message
      */
     public String sseSlow() {
-        return attempt("opened", () -> connections.sse(sseInit("slow", "/sut/sse-slow"), null));
+        return attempt("opened", () -> {
+            SseConnect init = sseInit("slow", "/sut/sse-slow");
+            init.setConnectTimeout(PROBE_CONNECT_TIMEOUT);
+            connections.sse(init, null);
+        });
     }
 
     /**
@@ -169,6 +179,29 @@ public class MiniConnectionProbe {
     public String secureWebSocket() {
         String url = manager.getUrl("billingGateway") + "/api/ws/secure";
         return attempt("opened", () -> connections.webSocket(wsInit("secure", url), null));
+    }
+
+    /**
+     * Opens and closes one secure WebSocket connection before the suite. The first TLS handshake
+     * and the first WebSocket upgrade on the mock server pay a cold-start cost that can exceed the
+     * client timeout on a loaded machine, so the measured secure handshake must not be the first
+     * one. A warm-up failure never fails the suite.
+     */
+    public void warmUpSecureWebSocket() {
+        long start = System.nanoTime();
+        String result = "failed";
+        try {
+            result = secureWebSocket();
+            if (!"opened".equals(result)) {
+                result = secureWebSocket();
+            }
+        } catch (RuntimeException e) {
+            log.debug("Secure WebSocket warm-up failed", e);
+        } finally {
+            connections.clearWebSockets();
+        }
+        log.info("Secure WebSocket warm-up finished with [{}] in {} ms", result,
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
     }
 
     /**
@@ -250,11 +283,19 @@ public class MiniConnectionProbe {
 
     /**
      * Tries to open a WebSocket to an endpoint that delays the handshake.
+     * <p>
+     * The connection declaration overrides the client-wide timeout with one second, which is
+     * shorter than the two-second server delay, so the test asserts the real timeout error without
+     * waiting for the default client timeout.
      *
      * @return error message
      */
     public String slowWebSocket() {
-        return attempt("opened", () -> connections.webSocket(wsInit("slow-ws", "/sut/ws-slow"), null));
+        return attempt("opened", () -> {
+            WebSocketConnect init = wsInit("slow-ws", "/sut/ws-slow");
+            init.setConnectTimeout(PROBE_CONNECT_TIMEOUT);
+            connections.webSocket(init, null);
+        });
     }
 
     /**

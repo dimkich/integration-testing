@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.web;
 
 import io.github.dimkich.integration.testing.DynamicTestBuilder;
+import io.github.dimkich.integration.testing.web.client.WsTestClient;
 import io.github.dimkich.integration.testing.web.miniapp.MiniApi;
 import io.github.dimkich.integration.testing.web.miniapp.MiniApplication;
 import org.junit.jupiter.api.DynamicNode;
@@ -31,8 +32,12 @@ public class WebTest {
     @Autowired
     private DynamicTestBuilder dynamicTestBuilder;
 
+    @Autowired
+    private WsTestClient wsClient;
+
     @TestFactory
     Stream<DynamicNode> tests() {
+        wsClient.warmUp("billingGateway", "/api/ws/secure");
         return dynamicTestBuilder.build("web.xml");
     }
 }

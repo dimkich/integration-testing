@@ -132,15 +132,16 @@ public class MiniSseController {
     }
 
     /**
-     * Delays the response headers so an SSE client can hit its subscription timeout. The delay is
-     * longer than the connect timeout configured by the embedded test.
+     * Delays the response headers by two seconds so an SSE client can hit its one-second
+     * subscription timeout. The delay is longer than the connect timeout of the diagnostic test
+     * connection.
      *
      * @return raw event stream
      */
     @SneakyThrows
     @GetMapping(value = "/sse-slow", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<String> slow() {
-        Thread.sleep(6000);
+        Thread.sleep(2000);
         return ResponseEntity.ok()
                 .contentType(MediaType.TEXT_EVENT_STREAM)
                 .body("data: late\n\n");

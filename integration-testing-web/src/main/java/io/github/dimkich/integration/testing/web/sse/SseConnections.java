@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * clients are declared, the connection element specifies the client by name.
  */
 public class SseConnections extends AbstractConnectionRegistry<SseConnection> {
-    private final Duration connectTimeout;
+    private final Duration defaultConnectTimeout;
     private final SseDelivery delivery;
 
     /**
@@ -30,13 +30,13 @@ public class SseConnections extends AbstractConnectionRegistry<SseConnection> {
      *
      * @param clients        clients declared by the test
      * @param testMessages   captured message queue
-     * @param connectTimeout connection timeout
+     * @param connectTimeout default connection timeout
      * @param delivery       delivery state shared with instrumentation hooks
      */
     public SseConnections(TestHttpClients clients, TestMessages testMessages, Duration connectTimeout,
                           SseDelivery delivery) {
         super(clients, testMessages, "SSE", SseConnection.class);
-        this.connectTimeout = connectTimeout;
+        this.defaultConnectTimeout = connectTimeout;
         this.delivery = delivery;
     }
 
@@ -59,9 +59,10 @@ public class SseConnections extends AbstractConnectionRegistry<SseConnection> {
 
     @Override
     protected StreamingConnection openConnection(TestHttpClient client, Consumer<AbstractMessage> sink,
-                                                 String connection, RequestEntity<?> request, Type dataType) {
-        SseConnection next = new SseConnection(client, sink, connection, request, dataType, connectTimeout,
-                delivery);
+                                                 String connection, RequestEntity<?> request, Type dataType,
+                                                 Duration connectTimeout) {
+        SseConnection next = new SseConnection(client, sink, connection, request, dataType,
+                connectTimeout == null ? defaultConnectTimeout : connectTimeout, delivery);
         next.open();
         return next;
     }
@@ -69,7 +70,7 @@ public class SseConnections extends AbstractConnectionRegistry<SseConnection> {
     @Override
     protected void replace(String connection, StreamingConnection previous, TestHttpClient client) {
         super.replace(connection, previous, client);
-        connection(previous).awaitClosed(connectTimeout);
+        connection(previous).awaitClosed(defaultConnectTimeout);
     }
 
     @Override

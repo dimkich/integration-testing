@@ -921,7 +921,7 @@ still alive</comment>
     <test type="Case" name="sse slow subscription">
         <bean>miniConnectionProbe</bean>
         <method>sseSlow</method>
-        <result>SSE subscription to /sut/sse-slow timed out after PT5S</result>
+        <result>SSE subscription to /sut/sse-slow timed out after PT1S</result>
     </test>
     <test type="Case" name="sse bad data type">
         <init type="SseConnect" clear="false">
@@ -1003,11 +1003,12 @@ still alive</comment>
     <test type="Case" name="websocket handshake timeout">
         <bean>miniConnectionProbe</bean>
         <method>slowWebSocket</method>
-        <result>WebSocket handshake with /sut/ws-slow timed out after PT5S</result>
+        <result>WebSocket handshake with /sut/ws-slow timed out after PT1S</result>
     </test>
     <test type="Case" name="websocket ping">
         <init type="WebSocketConnect" clear="false">
             <connection>ping</connection>
+            <connectTimeout>PT30S</connectTimeout>
             <request>
                 <url>/sut/ws-ping</url>
                 <method>GET</method>
