@@ -23,8 +23,8 @@ public class XmlTokenBufferReadContext extends TokenBufferReadContext {
         super(base, startLoc);
     }
 
-    protected XmlTokenBufferReadContext(TokenBufferReadContext parent, int type, int index) {
-        super(parent, type, index);
+    protected XmlTokenBufferReadContext(TokenBufferReadContext parent, int type) {
+        super(parent, type, -1);
     }
 
     public static XmlTokenBufferReadContext createRootContext(JsonToken firstToken, JsonStreamContext origContext) {
@@ -49,13 +49,13 @@ public class XmlTokenBufferReadContext extends TokenBufferReadContext {
     @Override
     public XmlTokenBufferReadContext createChildArrayContext() {
         ++_index;
-        return new XmlTokenBufferReadContext(this, TYPE_ARRAY, -1);
+        return new XmlTokenBufferReadContext(this, TYPE_ARRAY);
     }
 
     @Override
     public XmlTokenBufferReadContext createChildObjectContext() {
         ++_index;
-        return new XmlTokenBufferReadContext(this, TYPE_OBJECT, -1);
+        return new XmlTokenBufferReadContext(this, TYPE_OBJECT);
     }
 
     @Override

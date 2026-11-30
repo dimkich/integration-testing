@@ -18,6 +18,7 @@ public class ClearTablesHook {
     private final JdbcTemplate jdbcTemplate;
     private final TestDataStorages testDataStorages;
 
+    @SuppressWarnings("SqlResolve")
     public void insertAndClearUsers() throws Exception {
         jdbcTemplate.execute("INSERT INTO users (id, name, email) VALUES (9, 'External', 'external@test.com')");
         testDataStorages.getTestDataStorage("dataSource", SQLDataStorageService.class).clearTables(List.of("users"));

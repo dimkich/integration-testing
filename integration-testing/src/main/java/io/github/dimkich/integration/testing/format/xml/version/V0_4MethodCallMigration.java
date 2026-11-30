@@ -137,7 +137,7 @@ public class V0_4MethodCallMigration implements XmlMigration {
             changed |= renameAttribute(action, BEAN_NAME_ATTRIBUTE, BEAN_ATTRIBUTE);
             changed |= renameAttribute(action, BEAN_METHOD_ATTRIBUTE, METHOD_ATTRIBUTE);
             changed |= renameChildren(action, REQUEST_ELEMENT, ARG_ELEMENT);
-            changed |= normalizeAttributeOrder(action, ON_TABLE_CHANGE_ATTRIBUTE_ORDER);
+            changed |= normalizeAttributeOrder(action);
         }
         return changed;
     }
@@ -146,14 +146,13 @@ public class V0_4MethodCallMigration implements XmlMigration {
      * Moves the listed attributes to the front of the attribute list, preserving the order of the
      * remaining attributes.
      *
-     * @param node           node whose attributes are reordered
-     * @param attributeOrder attributes that have to go first, in the given order
+     * @param node node whose attributes are reordered
      * @return {@code true} if the attribute order changed
      */
-    private boolean normalizeAttributeOrder(TNode node, List<String> attributeOrder) {
+    private boolean normalizeAttributeOrder(TNode node) {
         Map<String, String> attributes = node.getAttributes();
         List<String> desiredOrder = new ArrayList<>();
-        for (String name : attributeOrder) {
+        for (String name : ON_TABLE_CHANGE_ATTRIBUTE_ORDER) {
             if (attributes.containsKey(name)) {
                 desiredOrder.add(name);
             }
