@@ -93,8 +93,10 @@ class DbUnitOperationsTest {
     }
 
     @Test
-    void writerWrapsIoExceptionFromDeclaration() {
-        assertThatThrownBy(() -> new HumanReadableXmlWriter(new FailingWriter()).write(mock(IDataSet.class)))
+    void writerWrapsIoException() throws Exception {
+        IDataSet source = new FlatXmlDataSetBuilder().build(new StringReader("<dataset/>"));
+
+        assertThatThrownBy(() -> new HumanReadableXmlWriter(new FailingWriter()).write(source))
                 .isInstanceOf(DataSetException.class);
     }
 

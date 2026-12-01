@@ -1,39 +1,50 @@
 # Compatibility tests
 
 `integration-testing-compatibility` is a standalone Maven reactor that runs the library test
-sources against the installed `0.4.0` artifact on every supported Spring Boot line. A line is a
-directory (`boot-3.0` … `boot-4.2`) with five cells (`core`, `postgresql`, `redis`, `kafka`,
-`web`). The library main code is never recompiled, so the matrix checks the exact artifact users
-get.
+sources against the installed `0.4.0` artifact on every supported Spring Boot line:
+`boot-3.0` … `boot-4.2`, with five cells per line (`core`, `postgresql`, `redis`, `kafka`,
+`web`). The library is never recompiled, so the matrix checks the exact artifact users get.
+Per-line Spring Cloud, Testcontainers and Surefire overrides live in the line POMs; Boot 4 lines
+also need JUnit 6.
 
-The `boot-4.0` line runs on Spring Boot 4.0, Spring Cloud 2025.1 and Playtika Testcontainers 4.0.
-The `boot-4.1` line runs on Spring Boot 4.1, the same Spring Cloud 2025.1 line and Playtika
-Testcontainers 4.1. The `boot-4.2` line runs on Spring Boot 4.2, Spring Cloud 2026.0 and Playtika
-Testcontainers 4.1. Boot 4 ships JUnit 6, so all three lines override Surefire to 3.5.6. They also
-pin BouncyCastle to 1.78.1: otherwise the test classpath mixes a newer `bcprov` with the `bcpkix`
-pulled by the installed web artifact.
+## Non-Boot-managed versions
 
-Each leaf directory is named after its artifact: `boot-3.0/boot-3.0-core` has the artifact ID
-`boot-3.0-core`, and the line parent is `boot-3.0`.
+Spring Boot does not manage these libraries, so each line pins the version a project on that
+Boot release would use:
 
-## Running the matrix
+| Line       | Spring Boot | Redisson      | BouncyCastle | DBUnit |
+|------------|-------------|---------------|--------------|--------|
+| `boot-3.0` | 3.0.13      | 3.21.3 / sd30 | 1.77         | 3.0.0  |
+| `boot-3.1` | 3.1.12      | 3.24.3 / sd31 | 1.78.1       | 3.0.0  |
+| `boot-3.2` | 3.2.12      | 3.30.0 / sd32 | 1.79         | 3.0.0  |
+| `boot-3.3` | 3.3.13      | 3.39.0 / sd33 | 1.81         | 3.0.0  |
+| `boot-3.4` | 3.4.13      | 3.47.0 / sd34 | 1.83         | 3.0.0  |
+| `boot-3.5` | 3.5.16      | 3.52.0 / sd35 | 1.84         | 3.2.0  |
+| `boot-4.0` | 4.0.10      | 4.5.0 / sd40  | 1.87         | 3.5.3  |
+| `boot-4.1` | 4.1.3       | 4.8.0 / sd41  | 1.87         | 3.5.3  |
+| `boot-4.2` | 4.2.0       | 4.8.0 / sd41  | 1.87         | 3.5.3  |
 
-Run `install` first so the harness picks up the current local artifact, then run the matrix:
+- Redisson follows the line's Spring Data generation (`redisson-spring-data-XX`); `boot-4.2`
+  uses the 4.1 generation because `redisson-spring-data-42` does not exist yet.
+- DBUnit cannot go below 3.0.0: the installed artifact uses `XmlWriter(OutputStream, Charset)`
+  and `XmlWriter(Writer, Charset)`, which 2.x lacks.
+- `bcprov`, `bcutil` and `bcpkix` are always pinned to the same version.
+
+## Running
 
 ```cmd
 mvn -DskipTests install
-mvn -f integration-testing-compatibility/pom.xml -T 10 -fae test
+mvn -f integration-testing-compatibility/pom.xml -T 6 -fae test
 ```
 
-`-T 10` is the recommended level of parallelism; `-T 20` also passes and is only marginally
-faster because the container-heavy cells dominate. A full run is about 8–10 minutes on a 20-CPU
-Docker Desktop and must end with 0 failures.
+A full run takes about 10 minutes on a 20-CPU Docker Desktop and must end with 0 failures.
+A single cell: `mvn -f integration-testing-compatibility/boot-3.0/boot-3.0-core/pom.xml test`.
 
-## Docker address pools
+## Docker
 
-Docker's default address pools allow only about 31 networks, which the matrix exhausts at high
-parallelism. Increase them in `%USERPROFILE%\.docker\daemon.json`, merging with the existing
-contents, and restart Docker Desktop:
+Default Docker address pools allow about 31 networks, which the matrix exhausts. Raise them in
+`%USERPROFILE%\.docker\daemon.json` while Docker Desktop is stopped (it rewrites the file on
+start):
 
 ```json
 {
@@ -44,32 +55,9 @@ contents, and restart Docker Desktop:
 }
 ```
 
-This gives 512 networks. Docker Desktop must be stopped while `daemon.json` is edited: when it
-starts, it rewrites the file from its cached settings.
+After an aborted run, remove stale networks with `docker network prune -f`.
 
-After an aborted run, remove stale Testcontainers networks with `docker network prune -f`.
+## JDK
 
-## One cell
-
-```cmd
-mvn -f integration-testing-compatibility/boot-3.0/boot-3.0-core/pom.xml test
-```
-
-## JDK toolchain for Boot 3.0
-
-Boot 3.0 runs its tests on JDK 17 through a Maven toolchain, so the JDK must be listed in
-`%USERPROFILE%\.m2\toolchains.xml`:
-
-```xml
-<toolchains>
-    <toolchain>
-        <type>jdk</type>
-        <provides><version>17.0.9</version></provides>
-        <configuration>
-            <jdkHome>C:\Program Files\Amazon Corretto\jdk17.0.9_8</jdkHome>
-        </configuration>
-    </toolchain>
-</toolchains>
-```
-
-The other lines run on the JDK that runs Maven.
+Boot 3.0 tests run on JDK 17 via a Maven toolchain: add the JDK to
+`%USERPROFILE%\.m2\toolchains.xml`. Other lines use the JDK that runs Maven.

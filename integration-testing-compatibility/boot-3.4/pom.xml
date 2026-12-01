@@ -18,6 +18,9 @@
         <spring-boot.version>3.4.13</spring-boot.version>
         <spring-cloud.version>2024.0.3</spring-cloud.version>
         <playtika.version>3.1.13</playtika.version>
+        <redisson.version>3.47.0</redisson.version>
+        <bouncycastle.version>1.83</bouncycastle.version>
+        <dbunit.version>3.0.0</dbunit.version>
     </properties>
 
     <modules>

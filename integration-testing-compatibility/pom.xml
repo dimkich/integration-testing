@@ -21,12 +21,19 @@
         <maven.compiler.parameters>true</maven.compiler.parameters>
 
         <integration-testing.version>0.4.0</integration-testing.version>
-        <redisson.version>3.23.5</redisson.version>
 
-        <!-- Default Boot line; every boot-* parent overrides these. -->
+        <!--
+            Default Boot line; every boot-* parent overrides these. Versions that
+            Spring Boot does not manage are dated to the line as well, so the
+            matrix exercises the stack a consumer of that line would realistically
+            have. See README.md for the per-line rationale.
+        -->
         <spring-boot.version>3.1.12</spring-boot.version>
         <spring-cloud.version>2022.0.5</spring-cloud.version>
         <playtika.version>3.0.8</playtika.version>
+        <redisson.version>3.24.3</redisson.version>
+        <bouncycastle.version>1.78.1</bouncycastle.version>
+        <dbunit.version>3.0.0</dbunit.version>
 
         <!-- Default cell source root; every leaf overrides it with its library module. -->
         <library.module>integration-testing</library.module>
@@ -51,9 +58,10 @@
     <dependencyManagement>
         <dependencies>
             <!--
-                Only Boot, Spring Cloud and Playtika are imported. The library POM is
-                resolved together with its own parent BOM, so its transitive versions
-                stay exactly what the published artifact expects.
+                Boot, Spring Cloud and Playtika are imported as BOMs. The library POM
+                is resolved together with its own parent BOM, so its transitive
+                versions stay what the published artifact expects unless a line
+                overrides them explicitly below.
             -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
@@ -76,10 +84,35 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!--
+                Libraries below are not managed by Spring Boot. Their versions are
+                frozen in the installed library POM, so every line overrides them
+                explicitly to keep the test stack close to the line's release date.
+            -->
             <dependency>
                 <groupId>org.redisson</groupId>
                 <artifactId>redisson-spring-boot-starter</artifactId>
                 <version>${redisson.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcutil-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcpkix-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dbunit</groupId>
+                <artifactId>dbunit</artifactId>
+                <version>${dbunit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
