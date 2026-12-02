@@ -153,23 +153,25 @@ public class ClusterState {
     // ----------------------------------------------------------------
 
     /**
-     * Registers the exact topic subscription of a group.
+     * Registers the exact topic subscription of a consumer.
      *
+     * @param consumer the subscribed consumer
      * @param groupId the consumer group
      * @param topics the subscribed topics
      */
-    public void registerExactTopics(String groupId, Collection<String> topics) {
-        subscriptions.registerExact(groupId, topics);
+    public void registerExactTopics(Object consumer, String groupId, Collection<String> topics) {
+        subscriptions.registerExact(consumer, groupId, topics);
     }
 
     /**
-     * Registers the pattern subscription of a group.
+     * Registers the pattern subscription of a consumer.
      *
+     * @param consumer the subscribed consumer
      * @param groupId the consumer group
      * @param pattern the subscribed topic pattern
      */
-    public void registerPattern(String groupId, Pattern pattern) {
-        subscriptions.registerPattern(groupId, pattern);
+    public void registerPattern(Object consumer, String groupId, Pattern pattern) {
+        subscriptions.registerPattern(consumer, groupId, pattern);
     }
 
     // ----------------------------------------------------------------
@@ -221,23 +223,25 @@ public class ClusterState {
     }
 
     /**
-     * Forgets the recorded assignment of a consumer, e.g. after it unsubscribed.
+     * Clears the assignment and subscription of a consumer, e.g. after it unsubscribed.
      *
      * @param groupId the consumer group
      * @param consumer the consumer instance
      */
-    public void clearConsumerAssignment(String groupId, Object consumer) {
+    public void clearConsumer(String groupId, Object consumer) {
         assignments.clear(groupId, consumer);
+        subscriptions.removeConsumer(groupId, consumer);
     }
 
     /**
-     * Removes a closed consumer from the assignment registry.
+     * Removes a closed consumer from the assignment registry and its subscriptions.
      *
      * @param groupId the consumer group
      * @param consumer the closed consumer instance
      */
-    public void removeConsumerAssignment(String groupId, Object consumer) {
+    public void removeConsumer(String groupId, Object consumer) {
         assignments.remove(groupId, consumer);
+        subscriptions.removeConsumer(groupId, consumer);
     }
 
     /** {@code true} if the group has no registered subscription. */

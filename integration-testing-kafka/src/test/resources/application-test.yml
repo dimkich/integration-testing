@@ -261,6 +261,23 @@ integration:
               deserializer:
                 type: string
 
+            "misc-shared-first":
+              serializer:
+                key:
+                  type: string
+                value:
+                  type: string
+                headers:
+                  type: string
+            "misc-shared-second":
+              serializer:
+                key:
+                  type: string
+                value:
+                  type: string
+                headers:
+                  type: string
+
             "misc-cascade-in":
               serializer:
                 key:
@@ -403,6 +420,20 @@ integration:
                 value:
                   type: org.apache.kafka.common.serialization.StringDeserializer
                   binary-envelope: '{VER(1)}{LEN(INT, BE)}{CONTENT}'
+            "misc-shared-first":
+              ignoreInbound: true
+              deserializer:
+                key:
+                  type: string
+                value:
+                  type: string
+            "misc-shared-second":
+              ignoreInbound: true
+              deserializer:
+                key:
+                  type: string
+                value:
+                  type: string
 
 logging:
   level:

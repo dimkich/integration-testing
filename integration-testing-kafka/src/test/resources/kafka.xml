@@ -1801,6 +1801,34 @@ b25UZXN0RHRv</__TypeId__>
                 <headers/>
             </outboundMessage>
         </test>
+        <test type="Case" name="Shared group tracks every subscribed topic">
+            <inboundMessage type="KafkaRecord" connection="kafka1" topic="misc-shared-first">
+                <key>misc-shared-first-1</key>
+                <value>shared group first</value>
+                <headers/>
+            </inboundMessage>
+            <diff storage="receivedMessages">
+                <insert key="msg-0" type="KafkaRecord" topic="misc-shared-first">
+                    <key>misc-shared-first-1</key>
+                    <value>shared group first</value>
+                    <headers type="org.springframework.util.LinkedMultiValueMap"/>
+                </insert>
+            </diff>
+        </test>
+        <test type="Case" name="Shared group tracks every subscribed topic (second topic)">
+            <inboundMessage type="KafkaRecord" connection="kafka1" topic="misc-shared-second">
+                <key>misc-shared-second-1</key>
+                <value>shared group second</value>
+                <headers/>
+            </inboundMessage>
+            <diff storage="receivedMessages">
+                <insert key="msg-0" type="KafkaRecord" topic="misc-shared-second">
+                    <key>misc-shared-second-1</key>
+                    <value>shared group second</value>
+                    <headers type="org.springframework.util.LinkedMultiValueMap"/>
+                </insert>
+            </diff>
+        </test>
         <test type="Case" name="Two-hop cascade">
             <inboundMessage type="KafkaRecord" connection="kafka1" topic="misc-cascade-in">
                 <key>misc-cascade-1</key>

@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.kafka.serde.misc;
 
 import io.github.dimkich.integration.testing.kafka.OrderDto;
 import io.github.dimkich.integration.testing.kafka.OrderEventDto;
+import io.github.dimkich.integration.testing.kafka.serde.ReceivedMessageStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -12,6 +13,8 @@ import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.support.MessageBuilder;
 
+import java.util.Map;
+
 @Slf4j
 @RequiredArgsConstructor
 public class MiscProcessor {
@@ -19,6 +22,25 @@ public class MiscProcessor {
     private final KafkaTemplate<String, Object> jsonKafkaTemplate;
     private final KafkaTemplate<String, String> textKafkaTemplate;
     private final KafkaTemplate<String, String> txOffsetsKafkaTemplate;
+    private final ReceivedMessageStorage receivedMessageStorage;
+
+    @KafkaListener(topics = "misc-shared-first", groupId = "misc-shared-group",
+            containerFactory = "textListenerContainerFactory")
+    public void listenSharedFirst(@Payload String text,
+                                  @Header(KafkaHeaders.RECEIVED_KEY) String key) throws InterruptedException {
+        log.debug("listenSharedFirst: received [key={}, text={}]", key, text);
+        Thread.sleep(1000);
+        receivedMessageStorage.storeReceived("misc-shared-first", key, text, Map.of());
+    }
+
+    @KafkaListener(topics = "misc-shared-second", groupId = "misc-shared-group",
+            containerFactory = "textListenerContainerFactory")
+    public void listenSharedSecond(@Payload String text,
+                                   @Header(KafkaHeaders.RECEIVED_KEY) String key) throws InterruptedException {
+        log.debug("listenSharedSecond: received [key={}, text={}]", key, text);
+        Thread.sleep(1000);
+        receivedMessageStorage.storeReceived("misc-shared-second", key, text, Map.of());
+    }
 
     @KafkaListener(topicPattern = "misc-pattern-service-.*", groupId = "misc-pattern-group",
             containerFactory = "jsonListenerContainerFactory")

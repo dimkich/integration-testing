@@ -502,7 +502,7 @@ public class InFlightLedger implements DisposableBean {
         decrementActiveConsumer(id.bootstrapServers(), id.groupId());
         ClusterState state = clusters.get(id.bootstrapServers());
         if (state != null && id.groupId() != null) {
-            state.removeConsumerAssignment(id.groupId(), consumer);
+            state.removeConsumer(id.groupId(), consumer);
         }
     }
 
@@ -520,7 +520,7 @@ public class InFlightLedger implements DisposableBean {
             log.warn("subscribe(Collection) advice: groupId is null");
             return;
         }
-        getCluster(id.bootstrapServers()).registerExactTopics(id.groupId(), topics);
+        getCluster(id.bootstrapServers()).registerExactTopics(consumer, id.groupId(), topics);
     }
 
     /**
@@ -537,7 +537,7 @@ public class InFlightLedger implements DisposableBean {
             log.warn("subscribe(Pattern) advice: groupId is null, pattern [{}]", pattern);
             return;
         }
-        getCluster(id.bootstrapServers()).registerPattern(id.groupId(), pattern);
+        getCluster(id.bootstrapServers()).registerPattern(consumer, id.groupId(), pattern);
     }
 
     /**
@@ -557,7 +557,7 @@ public class InFlightLedger implements DisposableBean {
                 .map(TopicPartition::topic)
                 .collect(Collectors.toSet());
         ClusterState state = getCluster(id.bootstrapServers());
-        state.registerExactTopics(id.groupId(), topics);
+        state.registerExactTopics(consumer, id.groupId(), topics);
         state.recordConsumerAssignment(id.groupId(), consumer, new HashSet<>(partitions));
     }
 
@@ -644,7 +644,7 @@ public class InFlightLedger implements DisposableBean {
         }
         ClusterState state = clusters.get(id.bootstrapServers());
         if (state != null) {
-            state.clearConsumerAssignment(id.groupId(), consumer);
+            state.clearConsumer(id.groupId(), consumer);
         }
     }
 

@@ -33,7 +33,9 @@ public class MiscSerDeConfig {
                 topic("misc-cascade-mid"),
                 topic("misc-cascade-out"),
                 topic("misc-assign"),
-                topic("misc-assign-result")
+                topic("misc-assign-result"),
+                topic("misc-shared-first"),
+                topic("misc-shared-second")
         );
     }
 
