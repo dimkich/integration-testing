@@ -10,16 +10,13 @@ import lombok.experimental.UtilityClass;
 public final class FieldExclusions {
 
     /**
-     * Applies body exclusions to a payload. Primitive arrays, for example a binary response, are
-     * skipped: they have no fields, and the exclusion tree cannot traverse them.
+     * Applies body exclusions to a payload. A primitive array, for example a binary response, is
+     * skipped by the tree: it has no fields.
      *
      * @param tree excluded body fields
-     * @param body payload to clean
+     * @param body payload to clean, may be {@code null}
      */
     public static void processBody(FieldExclusionTree tree, Object body) {
-        if (body == null || body.getClass().isArray() && body.getClass().getComponentType().isPrimitive()) {
-            return;
-        }
         tree.process(body);
     }
 }

@@ -147,6 +147,10 @@ integration:
                 type: bytes
                 headers:
                   type: string
+              # Exclusions are inherited by every topic of a shared connection, so a nested path
+              # must not break capture of a binary value (a primitive array has no fields).
+              excluded-fields:
+                - value.customer
 
             # Scenario 5: Individually Configured Parts (Key, Value, Header)
             "byte-parts-in":

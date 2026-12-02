@@ -14,7 +14,7 @@ import java.util.Map;
  * Each node corresponds to a path segment. Leaf nodes represent complete paths;
  * traversing the tree and processing an object will remove or clear the fields
  * that match the configured paths. Supports POJOs, {@link Map}s, {@link Iterable}s,
- * and arrays.
+ * and object arrays. Primitive arrays are skipped: they have no fields to exclude.
  * <p>
  * Instances are typically obtained via {@link FieldExclusionProcessor#compile(java.util.Collection)}.
  *
@@ -51,7 +51,8 @@ public class FieldExclusionTree {
     /**
      * Processes the given item to exclude or clear fields according to this tree's paths.
      * Handles POJOs (via {@link PojoAccessorService}), {@link Map}s, {@link Iterable}s,
-     * and arrays. Null items, empty trees, and unmatched types are skipped.
+     * and object arrays. Null items, empty trees, unmatched types, and primitive arrays
+     * are skipped: a primitive array has no fields and cannot be traversed by path.
      *
      * @param item the object to process (POJO, Map, Iterable, or array)
      */
@@ -65,6 +66,9 @@ public class FieldExclusionTree {
         } else if (item instanceof Iterable<?> it) {
             it.forEach(this::process);
         } else if (item.getClass().isArray()) {
+            if (item.getClass().getComponentType().isPrimitive()) {
+                return;
+            }
             Object[] arr = (Object[]) item;
             for (Object o : arr) {
                 process(o);

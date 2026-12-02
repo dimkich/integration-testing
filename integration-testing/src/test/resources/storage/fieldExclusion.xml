@@ -192,4 +192,37 @@
             <category> </category>
         </result>
     </test>
+    <test type="Case" name="Primitive byte array is not traversed">
+        <bean>fieldExclusionTestFacade</bean>
+        <method>apply</method>
+        <arg type="byte[]">AAEC//6A</arg>
+        <arg type="ArrayList">
+            <item>customer.name</item>
+        </arg>
+        <result type="byte[]">AAEC//6A</result>
+    </test>
+    <test type="Case" name="Primitive char array is not traversed">
+        <bean>fieldExclusionTestFacade</bean>
+        <method>apply</method>
+        <arg type="char[]">abc</arg>
+        <arg type="ArrayList">
+            <item>customer.name</item>
+        </arg>
+        <result type="char[]">abc</result>
+    </test>
+    <test type="Case" name="Array of primitive arrays is not traversed">
+        <bean>fieldExclusionTestFacade</bean>
+        <method>apply</method>
+        <arg type="ArrayList">
+            <item type="byte[]">AQID</item>
+            <item type="byte[]">BAUG</item>
+        </arg>
+        <arg type="ArrayList">
+            <item>customer.name</item>
+        </arg>
+        <result type="ArrayList">
+            <item type="byte[]">AQID</item>
+            <item type="byte[]">BAUG</item>
+        </result>
+    </test>
 </test>

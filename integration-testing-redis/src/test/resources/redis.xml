@@ -8694,6 +8694,15 @@
                 <value type="byte[]">bm90LWEtZHRv</value>
             </outboundMessage>
         </test>
+        <test type="Case" name="Binary push with excluded fields is captured">
+            <bean>redisPushTestFacade</bean>
+            <method>publishRaw</method>
+            <arg>redisson.push.bin.raw</arg>
+            <arg type="byte[]">AAEC//6A</arg>
+            <outboundMessage type="RedisPush" connection="redissonConnectionFactory" channel="redisson.push.bin.raw">
+                <value type="byte[]">AAEC//6A</value>
+            </outboundMessage>
+        </test>
         <test type="Case" name="Push on jedis connection">
             <bean>redisPushTestFacade</bean>
             <method>publishOnJedis</method>

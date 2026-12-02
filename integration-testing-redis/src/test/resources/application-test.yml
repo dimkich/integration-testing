@@ -19,6 +19,12 @@ integration:
                 type: org.springframework.data.redis.serializer.JdkSerializationRedisSerializer
               hash-value:
                 type: org.springframework.data.redis.serializer.JdkSerializationRedisSerializer
+            # A binary push value is a primitive array: exclusion paths must be ignored for it.
+            "[redisson.push.bin]":
+              value:
+                type: bytes
+              excluded-fields:
+                - customer.name
             "[redisson.bin]":
               value:
                 bean-ref: testValueSerializer
