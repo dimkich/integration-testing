@@ -178,6 +178,8 @@ class JsonTestMapperTest {
                         })
                 )), "{\"value\":[\"ParameterizedTypeReference\",\"LinkedHashMap<? extends Integer, ArrayList<? super String>>\"]}"},
                 {new Value(PeriodDuration.valueOf("P1Y1M2DT23H59M59.999S")), "{\"value\":[\"PeriodDuration\",\"P1Y1M2DT23H59M59.999S\"]}"},
+                {TextContentBean.of("k", "text"), "{\"key\":\"k\",\"content\":\"text\"}"},
+                {TextContentBean.of(null, "text"), "{\"content\":\"text\"}"},
                 {TestMessage.testCase1(), "{\"type\":\"Case\",\"name\":\"BugRepro\",\"inboundMessage\":{\"type\":\"TestMessage\",\"connection\":\"conn1\",\"key\":\"k1\",\"headers\":{}},\"outboundMessage\":[{\"type\":\"TestMessage\",\"connection\":\"conn1\",\"key\":\"k2\",\"headers\":{}}]}"},
                 {TestMessage.testCase2(), "{\"type\":\"Case\",\"name\":\"EmptyByteKey\",\"inboundMessage\":{\"type\":\"TestMessage\",\"connection\":\"conn1\",\"key\":[\"byte[]\",\"\"],\"headers\":{}},\"outboundMessage\":[{\"type\":\"TestMessage\",\"connection\":\"conn1\",\"key\":[\"byte[]\",\"AQID\"],\"headers\":{}}]}"},
                 {BeanPropertyInitCase.testCase(), "{\"type\":\"Case\",\"name\":\"case\",\"init\":[{\"type\":\"BeanPropertyInit\",\"applyTo\":\"TestCase\",\"property\":[{\"bean\":\"fieldAccessBean\",\"name\":\"activeFlag\",\"value\":true},{\"bean\":\"fieldAccessBean\",\"name\":\"duration\",\"value\":[\"PeriodDuration\",\"PT5M\"]},{\"bean\":\"fieldAccessBean\",\"name\":\"text\",\"value\":\"case\"},{\"bean\":\"fieldAccessBean\",\"name\":\"currencies\",\"value\":[\"ArrayList\",[\"RUB\",\"USD\"]]},{\"bean\":\"fieldAccessBean\",\"name\":\"optional\"},{\"bean\":\"propertyAccessBean\",\"name\":\"label\",\"value\":\"case\"}]}]}"},

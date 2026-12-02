@@ -870,6 +870,12 @@ class XmlTestMapperTest {
     <field key="k" kind="char[]">ab</field>
 </UnwrappedTypeHolder>
 """},
+                {TextContentBean.of("k", "text"), """
+<TextContentBean key="k">text</TextContentBean>
+"""},
+                {TextContentBean.of(null, "text"), """
+<TextContentBean>text</TextContentBean>
+"""},
                 {TestMessage.testCase2(), """
 <test type="Case" name="EmptyByteKey">
     <inboundMessage type="TestMessage" connection="conn1">

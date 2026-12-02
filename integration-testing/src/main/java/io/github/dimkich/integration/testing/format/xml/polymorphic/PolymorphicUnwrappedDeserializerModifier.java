@@ -48,7 +48,11 @@ public class PolymorphicUnwrappedDeserializerModifier extends BeanDeserializerMo
                     utd.getTypeInclusion()
             );
         }
-        return new PolymorphicUnwrappedDeserializer(beanDeserializer, Set.of("", unwrappedProperty.getName()),
+        // A @JacksonXmlText property is named "" and must not be added twice.
+        Set<String> ignorableProps = unwrappedProperty.getName().isEmpty()
+                ? Set.of("")
+                : Set.of("", unwrappedProperty.getName());
+        return new PolymorphicUnwrappedDeserializer(beanDeserializer, ignorableProps,
                 unwrappedProperty, unwrappedTypeDeserializer,
                 unwrappedTypeDeserializer == null ? null : typePropertyName);
     }
