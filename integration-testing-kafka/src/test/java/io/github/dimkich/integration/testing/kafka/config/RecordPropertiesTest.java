@@ -347,12 +347,10 @@ class RecordPropertiesTest {
 
     private static void validatePrepared(RecordProperties props) {
         props.prepare(new PropertyInheritanceMerger(IDENTITY_CLONER));
-        props.validate();
+        props.validate("record");
     }
 
     private static void validate(TestSerdeProperties props) {
-        SerdeRoleCollector collector = new SerdeRoleCollector();
-        props.reportRoles(collector);
-        collector.validate();
+        SerdeRoleCollector.validate(props, "component");
     }
 }

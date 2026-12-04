@@ -1,8 +1,8 @@
 package io.github.dimkich.integration.testing.redis.registry;
 
+import io.github.dimkich.integration.testing.util.PrefixTrie;
 import lombok.Getter;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -16,7 +16,7 @@ import java.util.Map;
  * @see RedisDataSchemaMetadata
  */
 public class ConnectionSchemaRegistry {
-    private final SchemaTrie trie;
+    private final PrefixTrie<RedisDataSchemaMetadata> trie;
     @Getter
     private final RedisDataSchemaMetadata defaultKeySchema;
 
@@ -28,7 +28,7 @@ public class ConnectionSchemaRegistry {
      */
     public ConnectionSchemaRegistry(Map<String, RedisDataSchemaMetadata> keySchemas,
                                     RedisDataSchemaMetadata defaultKeySchema) {
-        this.trie = new SchemaTrie();
+        this.trie = new PrefixTrie<>();
         keySchemas.forEach(trie::insert);
         this.defaultKeySchema = defaultKeySchema;
     }
@@ -43,41 +43,5 @@ public class ConnectionSchemaRegistry {
     public RedisDataSchemaMetadata findLongestMatchingSchema(String redisKey) {
         RedisDataSchemaMetadata match = trie.findLongest(redisKey);
         return (match != null) ? match : defaultKeySchema;
-    }
-
-    /**
-     * Trie structure for longest-prefix matching of Redis key patterns against schema metadata.
-     */
-    private static class SchemaTrie {
-        private final Node root = new Node();
-
-        void insert(String pattern, RedisDataSchemaMetadata metadata) {
-            Node current = root;
-            for (char c : pattern.toCharArray()) {
-                current = current.children.computeIfAbsent(c, k -> new Node());
-            }
-            current.metadata = metadata;
-        }
-
-        RedisDataSchemaMetadata findLongest(String key) {
-            Node current = root;
-            RedisDataSchemaMetadata lastFoundMetadata = null;
-
-            for (char c : key.toCharArray()) {
-                current = current.children.get(c);
-                if (current == null) {
-                    break;
-                }
-                if (current.metadata != null) {
-                    lastFoundMetadata = current.metadata;
-                }
-            }
-            return lastFoundMetadata;
-        }
-
-        private static class Node {
-            private final Map<Character, Node> children = new HashMap<>();
-            private RedisDataSchemaMetadata metadata;
-        }
     }
 }

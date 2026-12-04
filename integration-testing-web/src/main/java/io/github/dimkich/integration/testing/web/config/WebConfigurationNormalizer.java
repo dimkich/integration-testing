@@ -2,7 +2,6 @@ package io.github.dimkich.integration.testing.web.config;
 
 import io.github.dimkich.integration.testing.config.PropertyInheritanceMerger;
 import io.github.dimkich.integration.testing.serde.SerdeRoleCollector;
-import io.github.dimkich.integration.testing.serde.StandardSerdeProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.util.StringUtils;
 import org.springframework.util.unit.DataSize;
@@ -32,7 +31,8 @@ public final class WebConfigurationNormalizer {
      * Validates the configuration and builds its normalized snapshot.
      *
      * @return normalized configuration
-     * @throws IllegalStateException when the configuration is inconsistent
+     * @throws IllegalStateException    when the configuration is inconsistent
+     * @throws IllegalArgumentException when a serde configuration is invalid
      */
     public WebConfiguration normalize() {
         validateMaxContentLength();
@@ -76,8 +76,8 @@ public final class WebConfigurationNormalizer {
     }
 
     private void validateEndpoint(EndpointProperties endpoint, String location) {
-        validateSerde(endpoint.getRequest(), location + ".request");
-        validateSerde(endpoint.getResponse(), location + ".response");
+        SerdeRoleCollector.validate(endpoint.getRequest(), location + ".request");
+        SerdeRoleCollector.validate(endpoint.getResponse(), location + ".response");
     }
 
     private <T extends EndpointProperties> void validateEndpoints(String serverName, String section, String label,
@@ -113,8 +113,8 @@ public final class WebConfigurationNormalizer {
                         + "'] at " + path + ".methods");
             }
             String methodPath = path + ".methods[" + entry.getKey() + "]";
-            validateSerde(entry.getValue().getRequest(), methodPath + ".request");
-            validateSerde(entry.getValue().getResponse(), methodPath + ".response");
+            SerdeRoleCollector.validate(entry.getValue().getRequest(), methodPath + ".request");
+            SerdeRoleCollector.validate(entry.getValue().getResponse(), methodPath + ".response");
         }
     }
 
@@ -127,18 +127,5 @@ public final class WebConfigurationNormalizer {
             merger.merge(endpoint, server);
             endpoint.getMethods().values().forEach(method -> merger.merge(method, endpoint));
         });
-    }
-
-    private static void validateSerde(StandardSerdeProperties properties, String path) {
-        if (properties == null) {
-            return;
-        }
-        try {
-            SerdeRoleCollector collector = new SerdeRoleCollector();
-            properties.reportRoles(collector);
-            collector.validate();
-        } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("Invalid serde config at " + path + ": " + e.getMessage(), e);
-        }
     }
 }

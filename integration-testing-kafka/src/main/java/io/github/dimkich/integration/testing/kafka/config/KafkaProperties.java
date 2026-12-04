@@ -74,18 +74,10 @@ public class KafkaProperties extends TopicProperties {
 
     private void validate(TopicProperties props, String path) {
         if (props.getSerializer() != null) {
-            try {
-                props.getSerializer().validate();
-            } catch (IllegalArgumentException e) {
-                throw new IllegalStateException("Invalid serializer config at " + path + ": " + e.getMessage(), e);
-            }
+            props.getSerializer().validate(path + ".serializer");
         }
         if (props.getDeserializer() != null) {
-            try {
-                props.getDeserializer().validate();
-            } catch (IllegalArgumentException e) {
-                throw new IllegalStateException("Invalid deserializer config at " + path + ": " + e.getMessage(), e);
-            }
+            props.getDeserializer().validate(path + ".deserializer");
         }
     }
 

@@ -109,12 +109,17 @@ public class RedisProperties {
         }
         connections.forEach((name, conn) -> {
             prepare(conn);
-            applyDefaultSource(conn.getDefaultSchema());
-            validate(conn.getDefaultSchema(), "connection[" + name + "].defaultSchema");
+            RedisSchemaProperties connectionSchema = conn.getDefaultSchema();
+            applyDefaultSource(connectionSchema);
+            if (connectionSchema != null) {
+                connectionSchema.validate("connection[" + name + "].defaultSchema");
+            }
             if (conn.getSchemas() != null) {
                 conn.getSchemas().forEach((pattern, schema) -> {
                     applyDefaultSource(schema);
-                    validate(schema, "connection[" + name + "].schemas[" + pattern + "]");
+                    if (schema != null) {
+                        schema.validate("connection[" + name + "].schemas[" + pattern + "]");
+                    }
                 });
             }
         });
@@ -135,17 +140,6 @@ public class RedisProperties {
     private void applyDefaultSource(RedisSchemaProperties schema) {
         if (schema != null) {
             schema.applyDefaultSource(merger);
-        }
-    }
-
-    private static void validate(RedisSchemaProperties schema, String path) {
-        if (schema == null) {
-            return;
-        }
-        try {
-            schema.validate();
-        } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("Invalid schema config at " + path + ": " + e.getMessage(), e);
         }
     }
 

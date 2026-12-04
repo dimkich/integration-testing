@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.serde;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Collects the roles a serde configuration level reports about itself and validates the
@@ -19,6 +20,22 @@ import java.util.List;
  */
 public class SerdeRoleCollector {
 
+    /**
+     * Validates a module serde configuration and adds the property path to the error message.
+     *
+     * @param properties configuration level, may be {@code null}
+     * @param path       property path used in the error message
+     * @throws IllegalArgumentException when the configuration is invalid
+     */
+    public static void validate(TestSerdeProperties properties, String path) {
+        SerdeRoleCollector collector = new SerdeRoleCollector(path);
+        if (properties == null) {
+            return;
+        }
+        properties.reportRoles(collector);
+        collector.validate();
+    }
+
     private enum SourceType {
         NON_PARAMETRIC,
         PARAMETRIC
@@ -31,9 +48,19 @@ public class SerdeRoleCollector {
     private record DecoratorDesc(String propertyName, String description) {
     }
 
+    private final String path;
     private SourceDesc source;
     private final List<String> optionNames = new ArrayList<>();
     private DecoratorDesc decorator;
+
+    /**
+     * Creates a collector whose failures name the configuration level.
+     *
+     * @param path property path used in error messages
+     */
+    public SerdeRoleCollector(String path) {
+        this.path = Objects.requireNonNull(path, "path");
+    }
 
     /**
      * Registers a source that cannot be parameterized: an existing bean or a fully qualified
@@ -86,27 +113,31 @@ public class SerdeRoleCollector {
      */
     public void validate() {
         if (!optionNames.isEmpty() && source != null && source.type() == SourceType.NON_PARAMETRIC) {
-            throw new IllegalArgumentException(String.format(
+            throw new IllegalArgumentException(message(String.format(
                     "Field '%s' has no effect when '%s' %s: these fields are applied only to a provider.",
-                    String.join("'/'", optionNames), source.propertyName(), source.condition()));
+                    String.join("'/'", optionNames), source.propertyName(), source.condition())));
         }
         if (decorator != null && source == null) {
-            throw new IllegalArgumentException(String.format(
+            throw new IllegalArgumentException(message(String.format(
                     "Field '%s' has no effect without a source at the same config level: %s, "
                             + "and there is no source to resolve. Put it next to the source it should wrap.",
-                    decorator.propertyName(), decorator.description()));
+                    decorator.propertyName(), decorator.description())));
         }
     }
 
     private void registerSource(SourceDesc newSource) {
         if (source != null) {
-            throw new IllegalArgumentException(String.format(
+            throw new IllegalArgumentException(message(String.format(
                     "Both '%s' and '%s' are set on the same serde config. "
                             + "They are mutually exclusive: '%s' %s, '%s' %s. Remove one of them.",
                     source.propertyName(), newSource.propertyName(),
                     source.propertyName(), source.roleDescription(),
-                    newSource.propertyName(), newSource.roleDescription()));
+                    newSource.propertyName(), newSource.roleDescription())));
         }
         source = newSource;
+    }
+
+    private String message(String message) {
+        return "Invalid serde config at " + path + ": " + message;
     }
 }

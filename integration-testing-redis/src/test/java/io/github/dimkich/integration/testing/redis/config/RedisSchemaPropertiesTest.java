@@ -114,7 +114,7 @@ class RedisSchemaPropertiesTest {
 
         schema.applyDefaultSource(merger);
 
-        schema.validate();
+        schema.validate("schema");
     }
 
     @Test
@@ -127,7 +127,8 @@ class RedisSchemaPropertiesTest {
 
         schema.applyDefaultSource(merger);
 
-        assertThatThrownBy(schema::validate).hasMessageContaining("Both 'beanRef' and 'type'");
+        assertThatThrownBy(() -> schema.validate("schema"))
+                .hasMessageContaining("Both 'beanRef' and 'type'");
     }
 
     @Test
@@ -140,7 +141,7 @@ class RedisSchemaPropertiesTest {
 
         schema.applyDefaultSource(merger);
 
-        assertThatThrownBy(schema::validate)
+        assertThatThrownBy(() -> schema.validate("schema"))
                 .hasMessageContaining("has no effect when 'type' is a fully qualified class name");
     }
 
@@ -207,7 +208,7 @@ class RedisSchemaPropertiesTest {
     }
 
     @Test
-    void initValidationWrapsDefaultSchemaPath() {
+    void initValidationAddsDefaultSchemaPath() {
         RedisProperties properties = new RedisProperties();
         properties.setMerger(merger);
         RedisProperties.Connection connection = new RedisProperties.Connection();
@@ -215,13 +216,13 @@ class RedisSchemaPropertiesTest {
         properties.setConnections(Map.of("c", connection));
 
         assertThatThrownBy(properties::init)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid schema config at connection[c].defaultSchema")
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Invalid serde config at connection[c].defaultSchema.value")
                 .hasMessageContaining("Both 'beanRef' and 'type'");
     }
 
     @Test
-    void initValidationWrapsPatternSchemaPath() {
+    void initValidationAddsPatternSchemaPath() {
         RedisProperties properties = new RedisProperties();
         properties.setMerger(merger);
         RedisProperties.Connection connection = new RedisProperties.Connection();
@@ -229,8 +230,8 @@ class RedisSchemaPropertiesTest {
         properties.setConnections(Map.of("c", connection));
 
         assertThatThrownBy(properties::init)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid schema config at connection[c].schemas[bad]")
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Invalid serde config at connection[c].schemas[bad].value")
                 .hasMessageContaining("Both 'beanRef' and 'type'");
     }
 

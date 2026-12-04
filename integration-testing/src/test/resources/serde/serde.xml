@@ -446,7 +446,7 @@
             <arg>customSerdeSerializer</arg>
             <arg></arg>
             <arg></arg>
-            <result>IllegalArgumentException: Both 'beanRef' and 'type' are set on the same serde config. They are mutually exclusive: 'beanRef' points to an existing bean, 'type' points to a provider or a fully qualified class name. Remove one of them.</result>
+            <result>IllegalArgumentException: Invalid serde config at serde: Both 'beanRef' and 'type' are set on the same serde config. They are mutually exclusive: 'beanRef' points to an existing bean, 'type' points to a provider or a fully qualified class name. Remove one of them.</result>
         </test>
         <test type="Case" name="Bean ref with target class">
             <bean>serdeTestFacade</bean>
@@ -456,7 +456,7 @@
             <arg>customSerdeSerializer</arg>
             <arg>java.lang.String</arg>
             <arg></arg>
-            <result>IllegalArgumentException: Field 'targetClass'/'objectMapperRef' has no effect when 'beanRef' is set: these fields are applied only to a provider.</result>
+            <result>IllegalArgumentException: Invalid serde config at serde: Field 'targetClass'/'objectMapperRef' has no effect when 'beanRef' is set: these fields are applied only to a provider.</result>
         </test>
         <test type="Case" name="Fully qualified class with target class">
             <bean>serdeTestFacade</bean>
@@ -466,7 +466,7 @@
             <arg></arg>
             <arg>java.lang.String</arg>
             <arg></arg>
-            <result>IllegalArgumentException: Field 'targetClass'/'objectMapperRef' has no effect when 'type' is a fully qualified class name (contains a dot): these fields are applied only to a provider.</result>
+            <result>IllegalArgumentException: Invalid serde config at serde: Field 'targetClass'/'objectMapperRef' has no effect when 'type' is a fully qualified class name (contains a dot): these fields are applied only to a provider.</result>
         </test>
         <test type="Case" name="Missing object mapper ref">
             <bean>serdeTestFacade</bean>
@@ -1290,7 +1290,7 @@
             <arg>base</arg>
             <arg></arg>
             <arg>{LEN(INT, BE)}{CONTENT}</arg>
-            <result>IllegalArgumentException: Field 'binaryEnvelope' has no effect without a source at the same config level: the binary envelope wraps the resolved serializer/deserializer, and there is no source to resolve. Put it next to the source it should wrap.</result>
+            <result>IllegalArgumentException: Invalid serde config at serde: Field 'binaryEnvelope' has no effect without a source at the same config level: the binary envelope wraps the resolved serializer/deserializer, and there is no source to resolve. Put it next to the source it should wrap.</result>
         </test>
     </test>
 </test>

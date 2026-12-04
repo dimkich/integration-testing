@@ -36,9 +36,7 @@ public class SerdeManager {
         if (props == null) {
             throw new IllegalArgumentException("Serde configuration must not be null");
         }
-        SerdeRoleCollector collector = new SerdeRoleCollector();
-        props.reportRoles(collector);
-        collector.validate();
+        SerdeRoleCollector.validate(props, role == null ? "serde" : "serde." + role.name());
         return converterManager.resolve(inputClass, outputClass, contextClass, props, role);
     }
 
@@ -61,9 +59,7 @@ public class SerdeManager {
         if (props == null) {
             throw new IllegalArgumentException("Serde configuration must not be null");
         }
-        SerdeRoleCollector collector = new SerdeRoleCollector();
-        props.reportRoles(collector);
-        collector.validate();
+        SerdeRoleCollector.validate(props, role == null ? "serde" : "serde." + role.name());
         return decoratorManager.decorate(
                 adapterManager.adapt(source, props, inputClass, outputClass, contextClass, role), props,
                 inputClass, outputClass, contextClass);

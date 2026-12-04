@@ -4,7 +4,6 @@ import io.github.dimkich.integration.testing.config.PropertyInheritanceExclusive
 import io.github.dimkich.integration.testing.config.PropertyInheritanceMerger;
 import io.github.dimkich.integration.testing.serde.SerdeRoleCollector;
 import io.github.dimkich.integration.testing.serde.StandardSerdeProperties;
-import io.github.dimkich.integration.testing.serde.TestSerdeProperties;
 import lombok.Data;
 import org.springframework.util.StringUtils;
 
@@ -105,19 +104,12 @@ public class RedisSchemaProperties {
      * Validates the nested components: only they take part in codec creation, so a valid
      * component set means a valid schema. The record-level fields are a base merged into the
      * components; a conflict inside the base surfaces through the components that inherit it.
+     *
+     * @param path property path used in error messages
      */
-    public void validate() {
-        validateLevel(getValue());
-        validateLevel(getHashKey());
-        validateLevel(getHashValue());
-    }
-
-    private static void validateLevel(TestSerdeProperties props) {
-        if (props == null) {
-            return;
-        }
-        SerdeRoleCollector collector = new SerdeRoleCollector();
-        props.reportRoles(collector);
-        collector.validate();
+    public void validate(String path) {
+        SerdeRoleCollector.validate(getValue(), path + ".value");
+        SerdeRoleCollector.validate(getHashKey(), path + ".hashKey");
+        SerdeRoleCollector.validate(getHashValue(), path + ".hashValue");
     }
 }
