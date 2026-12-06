@@ -171,8 +171,13 @@ a message marks the sending subsystem as active (Kafka, the web mock, Redis), so
 waits for the handler method to return. There is no need to bind sending and processing through
 `@MethodPairAwait`; the pair is only needed when there is no separate trigger event.
 
-A wait error (a Kafka timeout, a dead Redis replicator) is propagated to the test thread immediately
-instead of waiting for the global test timeout.
+Steps run on the framework's shared thread pool (daemon threads named `integration-testing-N`).
+The same pool computes storage diffs in parallel: it grows to the number of tasks that must run at
+the same time and is not recreated between tests.
+
+A wait error (a Kafka timeout, a dead Redis replicator) is propagated to the test thread after the
+other strategies of the current step finish: no work from the previous test may stay on the shared
+pool. The global test timeout is still not awaited.
 
 ## Limitations
 

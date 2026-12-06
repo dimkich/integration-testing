@@ -2,14 +2,17 @@ package io.github.dimkich.integration.testing.wait.completion;
 
 import eu.ciechanowiec.sneakyfun.SneakyRunnable;
 import io.github.dimkich.integration.testing.DynamicTestBuilder;
+import io.github.dimkich.integration.testing.TestDataStorage;
 import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.instrumentation.RepeatInstrumentation;
+import io.github.dimkich.integration.testing.storage.diff.model.DiffEntry;
 import io.github.dimkich.integration.testing.wait.completion.future.like.FutureLike5Consumer;
 import io.github.dimkich.integration.testing.wait.completion.future.like.FutureLikeTracker;
 import io.github.dimkich.integration.testing.wait.completion.method.counting.MethodCountingTracker;
 import io.github.dimkich.integration.testing.wait.completion.method.pair.MethodPairTracker;
 import io.github.dimkich.integration.testing.wait.completion.queue.like.QueueLikeFunction6;
 import lombok.Data;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.TestFactory;
@@ -23,6 +26,8 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static io.github.dimkich.integration.testing.wait.completion.WaitCompletionTest.*;
@@ -78,6 +83,7 @@ public class WaitCompletionTest {
     static final String MC = pkg + ".method.counting";
     static final String MP = pkg + ".method.pair";
     static final String QL = pkg + ".queue.like";
+    private static final int STORAGE_COUNT = 6;
     private final DynamicTestBuilder dynamicTestBuilder;
 
     @TestFactory
@@ -96,6 +102,41 @@ public class WaitCompletionTest {
         @Bean
         LoopProbe loopProbe() {
             return new LoopProbe();
+        }
+
+        @Bean
+        CyclicBarrier storageDiffBarrier() {
+            return new CyclicBarrier(STORAGE_COUNT);
+        }
+
+        @Bean
+        TestDataStorage storage1(CyclicBarrier storageDiffBarrier) {
+            return new BarrierStorage("storage-1", storageDiffBarrier);
+        }
+
+        @Bean
+        TestDataStorage storage2(CyclicBarrier storageDiffBarrier) {
+            return new BarrierStorage("storage-2", storageDiffBarrier);
+        }
+
+        @Bean
+        TestDataStorage storage3(CyclicBarrier storageDiffBarrier) {
+            return new BarrierStorage("storage-3", storageDiffBarrier);
+        }
+
+        @Bean
+        TestDataStorage storage4(CyclicBarrier storageDiffBarrier) {
+            return new BarrierStorage("storage-4", storageDiffBarrier);
+        }
+
+        @Bean
+        TestDataStorage storage5(CyclicBarrier storageDiffBarrier) {
+            return new BarrierStorage("storage-5", storageDiffBarrier);
+        }
+
+        @Bean
+        TestDataStorage storage6(CyclicBarrier storageDiffBarrier) {
+            return new BarrierStorage("storage-6", storageDiffBarrier);
         }
     }
 
@@ -155,6 +196,35 @@ public class WaitCompletionTest {
             } finally {
                 loopProbe.setRounds(0);
             }
+        }
+
+        /**
+         * Test action for the case that verifies parallel storage diffs. The check itself runs in
+         * {@link BarrierStorage#getDiff()}: every storage waits at the barrier, so a sequential
+         * diff times out.
+         *
+         * @return constant result expected by the test case
+         */
+        @SuppressWarnings({"unused", "SameReturnValue"})
+        public String parallelStorageDiff() {
+            return "ok";
+        }
+    }
+
+    /**
+     * Storage used by {@code waitCompletion.xml} to verify that all storage diffs run in parallel.
+     * A sequential diff makes the barrier time out, so the test fails.
+     */
+    @Getter
+    @RequiredArgsConstructor
+    static class BarrierStorage implements TestDataStorage {
+        private final String name;
+        private final CyclicBarrier barrier;
+
+        @Override
+        public List<DiffEntry> getDiff() throws Exception {
+            barrier.await(5, TimeUnit.SECONDS);
+            return List.of();
         }
     }
 

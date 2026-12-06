@@ -54,10 +54,14 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
     /**
      * Marks the current state as modified: the next change creates a copy instead of mutating the
      * state shared with the stack.
+     * <p>
+     * Storage diffs run in parallel on the shared pool, and a storage reports its initialization
+     * status through this method. The copy must be created only once, otherwise two storages of
+     * the same type would receive different copies and the builder would keep only the last one.
      *
      * @return the current (possibly copied) state
      */
-    public S changeCurrentStatus() {
+    public synchronized S changeCurrentStatus() {
         if (!stateStack.isEmpty() && currentState == stateStack.getLast()) {
             currentState = currentState.copy();
         }

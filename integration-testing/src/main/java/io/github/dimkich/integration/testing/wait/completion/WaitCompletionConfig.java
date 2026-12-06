@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.wait.completion;
 
+import io.github.dimkich.integration.testing.execution.TestExecutionPool;
 import io.github.dimkich.integration.testing.wait.completion.future.like.FutureLikeWaitCompletion;
 import io.github.dimkich.integration.testing.wait.completion.method.counting.MethodCountingWaitCompletion;
 import io.github.dimkich.integration.testing.wait.completion.method.pair.MethodPairWaitCompletion;
@@ -9,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration
-@Import({WaitCompletionList.class, FutureLikeWaitCompletion.class, MethodCountingWaitCompletion.class,
+@Import({TestExecutionPool.class, WaitCompletionList.class, FutureLikeWaitCompletion.class,
+        MethodCountingWaitCompletion.class,
         MethodPairWaitCompletion.class, QueueLikeWaitCompletion.class})
 @EnableConfigurationProperties(WaitCompletionProperties.class)
 public class WaitCompletionConfig {

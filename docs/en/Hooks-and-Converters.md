@@ -228,7 +228,7 @@ TestExecutor.runTest()
     ├── test.executeMethod() or sendInboundMessage()  
     ├── waitCompletion.waitCompletion()  
     ├── pollMessages()  
-    ├── testDataStorages.getMapDiff()  
+    ├── testDataStorages.getDiff()  
     ├── TestConverter.convert() ← called here (only for Case/Part)  
     └── assertion.assertTestsEquals()  
 
@@ -374,7 +374,7 @@ Complete Test Lifecycle Diagram
 │  │   ├── sendInboundMessage() or executeMethod()            │  
 │  │   └── waitCompletion.waitCompletion()                    │  
 │  ├── pollMessages()                                         │  
-│  ├── testDataStorages.getMapDiff()                          │  
+│  ├── testDataStorages.getDiff()                              │  
 │  ├── TestConverter.convert() ← Hook 2 (only for Case/Part)  │  
 │  └── assertion.assertTestsEquals()                          │  
 └─────────────────────────────────────────────────────────────┘  

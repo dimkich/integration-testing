@@ -1,6 +1,5 @@
 package io.github.dimkich.integration.testing.postgresql.service.diff;
 
-import io.github.dimkich.integration.testing.execution.StubAnswer;
 import io.github.dimkich.integration.testing.postgresql.model.change.PostgresChangeBatch;
 import io.github.dimkich.integration.testing.storage.diff.ObjectsDifference;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffEntry;
@@ -24,6 +23,6 @@ public class PostgresDiffService {
         if (diff.getBefore().isEmpty() && diff.getAfter().isEmpty()) {
             return null;
         }
-        return StubAnswer.enable(() -> objectsDifference.getDifference(diff.getBefore(), diff.getAfter()));
+        return objectsDifference.getDifference(diff.getBefore(), diff.getAfter());
     }
 }

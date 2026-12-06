@@ -1,18 +1,10 @@
 package io.github.dimkich.integration.testing.wait.completion;
 
+import io.github.dimkich.integration.testing.execution.TestExecutionPool;
 import lombok.Getter;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.DisposableBean;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Coordinates a fixed-point stabilization loop over all registered {@link WaitCompletion}
@@ -24,14 +16,15 @@ import java.util.concurrent.atomic.AtomicInteger;
  * cascade may still be in progress (for example, a Kafka consumer wrote to Redis), and the
  * whole set is awaited again. The loop ends only when every subsystem reports absolute rest.
  * <p>
- * The pool is sized exactly to {@code tasks.size()}, which excludes starvation and mutual
- * blocking when a task polls or waits synchronously. Any infrastructure exception breaks the
- * loop immediately and is propagated to the test thread as is (fail-fast); the pool is
- * discarded so a task that is still blocked cannot steal a thread from the next test.
+ * The pool is shared with the storage diff phase and grows to the widest phase on demand, so a
+ * task that polls or waits synchronously does not have to share its thread with another task.
+ * When a step fails, the remaining tasks of the same step are still awaited, so no work is left
+ * running on the shared pool for the next test. The first failure is rethrown to the test thread,
+ * and the later ones are attached to it as suppressed exceptions.
  */
 @Slf4j
 @Getter
-public class WaitCompletionList implements DisposableBean {
+public class WaitCompletionList {
 
     /**
      * Wait-completion tasks that should be started and awaited together.
@@ -39,13 +32,13 @@ public class WaitCompletionList implements DisposableBean {
     private final List<WaitCompletion> tasks;
 
     /**
-     * Pool owning exactly {@code tasks.size()} threads; {@code null} for an empty task list.
+     * Shared pool of the test phases.
      */
-    private volatile ExecutorService executor;
+    private final TestExecutionPool pool;
 
-    public WaitCompletionList(List<WaitCompletion> tasks) {
+    public WaitCompletionList(List<WaitCompletion> tasks, TestExecutionPool pool) {
         this.tasks = tasks;
-        this.executor = createExecutor();
+        this.pool = pool;
     }
 
     /**
@@ -64,90 +57,17 @@ public class WaitCompletionList implements DisposableBean {
      * <p>
      * Each step dispatches {@link WaitCompletion#awaitAndCheckActivity()} to the pool in
      * parallel and joins all results. If any task reports activity, another step is run.
-     * The first failure of any task aborts the loop and is rethrown to the caller.
+     * When any task fails, the remaining tasks of the step are awaited before the failure is
+     * propagated, so the shared pool has no work left from a failed test.
      */
-    @SneakyThrows
     public void waitCompletion() {
-        if (tasks.isEmpty()) {
-            return;
-        }
         while (true) {
             log.debug("Waiting for completion of tasks.");
-            ExecutorService pool = executor();
-            List<CompletableFuture<Boolean>> futures = new ArrayList<>(tasks.size());
-            for (WaitCompletion task : tasks) {
-                futures.add(CompletableFuture.supplyAsync(task::awaitAndCheckActivity, pool));
-            }
-            try {
-                CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).join();
-            } catch (CompletionException e) {
-                discardExecutor();
-                throw unwrap(e);
-            }
-            boolean anyActivity = false;
-            for (CompletableFuture<Boolean> future : futures) {
-                anyActivity |= future.join();
-            }
-            if (!anyActivity) {
+            List<Boolean> activity = pool.invokeAll(tasks, WaitCompletion::awaitAndCheckActivity);
+            if (activity.stream().noneMatch(Boolean::booleanValue)) {
                 log.debug("All tasks completed.");
                 return;
             }
         }
-    }
-
-    /**
-     * Releases the pool when the Spring context stops.
-     */
-    @Override
-    public void destroy() {
-        discardExecutor();
-    }
-
-    private ExecutorService executor() {
-        ExecutorService pool = executor;
-        if (pool == null || pool.isShutdown()) {
-            synchronized (this) {
-                if (executor == null || executor.isShutdown()) {
-                    executor = createExecutor();
-                }
-                pool = executor;
-            }
-        }
-        return pool;
-    }
-
-    private ExecutorService createExecutor() {
-        if (tasks.isEmpty()) {
-            return null;
-        }
-        AtomicInteger counter = new AtomicInteger();
-        return Executors.newFixedThreadPool(tasks.size(), runnable -> {
-            Thread thread = new Thread(runnable, "wait-completion-" + counter.incrementAndGet());
-            thread.setDaemon(true);
-            return thread;
-        });
-    }
-
-    private void discardExecutor() {
-        synchronized (this) {
-            ExecutorService pool = executor;
-            executor = null;
-            if (pool != null) {
-                pool.shutdownNow();
-            }
-        }
-    }
-
-    /**
-     * Removes the wrapping added by {@link CompletableFuture} so the test receives the
-     * original exception thrown by a subsystem.
-     */
-    private static Throwable unwrap(Throwable throwable) {
-        Throwable cause = throwable;
-        while ((cause instanceof CompletionException || cause instanceof ExecutionException)
-                && cause.getCause() != null) {
-            cause = cause.getCause();
-        }
-        return cause;
     }
 }

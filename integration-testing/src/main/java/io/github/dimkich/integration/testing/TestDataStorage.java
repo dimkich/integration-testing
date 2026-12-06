@@ -52,6 +52,11 @@ public interface TestDataStorage {
      * before the test. For delta storages the storage knows its own changes and returns them
      * directly.
      * </p>
+     * <p>
+     * The framework may call this method from a worker thread, in parallel with the diffs of the
+     * other storages. Implementations must not rely on thread-bound state such as transactions,
+     * security contexts or request attributes.
+     * </p>
      *
      * @return record entries of the storage, empty if there were no changes
      * @throws Exception if an error occurs while computing the difference

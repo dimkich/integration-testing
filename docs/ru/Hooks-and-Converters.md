@@ -186,7 +186,7 @@ TestExecutor.runTest()
     ├── test.executeMethod() или sendInboundMessage()  
     ├── waitCompletion.waitCompletion()  
     ├── pollMessages()  
-    ├── testDataStorages.getMapDiff()  
+    ├── testDataStorages.getDiff()  
     ├── TestConverter.convert() ← вызывается здесь (только для Case/Part)  
     └── assertion.assertTestsEquals()  
 
@@ -255,7 +255,7 @@ static class Config {
 │  │   ├── sendInboundMessage() или executeMethod()           │  
 │  │   └── waitCompletion.waitCompletion()                    │  
 │  ├── pollMessages()                                         │  
-│  ├── testDataStorages.getMapDiff()                          │  
+│  ├── testDataStorages.getDiff()                              │  
 │  ├── TestConverter.convert() ← ТОЛЬКО для Case/Part         │  
 │  └── assertion.assertTestsEquals()                          │  
 └─────────────────────────────────────────────────────────────┘  

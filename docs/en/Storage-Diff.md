@@ -43,6 +43,20 @@ state after the previous part, and between cases — with the state left by the 
 the module clears the storage itself). A case that leaves data behind therefore affects the next
 case's expectation.
 
+### Computing the diff
+
+The framework computes the diff of every storage in parallel on the shared thread pool — the same
+pool that runs wait-completion strategies. The pool grows to the required number of tasks and is
+not recreated between tests. The order of `<diff>` blocks does not depend on the order in which the
+tasks finish: blocks are sorted by storage name.
+
+`TestDataStorage.getDiff()` may run outside the test thread, so an implementation must not rely on
+thread-local state: transactions, the security context, request attributes, and the like.
+
+When one storage fails, the other diffs are still awaited, so no work is left on the shared pool
+for the next test. The first failure in storage order is rethrown, and the later ones are attached
+to it as suppressed exceptions.
+
 ### Operations
 
 * `insert` — the record appeared; the body is the whole value;

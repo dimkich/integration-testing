@@ -511,4 +511,9 @@
             </result>
         </test>
     </test>
+    <test type="Case" name="storage diff runs in parallel">
+        <bean>reflection</bean>
+        <method>parallelStorageDiff</method>
+        <result>ok</result>
+    </test>
 </test>

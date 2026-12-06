@@ -1,6 +1,8 @@
 package io.github.dimkich.integration.testing.storage;
 
 import io.github.dimkich.integration.testing.TestDataStorage;
+import io.github.dimkich.integration.testing.execution.StubAnswer;
+import io.github.dimkich.integration.testing.execution.TestExecutionPool;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffEntry;
 import io.github.dimkich.integration.testing.storage.diff.model.StorageDiff;
 import io.github.dimkich.integration.testing.util.FastPath;
@@ -20,6 +22,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class TestDataStorages {
     private final Map<String, TestDataStorage> storageMap;
+    private final TestExecutionPool pool;
 
     @PostConstruct
     void init() {
@@ -47,12 +50,24 @@ public class TestDataStorages {
         return storageMap.values().stream().filter(cls::isInstance).map(cls::cast);
     }
 
-    public List<StorageDiff> getDiff() throws Exception {
+    /**
+     * Computes the difference of every storage in parallel on the shared test pool.
+     * <p>
+     * The tasks are submitted together and every one of them is awaited, even when another
+     * storage has already failed: this keeps no work running on the shared pool for the next
+     * test. The first failure in storage order is rethrown, and the later ones are attached to
+     * it as suppressed exceptions. The result keeps the deterministic order by storage name.
+     *
+     * @return differences of the storages that changed, or {@code null} when no storage changed
+     */
+    public List<StorageDiff> getDiff() {
+        List<TestDataStorage> storages = new ArrayList<>(storageMap.values());
+        List<List<DiffEntry>> entries = pool.invokeAll(storages, TestDataStorage::getDiff);
         List<StorageDiff> diff = new ArrayList<>();
-        for (TestDataStorage storage : storageMap.values()) {
-            List<DiffEntry> entries = storage.getDiff();
-            if (entries != null && !entries.isEmpty()) {
-                diff.add(new StorageDiff(storage.getName(), entries));
+        for (int i = 0; i < storages.size(); i++) {
+            List<DiffEntry> storageEntries = entries.get(i);
+            if (storageEntries != null && !storageEntries.isEmpty()) {
+                diff.add(new StorageDiff(storages.get(i).getName(), storageEntries));
             }
         }
         diff.sort(Comparator.comparing(StorageDiff::storage));
@@ -64,8 +79,10 @@ public class TestDataStorages {
      * other storages keep the default no-op implementation.
      */
     public void prepareForTest() throws Exception {
-        for (TestDataStorage storage : storageMap.values()) {
-            storage.prepareForTest();
-        }
+        StubAnswer.enable(() -> {
+            for (TestDataStorage storage : storageMap.values()) {
+                storage.prepareForTest();
+            }
+        });
     }
 }
