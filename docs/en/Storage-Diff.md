@@ -4,8 +4,8 @@ Storage Changes (`<diff>`)
 [Russian version](../ru/Storage-Diff.md)
 
 `<diff>` is a test expectation: what must change in a storage after the application code
-runs. The block works the same for every framework storage — PostgreSQL, Redis, Kafka and your own
-ones — so the common rules are collected here, and module specifics are described in the module
+runs. The block works the same for every framework storage — PostgreSQL, Redis, S3, Kafka and your
+own ones — so the common rules are collected here, and module specifics are described in the module
 documentation.
 
 ## When a diff is needed

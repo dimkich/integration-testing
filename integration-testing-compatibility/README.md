@@ -2,10 +2,15 @@
 
 `integration-testing-compatibility` is a standalone Maven reactor that runs the library test
 sources against the installed `0.4.0` artifact on every supported Spring Boot line:
-`boot-3.0` … `boot-4.2`, with five cells per line (`core`, `postgresql`, `redis`, `kafka`,
+`boot-3.0` … `boot-4.2`, with six cells per line (`core`, `postgresql`, `redis`, `kafka`, `s3`,
 `web`). The library is never recompiled, so the matrix checks the exact artifact users get.
 Per-line Spring Cloud, Testcontainers and Surefire overrides live in the line POMs; Boot 4 lines
 also need JUnit 6.
+
+The S3 cells start real MinIO and LocalStack containers and therefore need Docker. The S3 module tests exercise
+the YAML serde, so the cell declares `jackson-dataformat-yaml` explicitly: the module's own copy
+is test-scoped and is not transitive. Boot 4 defaults to Jackson 3, but still manages Jackson 2
+through its Jackson 2 BOM, so the same cell POM works on every line.
 
 ## Non-Boot-managed versions
 
@@ -37,8 +42,10 @@ mvn -DskipTests install
 mvn -f integration-testing-compatibility/pom.xml -T 6 -fae test
 ```
 
-A full run takes about 10 minutes on a 20-CPU Docker Desktop and must end with 0 failures.
-A single cell: `mvn -f integration-testing-compatibility/boot-3.0/boot-3.0-core/pom.xml test`.
+A full run takes about 25 minutes on a 20-CPU Docker Desktop and must end with 0 failures.
+With six cells per line, `-T 6` runs a whole line at once; if a container cell flakes under load,
+rerun that cell individually. A single cell:
+`mvn -f integration-testing-compatibility/boot-3.0/boot-3.0-core/pom.xml test`.
 
 ## Docker
 

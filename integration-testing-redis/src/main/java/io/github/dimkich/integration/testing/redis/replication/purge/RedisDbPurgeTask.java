@@ -4,7 +4,8 @@ import io.github.dimkich.integration.testing.redis.client.RedisPipeline;
 import io.github.dimkich.integration.testing.redis.model.RedisKey;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaMetadata;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaRegistry;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
+import io.github.dimkich.integration.testing.serde.TestSerdeContext;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 import lombok.RequiredArgsConstructor;
 
 import java.nio.charset.StandardCharsets;
@@ -74,7 +75,7 @@ public class RedisDbPurgeTask {
      * @param keyCodec    key codec for serializing logical keys to wire format
      */
     public void execute(RedisPipeline pipeline, String storageName, RedisDataSchemaRegistry registry,
-                        RedisDataCodec keyCodec) {
+                        SerdeCodec<Object, TestSerdeContext> keyCodec) {
 
         Iterator<Map.Entry<RedisKey, List<Object>>> iterator = hashFieldsToDel.entrySet().iterator();
         while (iterator.hasNext()) {
@@ -95,7 +96,7 @@ public class RedisDbPurgeTask {
 
         hashFieldsToDel.forEach((rootKey, fields) -> {
             RedisDataSchemaMetadata schemaInfo = registry.findSchema(storageName, rootKey.getKey().toString());
-            RedisDataCodec fieldCodec = schemaInfo.getSchema().getHashKeyCodec();
+            SerdeCodec<Object, TestSerdeContext> fieldCodec = schemaInfo.getSchema().getHashKeyCodec();
             byte[] rootKeyRaw = keyCodec.serialize(rootKey.getKey());
 
             byte[][] fieldsRaw = fields.stream()

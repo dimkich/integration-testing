@@ -4,7 +4,8 @@ import io.github.dimkich.integration.testing.message.AbstractMessage;
 import io.github.dimkich.integration.testing.message.TestMessageSender;
 import io.github.dimkich.integration.testing.redis.client.RedisClient;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaRegistry;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
+import io.github.dimkich.integration.testing.serde.TestSerdeContext;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -41,8 +42,8 @@ public class RedisPushSender implements TestMessageSender {
         }
 
         String channel = push.getChannel();
-        RedisDataCodec keyCodec = schemaRegistry.findKeyCodec(connectionName);
-        RedisDataCodec valueCodec = schemaRegistry.findSchema(connectionName, channel).getSchema().getValueCodec();
+        SerdeCodec<Object, TestSerdeContext> keyCodec = schemaRegistry.findKeyCodec(connectionName);
+        SerdeCodec<Object, TestSerdeContext> valueCodec = schemaRegistry.findSchema(connectionName, channel).getSchema().getValueCodec();
         byte[] channelRaw = keyCodec.serialize(channel);
         byte[] payload = valueCodec.serialize(push.getValue());
 

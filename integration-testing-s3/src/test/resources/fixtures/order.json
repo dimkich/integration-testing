@@ -1,0 +1,31 @@
+{
+  "id": "order-1",
+  "customer": {
+    "name": "Anton",
+    "email": "anton@example.com",
+    "address": {
+      "city": "Moscow",
+      "street": "Tverskaya 1",
+      "zip": "101000"
+    }
+  },
+  "items": [
+    {
+      "sku": "A-1",
+      "quantity": 2,
+      "price": 10.5
+    },
+    {
+      "sku": "B-2",
+      "quantity": 1,
+      "price": 21.0
+    },
+    {
+      "sku": "C-3",
+      "quantity": 5,
+      "price": 3.25
+    }
+  ],
+  "total": 60.25,
+  "status": "NEW"
+}

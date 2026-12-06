@@ -15,8 +15,10 @@ Custom Serialization Formats
 
 If the standard core providers (`string`, `bytes`, `json`, ...) are insufficient, a component
 source can be your own Spring Data `RedisSerializer` or Redisson `Codec`, or you can write a
-custom `TestSerdeAdapter` — see the "Source Adapters" section below. `RedisDataCodec` is an
-internal framework class (a pair of serde converters); there is no need to implement it.
+custom `TestSerdeAdapter` — see the "Source Adapters" section below. `SerdeCodec<V, C>` is the
+framework's generic byte codec interface (serialization and deserialization), where `V` is the
+value type and `C` is the context. You can implement it and select it through `type` or `bean-ref`;
+standard sources such as `RedisSerializer` or a Redisson `Codec` are usually enough.
 
 ### Custom Serializer (Spring Data `RedisSerializer`)
 

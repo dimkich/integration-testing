@@ -1,0 +1,5 @@
+# Exercises the diagnostic branch of the prefetch statistics without flooding the log with
+# MinIO and Spring debug output.
+logging:
+  level:
+    io.github.dimkich.integration.testing.s3.storage.prefetch.S3PrefetchStats: DEBUG

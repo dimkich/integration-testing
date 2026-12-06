@@ -1,0 +1,5 @@
+id: order-2
+customer:
+  name: Petr
+total: 5.0
+status: NEW

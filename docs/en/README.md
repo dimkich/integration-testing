@@ -29,7 +29,8 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
 * **[Serde Overview](serde/README.md)** — Source selection, `target-class`/`object-mapper-ref`, core providers,
   settings inheritance, diagnostics.
 * **[Binary Envelopes](serde/Binary-Envelopes.md)** — Envelope structure,
-  tags `{CONTENT}`, `{LEN}`, `{VER}`, `{TS}`, `{CRC32}`, `{FIX}`, `{STR}`, examples for Redis and Kafka.
+  tags `{CONTENT}`, `{LEN}`, `{VER}`, `{TS}`, `{CRC32}`, `{FIX}`, `{STR}`, examples for Redis,
+  Kafka and S3.
 * **[Serde Extensibility](serde/Extensibility.md)** — Custom formats (`TestSerdeProviderFactory`), converter
   factories (`TestSerdeConverterFactory`),
   adapters (`TestSerdeAdapter`), decorators (`TestSerdeDecoratorFactory`), `BinarySegment` tags.
@@ -61,6 +62,20 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
   composites, `hstore`, `bytea`, and custom converters.
 * **[Troubleshooting](postgresql/Troubleshooting.md)** — Empty diff, permission, schema, conversion,
   and Testcontainers issues.
+
+### S3
+
+* **[S3 Overview](s3/README.md)** — `@EnableTestS3` setup, MinIO/Testcontainers, quick start and
+  content formats.
+* **[Configuration](s3/Configuration.md)** — Connections, containers and presets, buckets, key
+  patterns and serde inheritance.
+* **[Data and Diff](s3/Data-and-Diff.md)** — `S3StorageInit`, objects and buckets, `<diff>` and the
+  data lifecycle.
+* **[Serde and Content Types](s3/Serde-and-Content-Types.md)** — Format selection by Content-Type
+  and extension, charset, `binary-envelope`.
+* **[Extensibility](s3/Extensibility.md)** — Custom `SerdeCodec`, providers and adapters,
+  `TestSetupModule`.
+* **[Troubleshooting](s3/Troubleshooting.md)** — Docker, buckets, empty diff, charset and prefetch.
 
 ### Kafka
 

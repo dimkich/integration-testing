@@ -3,7 +3,8 @@ package io.github.dimkich.integration.testing.redis.replication.purge;
 import io.github.dimkich.integration.testing.redis.client.RedisClient;
 import io.github.dimkich.integration.testing.redis.client.RedisPipeline;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaRegistry;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
+import io.github.dimkich.integration.testing.serde.TestSerdeContext;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 import lombok.Cleanup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +25,7 @@ import java.util.Map;
 public class RedisPurgeTask {
     private final String storageName;
     private final RedisDataSchemaRegistry registry;
-    private final RedisDataCodec keyCodec;
+    private final SerdeCodec<Object, TestSerdeContext> keyCodec;
     private final Map<Integer, RedisDbPurgeTask> dbTasks = new HashMap<>();
 
     /** @param db Redis logical database index */

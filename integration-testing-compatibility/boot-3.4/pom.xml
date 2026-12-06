@@ -28,6 +28,7 @@
         <module>boot-3.4-postgresql</module>
         <module>boot-3.4-redis</module>
         <module>boot-3.4-kafka</module>
+        <module>boot-3.4-s3</module>
         <module>boot-3.4-web</module>
     </modules>
 </project>

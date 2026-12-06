@@ -5,7 +5,8 @@ import io.github.dimkich.integration.testing.message.TestMessages;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaMetadata;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaRegistry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
+import io.github.dimkich.integration.testing.serde.TestSerdeContext;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -59,7 +60,7 @@ public class RedisPushCapture {
         push.setChannel(channel);
         push.setPayload(ByteBuffer.wrap(payload));
         try {
-            RedisDataCodec valueCodec = metadata.getSchema().getValueCodec();
+            SerdeCodec<Object, TestSerdeContext> valueCodec = metadata.getSchema().getValueCodec();
             push.setValue(valueCodec.deserialize(payload));
         } catch (Exception e) {
             log.warn("Failed to deserialize push message on channel [{}] for connection [{}]",

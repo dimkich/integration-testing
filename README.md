@@ -2,14 +2,14 @@
 
 Integration Testing is a framework for writing and maintaining integration tests for Spring Boot
 applications. Test scenarios are declared in XML files, so adding a case does not require
-recompiling Java code. The framework controls the test environment: PostgreSQL and Redis state,
-Kafka messages, HTTP/SSE/WebSocket endpoints, time and asynchronous processing.
+recompiling Java code. The framework controls the test environment: PostgreSQL and Redis state, S3
+object storage, Kafka messages, HTTP/SSE/WebSocket endpoints, time and asynchronous processing.
 
 ## Features
 
 - **Declarative scenarios**: a `Container` → `Case` → `Part` hierarchy, with steps as bean/method
   calls or inbound messages.
-- **Storage tracking and diff** for PostgreSQL, Redis and Kafka: only changed data is compared.
+- **Storage tracking and diff** for PostgreSQL, Redis, S3 and Kafka: only changed data is compared.
 - **Wait-Completion**: five strategies for waiting until asynchronous work finishes.
 - **Time control**: `@MockJavaTime` for the Java Time API across the JVM.
 - **Stubs**: beans, constructors and static methods, including recording of real calls.
@@ -46,6 +46,7 @@ version pins are required.
 | `integration-testing-postgresql` | `io.github.dimkich.integration.testing.postgresql` | PostgreSQL storage tracking and DBUnit datasets                          |
 | `integration-testing-redis`      | `io.github.dimkich.integration.testing.redis`      | Redis data types, pub/sub messages and TTL                               |
 | `integration-testing-kafka`      | `io.github.dimkich.integration.testing.kafka`      | Kafka records, headers and in-flight tracking                            |
+| `integration-testing-s3`         | `io.github.dimkich.integration.testing.s3`         | S3-compatible object storage and content diff                            |
 | `integration-testing-web`        | `io.github.dimkich.integration.testing.web`        | HTTP, SSE and WebSocket mock servers and clients                         |
 
 Add the core artifact and the modules you need.

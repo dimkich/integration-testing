@@ -1,0 +1,9 @@
+integration:
+  testing:
+    s3:
+      connections:
+        localstack:
+          # Enabled here to verify that prefetch is ignored for non-MinIO presets.
+          prefetch: true
+          container:
+            type: localstack

@@ -217,7 +217,8 @@ public class NativeSerializerToCoreAdapter implements TestSerdeAdapter<
 ```
 
 Concrete adapter examples live on the platform pages: [Redis](../redis/Extensibility.md) (a native
-serializer → a converter), [Kafka](../kafka/Serde.md) (a core converter → a Kafka record).
+serializer → a converter), [Kafka](../kafka/Serde.md) (a core converter → a Kafka record),
+[S3](../s3/Extensibility.md) (a custom `SerdeCodec`).
 
 Component roles (ComponentRole)
 -------------------------------
@@ -240,8 +241,9 @@ a platform enum is bound in `TestSerdeAdapter`/`TestSerdeConverterFactory`/
   universal component;
 * the actual role instance is part of the `ConverterManager`/`AdapterManager` cache keys, so
   different slots and different type descriptors of the same source never mix;
-* `SerdeManager` has two entry points, and the role is passed to both explicitly:
-  `resolve(props, ..., role)` resolves a converter from the configuration, while
+* `SerdeManager` has three entry points, and the role is passed to them explicitly:
+  `resolve(props, ..., role)` resolves a converter from the configuration,
+  `resolveCodec(props, ..., role)` assembles a bidirectional codec from two resolutions, while
   `adapt(source, props, ..., role)` adapts an already available source; pass `null` when no role
   applies.
 

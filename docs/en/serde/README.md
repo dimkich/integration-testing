@@ -4,10 +4,11 @@ Serialization and Deserialization (Serde)
 [Russian version](../../ru/serde/README.md)
 
 Serde defines how your data goes out and comes in: JSON, XML, a string, raw bytes or a binary
-envelope. Format settings live in `application-test.yml` — for a whole message or value, or for its
-individual parts (in Kafka — `key`/`value`, in Redis — `value`/`hash-key`/`hash-value`). This page
-is the shared part; platform specifics live in the [Kafka](../kafka/Serde.md) and
-[Redis](../redis/Configuration.md) sections.
+envelope. Format settings live in Spring Boot configuration (usually `application-test.yml`; for S3
+it is `bootstrap-test.yml`) — for a whole message or value, or for its individual parts (in Kafka —
+`key`/`value`, in Redis — `value`/`hash-key`/`hash-value`). This page
+is the shared part; platform specifics live in the [Kafka](../kafka/Serde.md),
+[Redis](../redis/Configuration.md) and [S3](../s3/Serde-and-Content-Types.md) sections.
 
 Where the format comes from
 ---------------------------
@@ -87,7 +88,8 @@ Core providers
 
 Which providers are available at a particular level (whole record, record part, schema component)
 and platform formats (`spring-json`, `spring-xml`) are described on the platform pages:
-[Kafka](../kafka/Serde.md), [Redis](../redis/Configuration.md).
+[Kafka](../kafka/Serde.md), [Redis](../redis/Configuration.md),
+[S3](../s3/Serde-and-Content-Types.md).
 
 Settings inheritance
 --------------------

@@ -1,0 +1,102 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<!-- @formatter:off -->
+<test type="Container" name="S3 scan">
+    <test type="Container" name="auto discovery">
+        <init type="S3StorageInit" name="localstack">
+            <bucket name="scan-bucket">
+                <object key="in/a.txt">
+                    <content>hello</content>
+                </object>
+            </bucket>
+            <bucket name="race-bucket"/>
+        </init>
+        <test type="Case" name="Insert into discovered bucket">
+            <bean>localstackTestFacade</bean>
+            <method>put</method>
+            <arg>scan-bucket</arg>
+            <arg>in/b.txt</arg>
+            <arg>world</arg>
+            <diff storage="localstack">
+                <insert key="scan-bucket/in/b.txt" contentType="text/plain">world</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Runtime bucket is discovered">
+            <bean>localstackTestFacade</bean>
+            <method>putToNewBucket</method>
+            <arg>runtime-bucket</arg>
+            <arg>in/c.txt</arg>
+            <arg>new</arg>
+            <diff storage="localstack">
+                <insert key="bucket:runtime-bucket" type="bucket"/>
+                <insert key="runtime-bucket/in/c.txt" contentType="text/plain">new</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Delete from discovered bucket">
+            <bean>localstackTestFacade</bean>
+            <method>remove</method>
+            <arg>scan-bucket</arg>
+            <arg>in/a.txt</arg>
+            <diff storage="localstack">
+                <delete key="scan-bucket/in/a.txt"/>
+            </diff>
+        </test>
+        <test type="Case" name="Part declares a new bucket">
+            <test type="Part" name="Part creates a declared bucket">
+                <init type="S3StorageInit" name="localstack">
+                    <bucket name="part-bucket">
+                        <object key="in/part.txt">
+                            <content>part</content>
+                        </object>
+                    </bucket>
+                </init>
+                <bean>localstackTestFacade</bean>
+                <method>list</method>
+                <arg>part-bucket</arg>
+                <arg>in/</arg>
+                <result type="ArrayList">
+                    <result>in/part.txt</result>
+                </result>
+            </test>
+        </test>
+        <test type="Case" name="Empty runtime bucket is discovered">
+            <bean>localstackTestFacade</bean>
+            <method>createBucket</method>
+            <arg>runtime-empty</arg>
+            <diff storage="localstack">
+                <insert key="bucket:runtime-empty" type="bucket"/>
+            </diff>
+        </test>
+        <test type="Case" name="Bucket removed concurrently is tolerated">
+            <stubCall name="localstackS3Client" method="removeBucket">
+                <arg type="RemoveBucketArgs"/>
+                <result type="NoSuchBucketException">
+                    <message>no bucket</message>
+                </result>
+            </stubCall>
+            <bean>localstackTestFacade</bean>
+            <method>bucketExists</method>
+            <arg>runtime-empty</arg>
+            <result type="Boolean">true</result>
+            <diff storage="localstack">
+                <insert key="bucket:runtime-empty" type="bucket"/>
+            </diff>
+        </test>
+        <test type="Case" name="Empty runtime bucket is removed before the next case">
+            <bean>localstackTestFacade</bean>
+            <method>bucketExists</method>
+            <arg>runtime-empty</arg>
+            <result type="Boolean">false</result>
+        </test>
+        <test type="Case" name="Seed re-creates a discovered bucket deleted after the listing">
+            <bean>localstackStorageProbe</bean>
+            <method>seedIntoDeletedBucket</method>
+            <arg>race-bucket</arg>
+            <arg>in/race/new.txt</arg>
+            <arg>new</arg>
+            <result>ok</result>
+            <diff storage="localstack">
+                <insert key="race-bucket/in/race/new.txt" contentType="text/plain">new</insert>
+            </diff>
+        </test>
+    </test>
+</test>

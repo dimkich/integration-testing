@@ -61,6 +61,9 @@ serializer. The framework converts the source to the required form and wraps it.
   serializer works: a core provider (`type: json`) or a native Kafka `Serializer`/`Deserializer`
   (FQCN `type` or `bean-ref`). `binary-envelope` is not supported for `headers`: headers are
   serialized per value.
+* **S3** — on a connection `content` or a `keys` pattern. A pattern may set only
+  `binary-envelope` and inherit the source from `content`; the envelope also works for non-UTF-8
+  text.
 
 Binary Envelope Structure
 --------------------------

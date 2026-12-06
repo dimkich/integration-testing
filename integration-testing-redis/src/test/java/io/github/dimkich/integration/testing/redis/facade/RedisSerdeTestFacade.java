@@ -3,12 +3,12 @@ package io.github.dimkich.integration.testing.redis.facade;
 import io.github.dimkich.integration.testing.format.common.type.TypeParser;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaMetadata;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaRegistry;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
 import io.github.dimkich.integration.testing.redis.serde.RedisDataSchema;
 import io.github.dimkich.integration.testing.serde.SerdeManager;
 import io.github.dimkich.integration.testing.serde.StandardSerdeProperties;
 import io.github.dimkich.integration.testing.serde.TestSerdeContext;
 import io.github.dimkich.integration.testing.serde.TestSerdeConverter;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 import lombok.RequiredArgsConstructor;
 import org.springframework.util.StringUtils;
 
@@ -66,13 +66,13 @@ public class RedisSerdeTestFacade {
 
     /** Schema-level serialization of the requested component; returns the bytes as uppercase hex. */
     public String serializeSchemaForKeyHex(String connection, String key, String component, String data) {
-        RedisDataCodec codec = componentCodec(schemaRegistry.findSchema(connection, key).getSchema(), component);
+        SerdeCodec<Object, TestSerdeContext> codec = componentCodec(schemaRegistry.findSchema(connection, key).getSchema(), component);
         return hex(codec.serialize(data));
     }
 
     /** Schema-level round-trip for the schema selected for a connection and key. */
     public String roundTripSchemaForKey(String connection, String key, String component, String data) {
-        RedisDataCodec codec = componentCodec(schemaRegistry.findSchema(connection, key).getSchema(), component);
+        SerdeCodec<Object, TestSerdeContext> codec = componentCodec(schemaRegistry.findSchema(connection, key).getSchema(), component);
         return text(codec.deserialize(codec.serialize(data)));
     }
 
@@ -116,7 +116,7 @@ public class RedisSerdeTestFacade {
         return serdeManager.resolve(props, ByteBuffer.class, Object.class, TestSerdeContext.class, null);
     }
 
-    private RedisDataCodec componentCodec(RedisDataSchema schema, String component) {
+    private SerdeCodec<Object, TestSerdeContext> componentCodec(RedisDataSchema schema, String component) {
         return switch (component) {
             case "value" -> schema.getValueCodec();
             case "hash-key" -> schema.getHashKeyCodec();
@@ -150,7 +150,7 @@ public class RedisSerdeTestFacade {
         return props;
     }
 
-    private String codecName(RedisDataCodec codec) {
+    private String codecName(SerdeCodec<Object, TestSerdeContext> codec) {
         return codec == null ? NULL : codec.getClass().getSimpleName();
     }
 

@@ -1,8 +1,9 @@
 package io.github.dimkich.integration.testing.redis.registry;
 
 import io.github.dimkich.integration.testing.redis.config.RedisProperties;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
 import io.github.dimkich.integration.testing.redis.serde.RedisSchemaSerdeFactory;
+import io.github.dimkich.integration.testing.serde.TestSerdeContext;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
@@ -25,7 +26,7 @@ public class RedisDataSchemaRegistry {
     private final RedisObjectFactory objectFactory;
     private final RedisSchemaSerdeFactory schemaSerdeFactory;
 
-    private final Map<String, RedisDataCodec> keyCodecCache = new ConcurrentHashMap<>();
+    private final Map<String, SerdeCodec<Object, TestSerdeContext>> keyCodecCache = new ConcurrentHashMap<>();
     private final Map<String, ConnectionSchemaRegistry> schemaRegistryCache = new ConcurrentHashMap<>();
 
     /**
@@ -35,7 +36,7 @@ public class RedisDataSchemaRegistry {
      * @param connectName the connection name as defined in {@link RedisProperties}
      * @return the key codec, or {@code null} if the connection has no key codec configured
      */
-    public RedisDataCodec findKeyCodec(String connectName) {
+    public SerdeCodec<Object, TestSerdeContext> findKeyCodec(String connectName) {
         return keyCodecCache.computeIfAbsent(connectName, cn -> {
             RedisProperties.Connection conn = redisProperties.getConnection(cn);
             return schemaSerdeFactory.createKeyCodec(conn.getKeyCodec());

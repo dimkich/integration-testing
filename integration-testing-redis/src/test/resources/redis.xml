@@ -8809,7 +8809,7 @@
                 <arg>notACodecHolder</arg>
                 <arg></arg>
                 <arg></arg>
-                <result>IllegalArgumentException: No adapter from [io.github.dimkich.integration.testing.redis.RedisTestConfig$NotACodecHolder] to [java.nio.ByteBuffer] under config [StandardSerdeProperties]. Known adapters: [io.github.dimkich.integration.testing.redis.serde.adapter.RedisRedissonDeserializerAdapter [java.lang.Object -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.redis.serde.adapter.RedisRedissonSerializerAdapter [java.lang.Object -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.redis.serde.adapter.RedisSpringDataDeserializerAdapter [org.springframework.data.redis.serializer.RedisSerializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.redis.serde.adapter.RedisSpringDataSerializerAdapter [org.springframework.data.redis.serializer.RedisSerializer -> java.lang.Object/java.nio.ByteBuffer]]</result>
+                <result>IllegalArgumentException: No adapter from [io.github.dimkich.integration.testing.redis.RedisTestConfig$NotACodecHolder] to [java.nio.ByteBuffer] under config [StandardSerdeProperties]. Known adapters: [io.github.dimkich.integration.testing.redis.serde.adapter.RedisRedissonDeserializerAdapter [java.lang.Object -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.redis.serde.adapter.RedisRedissonSerializerAdapter [java.lang.Object -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.redis.serde.adapter.RedisSpringDataDeserializerAdapter [org.springframework.data.redis.serializer.RedisSerializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.redis.serde.adapter.RedisSpringDataSerializerAdapter [org.springframework.data.redis.serializer.RedisSerializer -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.serde.codec.SerdeCodecDeserializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.serde.codec.SerdeCodecSerializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.lang.Object/java.nio.ByteBuffer]]</result>
             </test>
             <test type="Case" name="Bean without getCodec is not a Redisson source">
                 <bean>redisSerdeTestFacade</bean>
@@ -8817,7 +8817,7 @@
                 <arg>redisObjectMapper</arg>
                 <arg></arg>
                 <arg></arg>
-                <result>IllegalArgumentException: No adapter from [com.fasterxml.jackson.databind.ObjectMapper] to [java.nio.ByteBuffer] under config [StandardSerdeProperties]. Known adapters: [io.github.dimkich.integration.testing.redis.serde.adapter.RedisRedissonDeserializerAdapter [java.lang.Object -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.redis.serde.adapter.RedisRedissonSerializerAdapter [java.lang.Object -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.redis.serde.adapter.RedisSpringDataDeserializerAdapter [org.springframework.data.redis.serializer.RedisSerializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.redis.serde.adapter.RedisSpringDataSerializerAdapter [org.springframework.data.redis.serializer.RedisSerializer -> java.lang.Object/java.nio.ByteBuffer]]</result>
+                <result>IllegalArgumentException: No adapter from [com.fasterxml.jackson.databind.ObjectMapper] to [java.nio.ByteBuffer] under config [StandardSerdeProperties]. Known adapters: [io.github.dimkich.integration.testing.redis.serde.adapter.RedisRedissonDeserializerAdapter [java.lang.Object -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.redis.serde.adapter.RedisRedissonSerializerAdapter [java.lang.Object -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.redis.serde.adapter.RedisSpringDataDeserializerAdapter [org.springframework.data.redis.serializer.RedisSerializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.redis.serde.adapter.RedisSpringDataSerializerAdapter [org.springframework.data.redis.serializer.RedisSerializer -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.serde.codec.SerdeCodecDeserializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.serde.codec.SerdeCodecSerializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.lang.Object/java.nio.ByteBuffer]]</result>
             </test>
             <test type="Case" name="Unknown schema component">
                 <bean>redisSerdeTestFacade</bean>
@@ -8988,7 +8988,7 @@
                 <method>describeSchemaForKey</method>
                 <arg>redissonConnectionFactory</arg>
                 <arg>redisson.partial:1</arg>
-                <result>ignore=false, value=RedisDataCodec, hashKey=RedisDataCodec, hashValue=RedisDataCodec</result>
+                <result>ignore=false, value=ConverterSerdeCodec, hashKey=ConverterSerdeCodec, hashValue=ConverterSerdeCodec</result>
             </test>
             <test type="Case" name="Inherited component round trip">
                 <bean>redisSerdeTestFacade</bean>
@@ -9022,7 +9022,7 @@
                 <method>describeSchemaForKey</method>
                 <arg>redissonConnectionFactory</arg>
                 <arg>redisson.other:1</arg>
-                <result>ignore=false, value=RedisDataCodec, hashKey=RedisDataCodec, hashValue=RedisDataCodec</result>
+                <result>ignore=false, value=ConverterSerdeCodec, hashKey=ConverterSerdeCodec, hashValue=ConverterSerdeCodec</result>
             </test>
             <test type="Case" name="Schema base applies to value">
                 <bean>redisSerdeTestFacade</bean>

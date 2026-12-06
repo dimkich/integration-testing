@@ -1,0 +1,2 @@
+# S3 fixtures are uploaded as raw bytes and their size is asserted in the expected diffs.
+integration-testing-s3/src/test/resources/fixtures/** text eol=lf

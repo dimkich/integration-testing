@@ -3,7 +3,8 @@ package io.github.dimkich.integration.testing.redis.replication;
 import io.github.dimkich.integration.testing.redis.config.RedisProperties;
 import io.github.dimkich.integration.testing.redis.model.RedisKey;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaRegistry;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
+import io.github.dimkich.integration.testing.serde.TestSerdeContext;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -36,7 +37,7 @@ public class RedisKeyResolver {
      * @throws IllegalStateException if the key codec deserializes {@code keyRaw} to {@code null}
      */
     public RedisKey resolve(String connectionName, long db, byte[] keyRaw) {
-        RedisDataCodec keyCodec = registry.findKeyCodec(connectionName);
+        SerdeCodec<Object, TestSerdeContext> keyCodec = registry.findKeyCodec(connectionName);
         Object decoded = keyCodec.deserialize(keyRaw);
         if (decoded == null) {
             throw new IllegalStateException("Redis key deserialized to null.");

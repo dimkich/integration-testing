@@ -1,0 +1,1552 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<!-- @formatter:off -->
+<test type="Container" name="S3">
+    <test type="Container" name="string">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/a.txt">
+                    <content>hello</content>
+                </object>
+            </bucket>
+            <bucket name="other-bucket">
+                <object key="in/stale.txt">
+                    <content>stale</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Delete object">
+            <bean>s3TestFacade</bean>
+            <method>remove</method>
+            <arg>test-bucket</arg>
+            <arg>in/a.txt</arg>
+            <diff storage="s3">
+                <delete key="test-bucket/in/a.txt"/>
+            </diff>
+        </test>
+        <test type="Case" name="Insert object">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/b.txt</arg>
+            <arg>world</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/b.txt" contentType="text/plain">world</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Inserted object is removed before the next case">
+            <bean>s3TestFacade</bean>
+            <method>list</method>
+            <arg>test-bucket</arg>
+            <arg>in/</arg>
+            <result type="ArrayList">
+                <result>in/a.txt</result>
+            </result>
+        </test>
+        <test type="Case" name="No changes">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/a.txt</arg>
+            <result>hello</result>
+        </test>
+        <test type="Case" name="Update object">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/a.txt</arg>
+            <arg>hello2</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/a.txt" contentType="text/plain">hello2</update>
+            </diff>
+        </test>
+        <test type="Case" name="Updated seed is restored before the next case">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/a.txt</arg>
+            <result>hello</result>
+        </test>
+        <test type="Case" name="Clear removes objects from every managed bucket">
+            <init type="S3StorageInit"/>
+            <bean>s3TestFacade</bean>
+            <method>remove</method>
+            <arg>other-bucket</arg>
+            <arg>in/stale.txt</arg>
+        </test>
+    </test>
+    <test type="Container" name="bucket lifecycle">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/keep.txt">
+                    <content>keep</content>
+                </object>
+            </bucket>
+            <bucket name="other-bucket">
+                <object key="in/gone.txt">
+                    <content>gone</content>
+                </object>
+            </bucket>
+            <bucket name="empty-bucket"/>
+        </init>
+        <test type="Case" name="Deleted bucket is treated as empty">
+            <bean>s3TestFacade</bean>
+            <method>removeBucket</method>
+            <arg>other-bucket</arg>
+            <diff storage="s3">
+                <delete key="bucket:other-bucket" type="bucket"/>
+                <delete key="other-bucket/in/gone.txt"/>
+            </diff>
+        </test>
+        <test type="Case" name="Deleted bucket is restored by the init">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>other-bucket</arg>
+            <arg>in/gone.txt</arg>
+            <result>gone</result>
+        </test>
+        <test type="Case" name="Creating an existing bucket is tolerated">
+            <bean>s3S3BucketCreator</bean>
+            <method>create</method>
+            <arg>test-bucket</arg>
+        </test>
+        <test type="Case" name="Starting server is retried when a bucket is ensured">
+            <stubCall name="s3S3Client" method="bucketExists">
+                <arg type="BucketExistsArgs"/>
+                <result type="ServerUnavailableException">
+                    <message>server is starting</message>
+                </result>
+                <result type="MinioNotInitializedException">
+                    <message>server is not initialized</message>
+                </result>
+                <result type="ServerNotInitializedException">
+                    <message>server is not initialized</message>
+                </result>
+                <result type="Boolean">true</result>
+            </stubCall>
+            <bean>s3S3BucketCreator</bean>
+            <method>ensure</method>
+            <arg>test-bucket</arg>
+        </test>
+        <test type="Case" name="Deleted empty bucket is treated as empty">
+            <bean>s3TestFacade</bean>
+            <method>removeBucket</method>
+            <arg>empty-bucket</arg>
+            <diff storage="s3">
+                <delete key="bucket:empty-bucket" type="bucket"/>
+            </diff>
+        </test>
+        <test type="Case" name="Deleted empty bucket is restored by the init">
+            <bean>s3TestFacade</bean>
+            <method>bucketExists</method>
+            <arg>empty-bucket</arg>
+            <result type="Boolean">true</result>
+        </test>
+    </test>
+    <test type="Container" name="init errors">
+        <test type="Case" name="SUT writes an undeclared object">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/errors/extra.txt</arg>
+            <arg>extra</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/errors/extra.txt" contentType="text/plain">extra</insert>
+            </diff>
+        </test>
+        <test type="Case" name="NoSuchBucket during clearing is tolerated">
+            <init type="S3StorageInit" name="s3"/>
+            <stubCall name="s3S3Client" method="removeObjects">
+                <arg type="RemoveObjectsArgs"/>
+                <result type="NoSuchBucketException">
+                    <message>no bucket</message>
+                </result>
+            </stubCall>
+            <bean>s3TestFacade</bean>
+            <method>remove</method>
+            <arg>test-bucket</arg>
+            <arg>in/errors/extra.txt</arg>
+        </test>
+    </test>
+    <test type="Container" name="json">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/order.json">
+                    <content contentType="application/json" file="fixtures/order.json"/>
+                </object>
+                <object key="in/inline/order.json">
+                    <content type="LinkedHashMap">
+                        <id>order-1</id>
+                        <customer>Anton</customer>
+                        <total type="Double">5.0</total>
+                    </content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Insert object">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/new-order.json</arg>
+            <arg>fixtures/insert.json</arg>
+            <arg>application/json</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/new-order.json" type="LinkedHashMap" contentType="application/json">
+                    <id>order-2</id>
+                    <customer>
+                        <name>Petr</name>
+                    </customer>
+                    <total type="Double">5.0</total>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+        <test type="Case" name="Update one field">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/order.json</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/order.json" type="LinkedHashMap" contentType="application/json">
+                    <customer>
+                        <name>Boris</name>
+                    </customer>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Inline content is serialized as JSON">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/inline/order.json</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/inline/order.json" type="LinkedHashMap" contentType="application/json">
+                    <customer>Boris</customer>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Delete object">
+            <bean>s3TestFacade</bean>
+            <method>remove</method>
+            <arg>test-bucket</arg>
+            <arg>in/order.json</arg>
+            <diff storage="s3">
+                <delete key="test-bucket/in/order.json" type="LinkedHashMap"/>
+            </diff>
+        </test>
+        <test type="Case" name="Content type wins over extension">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/new-order.txt</arg>
+            <arg>fixtures/insert.json</arg>
+            <arg>application/json</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/new-order.txt" type="LinkedHashMap" contentType="application/json">
+                    <id>order-2</id>
+                    <customer>
+                        <name>Petr</name>
+                    </customer>
+                    <total type="Double">5.0</total>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="serde">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/serde/default/order">
+                    <content contentType="application/json" file="fixtures/typed-order-default.json"/>
+                </object>
+                <object key="in/serde/custom/order">
+                    <content contentType="application/json" file="fixtures/typed-order-custom.json"/>
+                </object>
+                <object key="in/serde/custom/inline">
+                    <content contentType="application/json" type="TypedOrder">
+                        <id>order-1</id>
+                        <customerName>Anton</customerName>
+                        <total type="Double">5.0</total>
+                    </content>
+                </object>
+            </bucket>
+            <bucket name="other-bucket">
+                <object key="in/serde/custom/order">
+                    <content contentType="application/json" file="fixtures/typed-order-custom.json"/>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Target class with default mapper">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/serde/default/order</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/serde/default/order" type="TypedOrder" contentType="application/json">
+                    <customerName>Boris</customerName>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Target class with object mapper ref">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/serde/custom/order</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/serde/custom/order" type="TypedOrder" contentType="application/json">
+                    <customerName>Boris</customerName>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Inline content uses pattern serde">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/serde/custom/inline</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/serde/custom/inline" type="TypedOrder" contentType="application/json">
+                    <customerName>Boris</customerName>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Bucket-qualified pattern is not applied to another bucket">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>other-bucket</arg>
+            <arg>in/serde/custom/order</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="other-bucket/in/serde/custom/order" type="LinkedHashMap" contentType="application/json">
+                    <customerName>Boris</customerName>
+                </update>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="custom serde sources">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/base64/provider/seed.txt">
+                    <content>hello</content>
+                </object>
+                <object key="in/hex/class/seed.txt">
+                    <content>hello</content>
+                </object>
+                <object key="in/hex/class/utf8.txt">
+                    <content>Привет</content>
+                </object>
+                <object key="in/hex/class/order.json">
+                    <content contentType="application/json">hello</content>
+                </object>
+                <object key="in/prefix/bean/seed.txt">
+                    <content>hello</content>
+                </object>
+                <object key="in/prefix/bean/charset.txt">
+                    <content contentType="text/plain; charset=UTF-16">hello</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Provider seed is encoded">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/base64/provider/seed.txt</arg>
+            <result>aGVsbG8=</result>
+        </test>
+        <test type="Case" name="Provider update is decoded">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/base64/provider/seed.txt</arg>
+            <arg>d29ybGQ=</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/base64/provider/seed.txt" contentType="text/plain">world</update>
+            </diff>
+        </test>
+        <test type="Case" name="Provider seed is restored">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/base64/provider/seed.txt</arg>
+            <result>aGVsbG8=</result>
+        </test>
+        <test type="Case" name="Class codec encodes the seed">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/hex/class/seed.txt</arg>
+            <result>68656c6c6f</result>
+        </test>
+        <test type="Case" name="Class codec decodes an update">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/hex/class/seed.txt</arg>
+            <arg>776f726c64</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/hex/class/seed.txt" contentType="text/plain">world</update>
+            </diff>
+        </test>
+        <test type="Case" name="Class codec seed is restored">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/hex/class/seed.txt</arg>
+            <result>68656c6c6f</result>
+        </test>
+        <test type="Case" name="Class codec encodes UTF-8">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/hex/class/utf8.txt</arg>
+            <result>d09fd180d0b8d0b2d0b5d182</result>
+        </test>
+        <test type="Case" name="Class codec decodes UTF-8">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/hex/class/utf8.txt</arg>
+            <arg>d09cd0b8d180</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/hex/class/utf8.txt" contentType="text/plain">Мир</update>
+            </diff>
+        </test>
+        <test type="Case" name="Class codec wins over content type on write">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/hex/class/order.json</arg>
+            <result>68656c6c6f</result>
+        </test>
+        <test type="Case" name="Class codec wins over content type on read">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/hex/class/order.json</arg>
+            <arg>776f726c64</arg>
+            <arg>application/json</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/hex/class/order.json"
+                        contentType="application/json">world</update>
+            </diff>
+        </test>
+        <test type="Case" name="Bean codec encodes the seed">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/prefix/bean/seed.txt</arg>
+            <result>bean:hello</result>
+        </test>
+        <test type="Case" name="Bean codec decodes an update">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/prefix/bean/seed.txt</arg>
+            <arg>bean:world</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/prefix/bean/seed.txt" contentType="text/plain">world</update>
+            </diff>
+        </test>
+        <test type="Case" name="Bean codec seed is restored">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/prefix/bean/seed.txt</arg>
+            <result>bean:hello</result>
+        </test>
+        <test type="Case" name="Bean codec ignores charset on write">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/prefix/bean/charset.txt</arg>
+            <result>bean:hello</result>
+        </test>
+        <test type="Case" name="Bean codec ignores charset on read">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/prefix/bean/charset.txt</arg>
+            <arg>bean:world</arg>
+            <arg>text/plain; charset=UTF-16</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/prefix/bean/charset.txt"
+                        contentType="text/plain; charset=UTF-16">world</update>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="xml">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/order.xml">
+                    <content contentType="application/xml" file="fixtures/order.xml"/>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Insert object">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/new-order.xml</arg>
+            <arg>fixtures/insert.xml</arg>
+            <arg>application/xml</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/new-order.xml" type="LinkedHashMap" contentType="application/xml">
+                    <id>order-2</id>
+                    <customer>
+                        <name>Petr</name>
+                    </customer>
+                    <total>5.0</total>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+        <test type="Case" name="Update one field">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/order.xml</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/order.xml" type="LinkedHashMap" contentType="application/xml">
+                    <customer>
+                        <name>Boris</name>
+                    </customer>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Delete object">
+            <bean>s3TestFacade</bean>
+            <method>remove</method>
+            <arg>test-bucket</arg>
+            <arg>in/order.xml</arg>
+            <diff storage="s3">
+                <delete key="test-bucket/in/order.xml" type="LinkedHashMap"/>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="yaml">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/order.yaml">
+                    <content file="fixtures/order.yaml"/>
+                </object>
+                <object key="in/inline/order.yaml">
+                    <content type="LinkedHashMap">
+                        <id>order-1</id>
+                        <customer>Anton</customer>
+                    </content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Insert object">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/new-order.yaml</arg>
+            <arg>fixtures/insert.yaml</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/new-order.yaml" type="LinkedHashMap" contentType="application/octet-stream">
+                    <id>order-2</id>
+                    <customer>
+                        <name>Petr</name>
+                    </customer>
+                    <total type="Double">5.0</total>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+        <test type="Case" name="Update one field">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/order.yaml</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/order.yaml" type="LinkedHashMap" contentType="application/yaml">
+                    <customer>
+                        <name>Boris</name>
+                    </customer>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Inline content is serialized as YAML">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/inline/order.yaml</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/inline/order.yaml" type="LinkedHashMap" contentType="application/yaml">
+                    <customer>Boris</customer>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Delete object">
+            <bean>s3TestFacade</bean>
+            <method>remove</method>
+            <arg>test-bucket</arg>
+            <arg>in/order.yaml</arg>
+            <diff storage="s3">
+                <delete key="test-bucket/in/order.yaml" type="LinkedHashMap"/>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="bytes">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/bin/data">
+                    <content contentType="application/octet-stream" type="byte[]">aGVsbG8=</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Insert bytes">
+            <bean>s3TestFacade</bean>
+            <method>putBytes</method>
+            <arg>test-bucket</arg>
+            <arg>in/bin/new</arg>
+            <arg type="byte[]">AAEC//6A</arg>
+            <arg>application/octet-stream</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/bin/new" type="byte[]" contentType="application/octet-stream">AAEC//6A</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Update bytes">
+            <bean>s3TestFacade</bean>
+            <method>putBytes</method>
+            <arg>test-bucket</arg>
+            <arg>in/bin/data</arg>
+            <arg type="byte[]">AQID</arg>
+            <arg>application/octet-stream</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/bin/data" type="byte[]" contentType="application/octet-stream">AQID</update>
+            </diff>
+        </test>
+        <test type="Case" name="Delete bytes">
+            <bean>s3TestFacade</bean>
+            <method>remove</method>
+            <arg>test-bucket</arg>
+            <arg>in/bin/data</arg>
+            <diff storage="s3">
+                <delete key="test-bucket/in/bin/data" type="byte[]"/>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="content types">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/auto/order.json">
+                    <content file="fixtures/order.json"/>
+                </object>
+                <object key="in/auto/order.xml">
+                    <content file="fixtures/order.xml"/>
+                </object>
+                <object key="in/auto/data.bin">
+                    <content type="byte[]">aGVsbG8=</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="JSON content type from key extension">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/auto/order.json</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/auto/order.json" type="LinkedHashMap" contentType="application/json">
+                    <customer>
+                        <name>Boris</name>
+                    </customer>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="XML content type from key extension">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/auto/order.xml</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/auto/order.xml" type="LinkedHashMap" contentType="application/xml">
+                    <customer>
+                        <name>Boris</name>
+                    </customer>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Binary content type from key extension">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/auto/data.bin</arg>
+            <arg>hello</arg>
+            <arg>world</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/auto/data.bin" type="byte[]" contentType="application/octet-stream">d29ybGQ=</update>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="content type fallback">
+        <init type="S3StorageInit" name="s3"/>
+        <test type="Case" name="Key extension wins over octet-stream">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/fallback/order.json</arg>
+            <arg>fixtures/insert.json</arg>
+            <arg>application/octet-stream</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/fallback/order.json" type="LinkedHashMap" contentType="application/octet-stream">
+                    <id>order-2</id>
+                    <customer>
+                        <name>Petr</name>
+                    </customer>
+                    <total type="Double">5.0</total>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+        <test type="Case" name="Vendor json suffix">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/vendor/order-json</arg>
+            <arg>fixtures/insert.json</arg>
+            <arg>application/vnd.api+json</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/vendor/order-json" type="LinkedHashMap" contentType="application/vnd.api+json">
+                    <id>order-2</id>
+                    <customer>
+                        <name>Petr</name>
+                    </customer>
+                    <total type="Double">5.0</total>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+        <test type="Case" name="Vendor xml suffix">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/vendor/order-xml</arg>
+            <arg>fixtures/insert.xml</arg>
+            <arg>application/atom+xml</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/vendor/order-xml" type="LinkedHashMap" contentType="application/atom+xml">
+                    <id>order-2</id>
+                    <customer>
+                        <name>Petr</name>
+                    </customer>
+                    <total>5.0</total>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+        <test type="Case" name="Vendor yaml suffix">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/vendor/order-yaml</arg>
+            <arg>fixtures/insert.yaml</arg>
+            <arg>application/x+yaml</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/vendor/order-yaml" type="LinkedHashMap" contentType="application/x+yaml">
+                    <id>order-2</id>
+                    <customer>
+                        <name>Petr</name>
+                    </customer>
+                    <total type="Double">5.0</total>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+        <test type="Case" name="Content type parameters are ignored">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/params/note.txt</arg>
+            <arg>hello</arg>
+            <arg>text/plain; charset=UTF-8</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/params/note.txt" contentType="text/plain; charset=UTF-8">hello</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Unknown content type without extension is a string">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/unknown/data</arg>
+            <arg>hello</arg>
+            <arg>application/x-unknown</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/unknown/data" contentType="application/x-unknown">hello</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Text content type without extension is a string">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/fallback/text</arg>
+            <arg>hello</arg>
+            <arg>text/csv</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/fallback/text" contentType="text/csv">hello</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Binary content type prefix selects bytes">
+            <bean>s3TestFacade</bean>
+            <method>putBytes</method>
+            <arg>test-bucket</arg>
+            <arg>in/fallback/font</arg>
+            <arg type="byte[]">aGVsbG8=</arg>
+            <arg>font/woff2</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/fallback/font" type="byte[]" contentType="font/woff2">aGVsbG8=</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Object without a content type uses the S3 default">
+            <bean>s3TestFacade</bean>
+            <method>putResource</method>
+            <arg>test-bucket</arg>
+            <arg>in/no-type/data</arg>
+            <arg>fixtures/hello.txt</arg>
+            <arg></arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/no-type/data" type="byte[]"
+                        contentType="application/octet-stream">aGVsbG8=</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Extensionless seed uses the default content type">
+            <init type="S3StorageInit" name="s3">
+                <bucket name="test-bucket">
+                    <object key="in/fallback/seed">
+                        <content>hello</content>
+                    </object>
+                </bucket>
+            </init>
+            <bean>s3TestFacade</bean>
+            <method>contentType</method>
+            <arg>test-bucket</arg>
+            <arg>in/fallback/seed</arg>
+            <result>text/plain</result>
+        </test>
+        <test type="Case" name="Trailing dot seed uses the default content type">
+            <init type="S3StorageInit" name="s3">
+                <bucket name="test-bucket">
+                    <object key="in/fallback/trailing.">
+                        <content>hello</content>
+                    </object>
+                </bucket>
+            </init>
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/fallback/trailing.</arg>
+            <result>hello</result>
+        </test>
+    </test>
+    <test type="Container" name="bucket resolution">
+        <init type="S3StorageInit" name="s3">
+            <bucket>
+                <object key="in/default-bucket.txt">
+                    <content>hello</content>
+                </object>
+            </bucket>
+            <bucket name="">
+                <object key="in/empty-name-bucket.txt">
+                    <content>hello</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Seed without bucket uses default bucket">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/default-bucket.txt</arg>
+            <arg>hello</arg>
+            <arg>world</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/default-bucket.txt" contentType="text/plain">world</update>
+            </diff>
+        </test>
+        <test type="Case" name="Empty bucket name uses default bucket">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/empty-name-bucket.txt</arg>
+            <result>hello</result>
+        </test>
+    </test>
+    <test type="Container" name="key patterns">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/priority/deep/order.json">
+                    <content contentType="application/json" file="fixtures/order.json"/>
+                </object>
+                <object key="in/longest/deep/order.json">
+                    <content contentType="application/json" file="fixtures/order.json"/>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Bucket-qualified pattern beats a longer bare pattern">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/priority/deep/order.json</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/priority/deep/order.json" type="LinkedHashMap" contentType="application/json">
+                    <customer>
+                        <name>Boris</name>
+                    </customer>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Longest bare pattern wins">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/longest/deep/order.json</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/longest/deep/order.json" type="LinkedHashMap" contentType="application/json">
+                    <customer>
+                        <name>Boris</name>
+                    </customer>
+                </update>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="multiple minio">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/multi.txt">
+                    <content>primary</content>
+                </object>
+            </bucket>
+        </init>
+        <init type="S3StorageInit" name="replica">
+            <bucket name="replica-bucket">
+                <object key="in/multi.txt">
+                    <content>replica</content>
+                </object>
+                <object key="in/excluded/order.json">
+                    <content contentType="application/json" file="fixtures/order.json"/>
+                </object>
+            </bucket>
+            <bucket>
+                <object key="in/first-bucket.txt">
+                    <content>hello</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Both connections are seeded">
+            <bean>s3TestFacade</bean>
+            <method>list</method>
+            <arg>test-bucket</arg>
+            <arg>in/multi</arg>
+            <result type="ArrayList">
+                <result>in/multi.txt</result>
+            </result>
+        </test>
+        <test type="Case" name="Insert into replica">
+            <bean>replicaTestFacade</bean>
+            <method>put</method>
+            <arg>replica-bucket</arg>
+            <arg>in/new.txt</arg>
+            <arg>replica-value</arg>
+            <diff storage="replica">
+                <insert key="replica-bucket/in/new.txt" contentType="text/plain">replica-value</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Seed without bucket uses first configured bucket">
+            <bean>replicaTestFacade</bean>
+            <method>replace</method>
+            <arg>replica-bucket</arg>
+            <arg>in/first-bucket.txt</arg>
+            <arg>hello</arg>
+            <arg>world</arg>
+            <diff storage="replica">
+                <update key="replica-bucket/in/first-bucket.txt" contentType="text/plain">world</update>
+            </diff>
+        </test>
+        <test type="Case" name="Excluded field is not compared">
+            <bean>replicaTestFacade</bean>
+            <method>replace</method>
+            <arg>replica-bucket</arg>
+            <arg>in/excluded/order.json</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+        </test>
+        <test type="Case" name="Excluded field is restored before the next case">
+            <bean>replicaTestFacade</bean>
+            <method>contains</method>
+            <arg>replica-bucket</arg>
+            <arg>in/excluded/order.json</arg>
+            <arg>Anton</arg>
+            <result type="Boolean">true</result>
+        </test>
+        <test type="Case" name="Empty init clears only its connection">
+            <init type="S3StorageInit" name="s3"/>
+            <bean>replicaTestFacade</bean>
+            <method>get</method>
+            <arg>replica-bucket</arg>
+            <arg>in/multi.txt</arg>
+            <result>replica</result>
+        </test>
+        <test type="Case" name="Unmanaged bucket is ignored by the configured connection">
+            <bean>s3TestFacade</bean>
+            <method>putToNewBucket</method>
+            <arg>unmanaged-bucket</arg>
+            <arg>in/ignored.txt</arg>
+            <arg>ignored</arg>
+        </test>
+        <test type="Case" name="Unmanaged bucket survives the init">
+            <bean>s3TestFacade</bean>
+            <method>bucketExists</method>
+            <arg>unmanaged-bucket</arg>
+            <result type="Boolean">true</result>
+        </test>
+        <test type="Case" name="Unmanaged bucket is removed">
+            <bean>s3TestFacade</bean>
+            <method>removeBucket</method>
+            <arg>unmanaged-bucket</arg>
+        </test>
+    </test>
+    <test type="Container" name="key pattern settings">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/key-excluded/order.json">
+                    <content contentType="application/json" file="fixtures/order.json"/>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Key pattern excludes fields">
+            <bean>s3TestFacade</bean>
+            <method>replace</method>
+            <arg>test-bucket</arg>
+            <arg>in/key-excluded/order.json</arg>
+            <arg>Anton</arg>
+            <arg>Boris</arg>
+        </test>
+    </test>
+    <test type="Container" name="init semantics">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/semantics/seed.txt">
+                    <content>seed</content>
+                </object>
+            </bucket>
+            <bucket name="other-bucket">
+                <object key="in/semantics/other.txt">
+                    <content>other</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Undeclared object is removed before the next case">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/semantics/extra.txt</arg>
+            <arg>extra</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/semantics/extra.txt" contentType="text/plain">extra</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Declared set is restored">
+            <bean>s3TestFacade</bean>
+            <method>list</method>
+            <arg>test-bucket</arg>
+            <arg>in/semantics/</arg>
+            <result type="ArrayList">
+                <result>in/semantics/seed.txt</result>
+            </result>
+        </test>
+        <test type="Case" name="Another managed bucket is restored as well">
+            <bean>s3TestFacade</bean>
+            <method>list</method>
+            <arg>other-bucket</arg>
+            <arg>in/semantics/</arg>
+            <result type="ArrayList">
+                <result>in/semantics/other.txt</result>
+            </result>
+        </test>
+        <test type="Case" name="Part adds objects and keeps the current state">
+            <test type="Part" name="First part writes an undeclared object">
+                <bean>s3TestFacade</bean>
+                <method>put</method>
+                <arg>test-bucket</arg>
+                <arg>in/semantics/part.txt</arg>
+                <arg>part</arg>
+                <diff storage="s3">
+                    <insert key="test-bucket/in/semantics/part.txt" contentType="text/plain">part</insert>
+                </diff>
+            </test>
+            <test type="Part" name="Second part declares one more object">
+                <init type="S3StorageInit" name="s3">
+                    <bucket name="test-bucket">
+                        <object key="in/semantics/second.txt">
+                            <content>second</content>
+                        </object>
+                    </bucket>
+                </init>
+                <bean>s3TestFacade</bean>
+                <method>list</method>
+                <arg>test-bucket</arg>
+                <arg>in/semantics/</arg>
+                <result type="ArrayList">
+                    <result>in/semantics/part.txt</result>
+                    <result>in/semantics/second.txt</result>
+                    <result>in/semantics/seed.txt</result>
+                </result>
+            </test>
+            <test type="Part" name="Part may override a declared object">
+                <init type="S3StorageInit" name="s3">
+                    <bucket name="test-bucket">
+                        <object key="in/semantics/seed.txt">
+                            <content>updated</content>
+                        </object>
+                    </bucket>
+                </init>
+                <bean>s3TestFacade</bean>
+                <method>get</method>
+                <arg>test-bucket</arg>
+                <arg>in/semantics/seed.txt</arg>
+                <result>updated</result>
+            </test>
+            <test type="Part" name="Empty init does not clear the current state">
+                <init type="S3StorageInit" name="s3"/>
+                <bean>s3TestFacade</bean>
+                <method>list</method>
+                <arg>test-bucket</arg>
+                <arg>in/semantics/</arg>
+                <result type="ArrayList">
+                    <result>in/semantics/part.txt</result>
+                    <result>in/semantics/second.txt</result>
+                    <result>in/semantics/seed.txt</result>
+                </result>
+            </test>
+        </test>
+        <test type="Case" name="Case adds an object to the container seed">
+            <init type="S3StorageInit" name="s3">
+                <bucket name="test-bucket">
+                    <object key="in/semantics/case.txt">
+                        <content>case</content>
+                    </object>
+                </bucket>
+            </init>
+            <bean>s3TestFacade</bean>
+            <method>list</method>
+            <arg>test-bucket</arg>
+            <arg>in/semantics/</arg>
+            <result type="ArrayList">
+                <result>in/semantics/case.txt</result>
+                <result>in/semantics/seed.txt</result>
+            </result>
+        </test>
+        <test type="Case" name="Case keeps an unchanged declared object">
+            <init type="S3StorageInit" name="s3">
+                <bucket name="test-bucket">
+                    <object key="in/semantics/seed.txt">
+                        <content>seed</content>
+                    </object>
+                </bucket>
+            </init>
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/semantics/seed.txt</arg>
+            <result>seed</result>
+        </test>
+        <test type="Case" name="Declared set is restored after a case with parts">
+            <bean>s3TestFacade</bean>
+            <method>list</method>
+            <arg>test-bucket</arg>
+            <arg>in/semantics/</arg>
+            <result type="ArrayList">
+                <result>in/semantics/seed.txt</result>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="empty content">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/empty/note.txt"/>
+                <object key="in/empty/data.bin"/>
+                <object key="in/empty/explicit.txt">
+                    <content contentType="text/plain"/>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Objects without content are seeded empty">
+            <bean>s3TestFacade</bean>
+            <method>list</method>
+            <arg>test-bucket</arg>
+            <arg>in/empty/</arg>
+            <result type="ArrayList">
+                <result>in/empty/data.bin</result>
+                <result>in/empty/explicit.txt</result>
+                <result>in/empty/note.txt</result>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="content type restore">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/ct/note.txt">
+                    <content>hello</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Case init overrides the content type">
+            <init type="S3StorageInit" name="s3">
+                <bucket name="test-bucket">
+                    <object key="in/ct/note.txt">
+                        <content contentType="application/x-custom" type="String">hello</content>
+                    </object>
+                </bucket>
+            </init>
+            <bean>s3TestFacade</bean>
+            <method>contentType</method>
+            <arg>test-bucket</arg>
+            <arg>in/ct/note.txt</arg>
+            <result>application/x-custom</result>
+        </test>
+        <test type="Case" name="Content type is restored">
+            <bean>s3TestFacade</bean>
+            <method>contentType</method>
+            <arg>test-bucket</arg>
+            <arg>in/ct/note.txt</arg>
+            <result>text/plain</result>
+        </test>
+    </test>
+    <test type="Container" name="content type change">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/ct-change/note.txt">
+                    <content>same</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="SUT changes content type only">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/ct-change/note.txt</arg>
+            <arg>same</arg>
+            <arg>application/x-custom</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/ct-change/note.txt" contentType="application/x-custom">same</update>
+            </diff>
+        </test>
+        <test type="Case" name="Content type is restored after SUT change">
+            <bean>s3TestFacade</bean>
+            <method>contentType</method>
+            <arg>test-bucket</arg>
+            <arg>in/ct-change/note.txt</arg>
+            <result>text/plain</result>
+        </test>
+    </test>
+    <test type="Container" name="content type metadata only">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/ct-meta/note.txt">
+                    <content>same</content>
+                </object>
+                <object key="in/ct-meta/logo.png">
+                    <content contentType="image/png" type="byte[]">aGVsbG8=</content>
+                </object>
+                <object key="in/ct-meta/raw.txt">
+                    <content>{"a":"b"}</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Text content type changes within one codec">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/ct-meta/note.txt</arg>
+            <arg>same</arg>
+            <arg>text/csv</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/ct-meta/note.txt" contentType="text/csv">same</update>
+            </diff>
+        </test>
+        <test type="Case" name="Binary content type changes within one codec">
+            <bean>s3TestFacade</bean>
+            <method>putBytes</method>
+            <arg>test-bucket</arg>
+            <arg>in/ct-meta/logo.png</arg>
+            <arg type="byte[]">aGVsbG8=</arg>
+            <arg>application/pdf</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/ct-meta/logo.png" type="byte[]" contentType="application/pdf">aGVsbG8=</update>
+            </diff>
+        </test>
+        <test type="Case" name="Format change re-reads the body">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/ct-meta/raw.txt</arg>
+            <arg>{"a":"b"}</arg>
+            <arg>application/json</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/ct-meta/raw.txt" type="LinkedHashMap" contentType="application/json">
+                    <insert key="a">b</insert>
+                </update>
+            </diff>
+        </test>
+        <test type="Case" name="Charset change within one format re-reads the body">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/ct-meta/note.txt</arg>
+            <arg>same</arg>
+            <arg>text/plain; charset=windows-1251</arg>
+            <diff storage="s3">
+                <update key="test-bucket/in/ct-meta/note.txt" contentType="text/plain; charset=windows-1251">same</update>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="binary content types">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/binary/logo.png">
+                    <content contentType="image/png" type="byte[]">aGVsbG8=</content>
+                </object>
+                <object key="in/binary/report.pdf">
+                    <content type="byte[]">JVBERi0=</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="PNG seed keeps its binary content type">
+            <bean>s3TestFacade</bean>
+            <method>contentType</method>
+            <arg>test-bucket</arg>
+            <arg>in/binary/logo.png</arg>
+            <result>image/png</result>
+        </test>
+        <test type="Case" name="PDF seed resolves a binary content type">
+            <bean>s3TestFacade</bean>
+            <method>contentType</method>
+            <arg>test-bucket</arg>
+            <arg>in/binary/report.pdf</arg>
+            <result>application/pdf</result>
+        </test>
+        <test type="Case" name="SUT PNG is read as bytes">
+            <bean>s3TestFacade</bean>
+            <method>putBytes</method>
+            <arg>test-bucket</arg>
+            <arg>in/binary/new.png</arg>
+            <arg type="byte[]">iVBORw0KGgo=</arg>
+            <arg>image/png</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/binary/new.png" type="byte[]" contentType="image/png">iVBORw0KGgo=</insert>
+            </diff>
+        </test>
+        <test type="Case" name="SUT PDF without extension is read as bytes">
+            <bean>s3TestFacade</bean>
+            <method>putBytes</method>
+            <arg>test-bucket</arg>
+            <arg>in/binary/raw-pdf</arg>
+            <arg type="byte[]">JVBERi0=</arg>
+            <arg>application/pdf</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/binary/raw-pdf" type="byte[]" contentType="application/pdf">JVBERi0=</insert>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="charset">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/charset/seed.txt">
+                    <content contentType="text/plain; charset=windows-1251">Привет</content>
+                </object>
+                <object key="in/charset/envelope/seed.txt">
+                    <content contentType="text/plain; charset=windows-1251">Привет</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Text is decoded with its charset">
+            <bean>s3TestFacade</bean>
+            <method>putCharset</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/note.txt</arg>
+            <arg>Привет</arg>
+            <arg>text/plain; charset=windows-1251</arg>
+            <arg>windows-1251</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/charset/note.txt" contentType="text/plain; charset=windows-1251">Привет</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Inline seed is encoded with its charset">
+            <bean>s3TestFacade</bean>
+            <method>getCharset</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/seed.txt</arg>
+            <arg>windows-1251</arg>
+            <result>Привет</result>
+        </test>
+        <test type="Case" name="Binary envelope wraps a charset body">
+            <bean>s3TestFacade</bean>
+            <method>getHex</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/envelope/seed.txt</arg>
+            <result>0100000006cff0e8e2e5f2</result>
+        </test>
+        <test type="Case" name="Binary envelope is unwrapped before charset decoding">
+            <bean>s3TestFacade</bean>
+            <method>putBytes</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/envelope/note.txt</arg>
+            <arg type="byte[]">AQAAAAV3b3JsZA==</arg>
+            <arg>text/plain; charset=windows-1251</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/charset/envelope/note.txt"
+                        contentType="text/plain; charset=windows-1251">world</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Quoted charset is decoded">
+            <bean>s3TestFacade</bean>
+            <method>putCharset</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/quoted.txt</arg>
+            <arg>Привет</arg>
+            <arg>text/plain; charset="windows-1251"</arg>
+            <arg>windows-1251</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/charset/quoted.txt"
+                        contentType="text/plain; charset=&quot;windows-1251&quot;">Привет</insert>
+            </diff>
+        </test>
+        <test type="Case" name="A parameter before the charset is ignored">
+            <bean>s3TestFacade</bean>
+            <method>putCharset</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/parameter.txt</arg>
+            <arg>Привет</arg>
+            <arg>text/plain; foo=bar; charset=windows-1251</arg>
+            <arg>windows-1251</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/charset/parameter.txt"
+                        contentType="text/plain; foo=bar; charset=windows-1251">Привет</insert>
+            </diff>
+        </test>
+        <test type="Case" name="A parameter without charset falls back to UTF-8">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/no-charset.txt</arg>
+            <arg>hello</arg>
+            <arg>text/plain; foo=bar</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/charset/no-charset.txt" contentType="text/plain; foo=bar">hello</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Raw bytes seed keeps an explicit charset">
+            <init type="S3StorageInit" name="s3">
+                <bucket name="test-bucket">
+                    <object key="in/charset/raw.txt">
+                        <content contentType="text/plain; charset=windows-1251" type="byte[]">aGVsbG8=</content>
+                    </object>
+                </bucket>
+            </init>
+            <bean>s3TestFacade</bean>
+            <method>getCharset</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/raw.txt</arg>
+            <arg>windows-1251</arg>
+            <result>hello</result>
+        </test>
+        <test type="Case" name="Empty charset parameter falls back to UTF-8">
+            <bean>s3TestFacade</bean>
+            <method>put</method>
+            <arg>test-bucket</arg>
+            <arg>in/charset/empty-charset.txt</arg>
+            <arg>hello</arg>
+            <arg>text/plain; charset=""</arg>
+            <diff storage="s3">
+                <insert key="test-bucket/in/charset/empty-charset.txt"
+                        contentType="text/plain; charset=&quot;&quot;">hello</insert>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="bucket race">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket"/>
+        </init>
+        <test type="Case" name="Seed re-creates a bucket deleted after the listing">
+            <bean>s3StorageProbe</bean>
+            <method>seedIntoDeletedBucket</method>
+            <arg>test-bucket</arg>
+            <arg>in/race/new.txt</arg>
+            <arg>new</arg>
+            <result>ok</result>
+            <diff storage="s3">
+                <insert key="test-bucket/in/race/new.txt" contentType="text/plain">new</insert>
+            </diff>
+        </test>
+    </test>
+    <test type="Container" name="storage failures">
+        <init type="S3StorageInit" name="s3">
+            <bucket name="test-bucket">
+                <object key="in/failure/keep.txt">
+                    <content>keep</content>
+                </object>
+            </bucket>
+        </init>
+        <test type="Case" name="Failed listing leaves the cache stale">
+            <test type="Part" name="Listing fails">
+                <stubCall name="s3S3Client" method="listObjects">
+                    <arg type="ListObjectsArgs"/>
+                    <result type="ServerUnavailableException">
+                        <message>server is unavailable</message>
+                    </result>
+                </stubCall>
+                <bean>s3StorageProbe</bean>
+                <method>synchronize</method>
+                <result>ServerUnavailableException</result>
+            </test>
+        </test>
+        <test type="Case" name="Next synchronization lists S3 again">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/failure/keep.txt</arg>
+            <result>keep</result>
+        </test>
+        <test type="Case" name="Failed seed apply leaves the cache stale">
+            <stubCall name="s3S3Client" method="removeObjects">
+                <arg type="RemoveObjectsArgs"/>
+                <result type="ServerUnavailableException">
+                    <message>server is unavailable</message>
+                </result>
+            </stubCall>
+            <bean>s3StorageProbe</bean>
+            <method>applyCleanInit</method>
+            <result>ServerUnavailableException</result>
+        </test>
+        <test type="Case" name="Next init restores the declared state">
+            <bean>s3TestFacade</bean>
+            <method>get</method>
+            <arg>test-bucket</arg>
+            <arg>in/failure/keep.txt</arg>
+            <result>keep</result>
+        </test>
+    </test>
+</test>

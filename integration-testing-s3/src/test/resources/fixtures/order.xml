@@ -1,0 +1,31 @@
+<order>
+    <id>order-1</id>
+    <customer>
+        <name>Anton</name>
+        <email>anton@example.com</email>
+        <address>
+            <city>Moscow</city>
+            <street>Tverskaya 1</street>
+            <zip>101000</zip>
+        </address>
+    </customer>
+    <items>
+        <item>
+            <sku>A-1</sku>
+            <quantity>2</quantity>
+            <price>10.5</price>
+        </item>
+        <item>
+            <sku>B-2</sku>
+            <quantity>1</quantity>
+            <price>21.0</price>
+        </item>
+        <item>
+            <sku>C-3</sku>
+            <quantity>5</quantity>
+            <price>3.25</price>
+        </item>
+    </items>
+    <total>60.25</total>
+    <status>NEW</status>
+</order>

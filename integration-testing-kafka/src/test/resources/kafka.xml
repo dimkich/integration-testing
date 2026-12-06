@@ -1902,7 +1902,7 @@ b25UZXN0RHRv</__TypeId__>
                 <headers/>
             </inboundMessage>
             <result type="IllegalArgumentException">
-                <message>No adapter from [java.util.ArrayList] to [java.nio.ByteBuffer] under config [KafkaComponentProperties]. Known adapters: [io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaDeserializerToRecordPartDeserializerAdapter [org.apache.kafka.common.serialization.Deserializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaSerializerToRecordPartSerializerAdapter [org.apache.kafka.common.serialization.Serializer -> java.lang.Object/java.nio.ByteBuffer]]</message>
+                <message>No adapter from [java.util.ArrayList] to [java.nio.ByteBuffer] under config [KafkaComponentProperties]. Known adapters: [io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaDeserializerToRecordPartDeserializerAdapter [org.apache.kafka.common.serialization.Deserializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaSerializerToRecordPartSerializerAdapter [org.apache.kafka.common.serialization.Serializer -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.serde.codec.SerdeCodecDeserializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.serde.codec.SerdeCodecSerializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.lang.Object/java.nio.ByteBuffer]]</message>
             </result>
         </test>
         <test type="Container" name="Transactions">

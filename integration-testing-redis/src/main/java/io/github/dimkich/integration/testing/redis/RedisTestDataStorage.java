@@ -9,8 +9,9 @@ import io.github.dimkich.integration.testing.redis.client.RedisPipeline;
 import io.github.dimkich.integration.testing.redis.model.RedisKey;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaRegistry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
 import io.github.dimkich.integration.testing.redis.serde.RedisDataSchema;
+import io.github.dimkich.integration.testing.serde.TestSerdeContext;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 import io.github.dimkich.integration.testing.storage.diff.ObjectsDifference;
 import io.github.dimkich.integration.testing.storage.SnapshotTestDataStorage;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffEntry;
@@ -133,7 +134,7 @@ public class RedisTestDataStorage extends SnapshotTestDataStorage implements Key
     }
 
     private void storeEntries(List<Map.Entry<Object, Object>> entries, RedisPipeline pipeline) {
-        RedisDataCodec keyCodec = registry.findKeyCodec(name);
+        SerdeCodec<Object, TestSerdeContext> keyCodec = registry.findKeyCodec(name);
         for (Map.Entry<Object, Object> entry : entries) {
             Object key = entry.getKey();
             if (key instanceof RedisKey redisKey) {

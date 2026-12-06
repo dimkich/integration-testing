@@ -5,7 +5,8 @@ import io.github.dimkich.integration.testing.redis.model.RedisHash;
 import io.github.dimkich.integration.testing.redis.model.RedisKey;
 import io.github.dimkich.integration.testing.redis.model.RedisValue;
 import io.github.dimkich.integration.testing.redis.registry.RedisDataSchemaRegistry;
-import io.github.dimkich.integration.testing.redis.serde.RedisDataCodec;
+import io.github.dimkich.integration.testing.serde.TestSerdeContext;
+import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 
 import java.time.ZonedDateTime;
 
@@ -20,7 +21,7 @@ import java.time.ZonedDateTime;
  */
 public class RedisPurgeBuilder {
     private final ZonedDateTime now;
-    private final RedisDataCodec keyCodec;
+    private final SerdeCodec<Object, TestSerdeContext> keyCodec;
     private final int defaultDb;
     private final RedisPurgeTask globalTask;
 

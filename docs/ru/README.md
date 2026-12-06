@@ -29,7 +29,8 @@
 * **[Обзор Serde](serde/README.md)** — Выбор источника, `target-class`/`object-mapper-ref`, ядровые провайдеры,
   наследование настроек, диагностика.
 * **[Бинарные упаковки](serde/Binary-Envelopes.md)** — Envelope-структура,
-  теги `{CONTENT}`, `{LEN}`, `{VER}`, `{TS}`, `{CRC32}`, `{FIX}`, `{STR}`, примеры для Redis и Kafka.
+  теги `{CONTENT}`, `{LEN}`, `{VER}`, `{TS}`, `{CRC32}`, `{FIX}`, `{STR}`, примеры для Redis,
+  Kafka и S3.
 * **[Расширяемость Serde](serde/Extensibility.md)** — Свои форматы (`TestSerdeProviderFactory`), фабрики
   конвертеров (`TestSerdeConverterFactory`),
   адаптеры (`TestSerdeAdapter`), декораторы (`TestSerdeDecoratorFactory`), теги `BinarySegment`.
@@ -61,6 +62,21 @@
   composite, `hstore`, `bytea` и свои конвертеры.
 * **[Устранение неполадок](postgresql/Troubleshooting.md)** — Пустой diff, ошибки прав, схемы,
   конвертации и Testcontainers.
+
+### S3
+
+* **[Обзор S3](s3/README.md)** — Настройка `@EnableTestS3`, MinIO/Testcontainers, быстрый старт
+  и форматы содержимого.
+* **[Конфигурация](s3/Configuration.md)** — Подключения, контейнеры и пресеты, бакеты, маски
+  ключей и наследование serde.
+* **[Данные и diff](s3/Data-and-Diff.md)** — `S3StorageInit`, объекты и бакеты, `<diff>` и
+  жизненный цикл данных.
+* **[Serde и content types](s3/Serde-and-Content-Types.md)** — Определение формата по Content-Type
+  и расширению, charset, `binary-envelope`.
+* **[Расширяемость](s3/Extensibility.md)** — Свои `SerdeCodec`, провайдеры и адаптеры,
+  `TestSetupModule`.
+* **[Устранение неполадок](s3/Troubleshooting.md)** — Docker, бакеты, пустой diff, charset и
+  prefetch.
 
 ### Kafka
 

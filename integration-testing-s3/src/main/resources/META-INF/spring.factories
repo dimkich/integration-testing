@@ -1,0 +1,2 @@
+org.springframework.cloud.bootstrap.BootstrapConfiguration=\
+  io.github.dimkich.integration.testing.s3.config.container.S3ContainerBootstrapConfig
