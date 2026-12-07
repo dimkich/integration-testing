@@ -25,7 +25,7 @@ import java.util.Map;
 @Import(EnvelopeProcessor.class)
 public class EnvelopeSerDeConfig {
 
-    @Value("${embedded.kafka.brokerList}")
+    @Value("${integration.testing.kafka.connections.kafka1.bootstrap-servers}")
     private String brokerList;
 
     @Bean

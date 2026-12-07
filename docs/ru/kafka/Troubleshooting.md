@@ -76,7 +76,7 @@ Invalid serializer config at connection[kafka1].topics[order-in]: Both 'beanRef'
 указан класс, который не умеет сериализовать сообщения, используйте поддерживаемый формат или свой
 сериализатор записи (см. [Расширяемость](Extensibility.md)).
 
-Ошибка при старте: `Connection [...] must have bootstrapServers configured`
+Ошибка при старте: `Connection [...] must have bootstrap-servers configured or declare a container`
 ---------------------------------------------------------------------------
 
 ### Симптомы
@@ -84,7 +84,7 @@ Invalid serializer config at connection[kafka1].topics[order-in]: Both 'beanRef'
 Контекст теста не поднимается:
 
 ```text
-Connection [kafka1] must have bootstrapServers configured
+Connection [kafka1] must have bootstrap-servers configured or declare a container
 ```
 
 ### Причина
@@ -94,7 +94,7 @@ Connection [kafka1] must have bootstrapServers configured
 
 ### Решение
 
-Добавьте адрес брокера в конфигурацию подключения:
+Объявите контейнер в `bootstrap.yml` — адрес опубликуется сам:
 
 ```yaml
 integration:
@@ -102,7 +102,19 @@ integration:
     kafka:
       connections:
         kafka1:
-          bootstrapServers: ${embedded.kafka.brokerList}
+          container:
+            enabled: true
+```
+
+Или задайте внешний адрес в `application.yml`:
+
+```yaml
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
+          bootstrap-servers: kafka.example.com:9092
 ```
 
 Ошибка: `Kafka context is being built but no instrumentation plugins are active`
@@ -192,6 +204,35 @@ Kafka-контекст собран раньше, чем JUnit-расширен�
 проверяемого сценария, опишите ошибку через `<exception>` (см.
 [Записи Kafka](Records-and-Headers.md)).
 
+Ошибка: `Cannot determine Kafka startup mode for image ...`
+------------------------------------------------------------
+
+### Симптомы
+
+Контейнер не стартует, в сообщении есть `Cannot determine Kafka startup mode for image`.
+
+### Причина
+
+`container.mode` не задан, а образ не позволяет однозначно определить архитектуру: нестандартный
+образ, тег `latest` или digest.
+
+### Решение
+
+Укажите режим явно:
+
+```yaml
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
+          container:
+            mode: kraft
+```
+
+Допустимые значения: `zookeeper`, `kraft`, `custom`. `custom` — если команду и окружение для
+запуска задаёт пользователь.
+
 Тесты не запускаются без Docker
 -------------------------------
 
@@ -202,13 +243,15 @@ Kafka-контекст собран раньше, чем JUnit-расширен�
 
 ### Причина
 
-Embedded Kafka поднимается через Testcontainers и требует запущенного Docker; адрес брокера
-подставляется из `${embedded.kafka.brokerList}`.
+Контейнер Kafka поднимается через Testcontainers и требует запущенного Docker. Адрес брокера
+публикуется в `integration.testing.kafka.connections.<имя>.bootstrap-servers` и подставляется в
+`spring.kafka.bootstrap-servers` и в подключения фреймворка.
 
 ### Решение
 
-Запустите Docker и убедитесь, что в конфигурации нет «зашитого» адреса брокера вместо
-`${embedded.kafka.brokerList}`.
+Запустите Docker и убедитесь, что настройки контейнера лежат в `bootstrap.yml` или
+`bootstrap-<profile>.yml`, а конфигурация использует опубликованный
+`integration.testing.kafka.connections.<имя>.bootstrap-servers`, а не «зашитый» адрес.
 
 ---
 [← На главную](../README.md)

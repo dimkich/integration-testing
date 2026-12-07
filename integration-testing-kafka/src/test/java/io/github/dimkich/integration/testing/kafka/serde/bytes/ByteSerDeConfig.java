@@ -21,7 +21,7 @@ import java.util.Map;
 @Import(ByteProcessor.class)
 public class ByteSerDeConfig {
 
-    @Value("${embedded.kafka.brokerList}")
+    @Value("${integration.testing.kafka.connections.kafka1.bootstrap-servers}")
     private String brokerList;
 
     @Bean

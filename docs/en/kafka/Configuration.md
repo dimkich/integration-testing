@@ -3,8 +3,10 @@ Kafka Module Configuration: Parameter Reference
 
 [Russian version](../../ru/kafka/Configuration.md)
 
-All Kafka settings live in `application-test.yml` under the `integration.testing.kafka` prefix. The
-settings have three levels and are inherited from top to bottom: global → connection → topic.
+All Kafka settings live under the `integration.testing.kafka` prefix. Connection and topic settings
+are usually kept in `application-test.yml`; container settings are read during the Spring Cloud
+bootstrap phase and must be placed in `bootstrap.yml` or `bootstrap-<profile>.yml`. The settings
+have three levels and are inherited from top to bottom: global → connection → topic.
 
 Configuration levels
 --------------------
@@ -54,17 +56,20 @@ Complete parameter reference
 
 ### Connection level (`integration.testing.kafka.connections.<NAME>.*`)
 
-| Parameter                                       | Type            | Default          | Description                                                                 |
-|-------------------------------------------------|-----------------|------------------|-----------------------------------------------------------------------------|
-| `bootstrap-servers`                             | string          | required         | broker address: `host:port` or a comma-separated list                       |
-| `properties`                                    | map             | `{}`             | extra Kafka client properties (`acks`, `security.protocol`, `sasl.*`, etc.) |
-| `topics`                                        | map             | not set          | topic settings; the key is a regular expression                             |
-| `expected-groups`                               | list of strings | not set          | SUT consumer groups awaited before a test and during the wait cycle         |
-| `serializer`, `deserializer`, `excluded-fields` |                 |                  | inherited from the global level                                             |
-| `ignore`, `ignore-inbound`                      | boolean         | `false` / `true` | not inherited: set the value at the connection or topic level               |
+| Parameter                                       | Type            | Default          | Description                                                                      |
+|-------------------------------------------------|-----------------|------------------|----------------------------------------------------------------------------------|
+| `bootstrap-servers`                             | string          | not set          | external broker address: `host:port` or a comma-separated list                   |
+| `container`                                     | Container       | not set          | broker container settings; starts by default when `bootstrap-servers` is not set |
+| `properties`                                    | map             | `{}`             | extra Kafka client properties (`acks`, `security.protocol`, `sasl.*`, etc.)      |
+| `topics`                                        | map             | not set          | topic settings; the key is a regular expression                                  |
+| `expected-groups`                               | list of strings | not set          | SUT consumer groups awaited before a test and during the wait cycle              |
+| `serializer`, `deserializer`, `excluded-fields` |                 |                  | inherited from the global level                                                  |
+| `ignore`, `ignore-inbound`                      | boolean         | `false` / `true` | not inherited: set the value at the connection or topic level                    |
 
-If `bootstrap-servers` is missing, context startup fails — a connection without a broker address cannot
-be created.
+A connection without `bootstrap-servers` and without a `container` block starts its own broker
+container. Set `bootstrap-servers` to point the connection to an external broker, or set
+`container.enabled: false` together with an explicit `bootstrap-servers`. A `container` block takes
+precedence over `bootstrap-servers`.
 
 ### Topic level (`integration.testing.kafka.connections.<NAME>.topics.<REGEX>.*`)
 
@@ -157,7 +162,6 @@ the test sent:
 ```yaml
 connections:
   kafka1:
-    bootstrapServers: ${embedded.kafka.brokerList}
     ignoreInbound: false
     excludedFields:
       - partition
@@ -193,7 +197,6 @@ assigned:
 ```yaml
 connections:
   kafka1:
-    bootstrapServers: ${embedded.kafka.brokerList}
     expected-groups:
       - fix-adapter.input.id
       - fix-adapter.output.id
@@ -232,20 +235,69 @@ members), so they must not be listed in `expected-groups` — waiting for them e
 Real broker in tests
 --------------------
 
-`@EnableTestKafka` adds `kafka.properties`: both the application and the framework talk to a real
-broker started by Testcontainers in Docker. The broker address is available as
-`${embedded.kafka.brokerList}`. Kafka tests will not run when Docker is not running.
-
-Complete configuration example
-------------------------------
+A Kafka connection starts a broker container by default. Container settings are read during the
+Spring Cloud bootstrap phase, so keep them in `bootstrap.yml` or `bootstrap-<profile>.yml`:
 
 ```yaml
+# bootstrap-test.yml
 integration:
   testing:
     kafka:
       connections:
         kafka1:
-          bootstrapServers: "${embedded.kafka.brokerList}"
+          container:
+            enabled: true
+```
+
+The container publishes `integration.testing.kafka.connections.kafka1.bootstrap-servers`; the
+application and the framework can both use that property. The startup mode is set by
+`container.mode`:
+
+* unset — auto-detected from the image: `apache/kafka*` and `confluentinc/cp-kafka` 8.x start KRaft,
+  `confluentinc/cp-kafka` 7.x starts ZooKeeper;
+* `zookeeper` — embedded ZooKeeper and a ZooKeeper-based broker; the previous embedded Kafka
+  behavior;
+* `kraft` — KRaft broker; supported by the `apache/kafka` and `confluentinc/cp-kafka` 8.x images;
+* `custom` — the image starts itself; `env`, `command` and `wait-log-message` are supplied by the
+  user.
+
+When `mode` is not set and the image does not identify the architecture (`latest`, a digest or an
+unknown image), the container does not start: the error asks to set `mode`. The `custom` mode is
+never selected automatically.
+
+Common Playtika container settings are inherited: `enabled`, `docker-image`, `command`, `env`,
+`wait-timeout-in-seconds`, `reuse-container`, `attach-container-log` and so on. Kafka-specific
+overrides are `mode`, `port`, `zookeeper-port`, `cluster-id`, `wait-log-message`, `wait-log-times`
+and `start-script`.
+
+An external broker is configured by `container.enabled: false` and an explicit
+`bootstrap-servers`.
+
+Complete configuration example
+------------------------------
+
+```yaml
+# bootstrap-test.yml
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
+          container:
+            enabled: true
+```
+
+```yaml
+# application-test.yml
+spring:
+  kafka:
+    bootstrap-servers: ${integration.testing.kafka.connections.kafka1.bootstrap-servers}
+
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
           expected-groups:
             - order-processor
           excluded-fields:
@@ -271,7 +323,7 @@ integration:
                 use-type-info-headers: true
                 trusted-packages: "*"
         monitor:
-          bootstrapServers: "${embedded.kafka.brokerList}"
+          bootstrap-servers: ${integration.testing.kafka.connections.kafka1.bootstrap-servers}
           ignoreInbound: false
           excluded-fields:
             - partition

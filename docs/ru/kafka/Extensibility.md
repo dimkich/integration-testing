@@ -162,7 +162,7 @@ headers:
 ```yaml
 connections:
   secure:
-    bootstrapServers: ${embedded.kafka.brokerList}
+    bootstrap-servers: kafka.example.com:9093
     properties:
       security.protocol: SASL_SSL
       sasl.mechanism: PLAIN

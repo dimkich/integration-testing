@@ -4,7 +4,6 @@ import io.github.dimkich.integration.testing.IntegrationTesting;
 import io.github.dimkich.integration.testing.kafka.config.KafkaConfig;
 import io.github.dimkich.integration.testing.wait.completion.FutureLikeAwait;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.TestPropertySource;
 
 import java.lang.annotation.*;
 
@@ -25,7 +24,6 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @IntegrationTesting
 @Import(KafkaConfig.class)
-@TestPropertySource("classpath:kafka.properties")
 public @interface EnableTestKafka {
     /**
      * Whether to enable in-flight lag tracking for this test. When {@code true},

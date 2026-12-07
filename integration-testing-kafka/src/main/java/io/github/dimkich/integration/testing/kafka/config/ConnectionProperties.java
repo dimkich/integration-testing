@@ -8,13 +8,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Configuration of a single Kafka connection: bootstrap servers, client properties
- * and per-topic overrides. Inherits top-level defaults from {@link TopicProperties}.
+ * Configuration of a single Kafka connection: client properties and per-topic overrides.
+ * Inherits top-level defaults from {@link TopicProperties} and the broker address from
+ * {@link KafkaConnectionBaseProperties}.
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class ConnectionProperties extends TopicProperties {
-    private String bootstrapServers;
+public class ConnectionProperties extends KafkaConnectionBaseProperties {
     private Map<String, TopicProperties> topics;
     private Map<String, Object> properties = Map.of();
 
@@ -35,7 +35,7 @@ public class ConnectionProperties extends TopicProperties {
      */
     public Map<String, Object> toClientProperties() {
         Map<String, Object> config = new HashMap<>(properties);
-        config.put("bootstrap.servers", bootstrapServers);
+        config.put("bootstrap.servers", getBootstrapServers());
         return config;
     }
 }

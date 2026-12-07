@@ -32,7 +32,7 @@ import java.util.Map;
 @SuppressWarnings("deprecation")
 public class XmlSerDeConfig {
 
-    @Value("${embedded.kafka.brokerList}")
+    @Value("${integration.testing.kafka.connections.kafka1.bootstrap-servers}")
     private String brokerList;
 
     @Bean

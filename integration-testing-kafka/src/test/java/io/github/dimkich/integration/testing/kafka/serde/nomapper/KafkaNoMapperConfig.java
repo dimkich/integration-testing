@@ -26,7 +26,7 @@ import java.util.Map;
 @Import({ReceivedMessageStorage.class, TextSerDeConfig.class, NoMapperProcessor.class})
 public class KafkaNoMapperConfig {
 
-    @Value("${embedded.kafka.brokerList}")
+    @Value("${integration.testing.kafka.connections.kafka1.bootstrap-servers}")
     private String brokerList;
 
     @Bean

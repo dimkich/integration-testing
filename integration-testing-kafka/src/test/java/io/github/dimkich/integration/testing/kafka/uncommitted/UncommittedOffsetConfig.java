@@ -25,7 +25,7 @@ import java.util.Map;
 @Configuration
 public class UncommittedOffsetConfig {
 
-    @Value("${embedded.kafka.brokerList}")
+    @Value("${integration.testing.kafka.connections.kafka1.bootstrap-servers}")
     private String brokerList;
 
     @Bean

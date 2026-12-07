@@ -61,21 +61,44 @@ public class OrderKafkaIntegrationTest {
 `@EnableTestKafka` активирует подсистему ожиданий: фреймворк дождётся завершения отправленных
 через `KafkaProducer.send(...)` сообщений перед проверками.
 
-Остаётся указать адрес брокера в `application-test.yml`. Embedded Kafka публикует его в свойстве
-`embedded.kafka.brokerList`:
+По умолчанию подключение поднимает собственный контейнер брокера. Настройки контейнера кладутся в
+`bootstrap.yml` (или `bootstrap-<profile>.yml`), потому что читаются на фазе Spring Cloud bootstrap:
 
 ```yaml
+# bootstrap-test.yml
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
+          container:
+            enabled: true
+```
+
+Контейнер публикует `${integration.testing.kafka.connections.kafka1.bootstrap-servers}`; этот адрес
+используют и приложение, и фреймворк:
+
+```yaml
+# application-test.yml
 spring:
   kafka:
-    bootstrap-servers: ${embedded.kafka.brokerList}   # клиенты приложения
+    bootstrap-servers: ${integration.testing.kafka.connections.kafka1.bootstrap-servers}   # клиенты приложения
 
 integration:
   testing:
     kafka:
       connections:
         kafka1:
-          bootstrapServers: ${embedded.kafka.brokerList}   # клиенты фреймворка
+          # настройки serde и топиков; bootstrap-servers приходит из контейнера
 ```
+
+Образ по умолчанию сохраняет прежнее поведение embedded Kafka: Confluent 7.x со встроенным
+ZooKeeper. Режим задаёт `container.mode` (`zookeeper`, `kraft`, `custom`); если он не задан, режим
+определяется по образу: `apache/kafka*` и `confluentinc/cp-kafka` 8.x — KRaft,
+`confluentinc/cp-kafka` 7.x — ZooKeeper. Для `latest`, digest-образов и зеркал укажите `mode` явно:
+неизвестный образ без режима не стартует. `custom` означает, что `env` и `command` для запуска
+задаёт пользователь. Внешний брокер настраивается через `container.enabled: false` и явный
+`bootstrap-servers` без блока `container`.
 
 > **Совет:** основной и самый быстрый режим — `inflight = true` (по умолчанию): лаг считается по
 > данным клиентов приложения, без обращений к брокеру. Режим

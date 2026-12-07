@@ -162,7 +162,7 @@ Properties that are not covered by the tables are passed through `properties` as
 ```yaml
 connections:
   secure:
-    bootstrapServers: ${embedded.kafka.brokerList}
+    bootstrap-servers: kafka.example.com:9093
     properties:
       security.protocol: SASL_SSL
       sasl.mechanism: PLAIN

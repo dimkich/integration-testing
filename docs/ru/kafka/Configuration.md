@@ -3,8 +3,10 @@
 
 [English version](../../en/kafka/Configuration.md)
 
-Все настройки Kafka живут в `application-test.yml` под префиксом `integration.testing.kafka`.
-Настройки трёхуровневые и наследуются сверху вниз: глобальные → подключение → топик.
+Настройки Kafka живут под префиксом `integration.testing.kafka`. Настройки подключений и топиков
+обычно лежат в `application-test.yml`; настройки контейнера читаются на фазе Spring Cloud bootstrap,
+поэтому их нужно размещать в `bootstrap.yml` или `bootstrap-<profile>.yml`. Настройки трёхуровневые
+и наследуются сверху вниз: глобальные → подключение → топик.
 
 Уровни настройки
 ----------------
@@ -56,15 +58,17 @@ producer, sniffer-consumer и admin-клиент. Приложение при э
 
 | Параметр                                        | Тип          | По умолчанию     | Описание                                                                             |
 |-------------------------------------------------|--------------|------------------|--------------------------------------------------------------------------------------|
-| `bootstrap-servers`                             | строка       | обязателен       | адрес брокера: `host:port` или список через запятую                                  |
+| `bootstrap-servers`                             | строка       | не задан         | адрес внешнего брокера: `host:port` или список через запятую                         |
+| `container`                                     | Container    | не задан         | настройки контейнера брокера; поднимается по умолчанию, если адрес не задан          |
 | `properties`                                    | карта        | `{}`             | дополнительные свойства Kafka-клиента (`acks`, `security.protocol`, `sasl.*` и т.д.) |
 | `topics`                                        | карта        | не задана        | настройки топиков; ключ — регулярное выражение                                       |
 | `expected-groups`                               | список строк | не задан         | consumer-группы SUT, готовности которых ждём перед тестом и в цикле ожидания         |
 | `serializer`, `deserializer`, `excluded-fields` |              |                  | наследуются от глобального уровня                                                    |
 | `ignore`, `ignore-inbound`                      | boolean      | `false` / `true` | не наследуются: задайте значение на уровне подключения или топика                    |
 
-Если `bootstrap-servers` не задан, при старте контекста будет ошибка — подключение без адреса брокера
-не создаётся.
+Подключение без `bootstrap-servers` и без блока `container` поднимает собственный контейнер брокера.
+Задайте `bootstrap-servers`, чтобы подключиться к внешнему брокеру, или `container.enabled: false`
+вместе с явным `bootstrap-servers`. Блок `container` имеет приоритет над `bootstrap-servers`.
 
 ### Параметры уровня топика (`integration.testing.kafka.connections.<ИМЯ>.topics.<REGEX>.*`)
 
@@ -156,7 +160,6 @@ topics:
 ```yaml
 connections:
   kafka1:
-    bootstrapServers: ${embedded.kafka.brokerList}
     ignoreInbound: false
     excludedFields:
       - partition
@@ -191,7 +194,6 @@ excluded-fields:
 ```yaml
 connections:
   kafka1:
-    bootstrapServers: ${embedded.kafka.brokerList}
     expected-groups:
       - fix-adapter.input.id
       - fix-adapter.output.id
@@ -229,20 +231,66 @@ connections:
 Реальный брокер в тестах
 ------------------------
 
-`@EnableTestKafka` подключает `kafka.properties`: и приложение, и фреймворк работают с настоящим
-брокером, который Testcontainers поднимает в Docker. Адрес брокера доступен как
-`${embedded.kafka.brokerList}`. Если Docker не запущен, тесты Kafka работать не будут.
-
-Полный практический пример конфигурации
----------------------------------------
+По умолчанию подключение Kafka поднимает собственный контейнер брокера. Настройки контейнера
+читаются на фазе Spring Cloud bootstrap, поэтому кладите их в `bootstrap.yml` или
+`bootstrap-<profile>.yml`:
 
 ```yaml
+# bootstrap-test.yml
 integration:
   testing:
     kafka:
       connections:
         kafka1:
-          bootstrapServers: "${embedded.kafka.brokerList}"
+          container:
+            enabled: true
+```
+
+Контейнер публикует `integration.testing.kafka.connections.kafka1.bootstrap-servers`; этот адрес
+используют и приложение, и фреймворк. Режим запуска задаёт `container.mode`:
+
+* не задан — автоопределение по образу: `apache/kafka*` и `confluentinc/cp-kafka` 8.x запускают
+  KRaft, `confluentinc/cp-kafka` 7.x — ZooKeeper;
+* `zookeeper` — встроенный ZooKeeper и брокер ZooKeeper; прежнее поведение embedded Kafka;
+* `kraft` — KRaft-брокер; поддерживаются образы `apache/kafka` и `confluentinc/cp-kafka` 8.x;
+* `custom` — образ запускается как есть; `env`, `command` и `wait-log-message` задаёт пользователь.
+
+Если `mode` не задан, а образ не позволяет определить архитектуру (`latest`, digest, неизвестный
+образ), контейнер не стартует: в ошибке указано, что нужно задать `mode`. Режим `custom`
+автоматически не выбирается.
+
+Наследуются общие настройки Playtika: `enabled`, `docker-image`, `command`, `env`,
+`wait-timeout-in-seconds`, `reuse-container`, `attach-container-log` и другие. Специфичные для Kafka
+переопределения: `mode`, `port`, `zookeeper-port`, `cluster-id`, `wait-log-message`, `wait-log-times`,
+`start-script`.
+
+Внешний брокер настраивается через `container.enabled: false` и явный `bootstrap-servers`.
+
+Полный практический пример конфигурации
+---------------------------------------
+
+```yaml
+# bootstrap-test.yml
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
+          container:
+            enabled: true
+```
+
+```yaml
+# application-test.yml
+spring:
+  kafka:
+    bootstrap-servers: ${integration.testing.kafka.connections.kafka1.bootstrap-servers}
+
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
           expected-groups:
             - order-processor
           excluded-fields:
@@ -268,7 +316,7 @@ integration:
                 use-type-info-headers: true
                 trusted-packages: "*"
         monitor:
-          bootstrapServers: "${embedded.kafka.brokerList}"
+          bootstrap-servers: ${integration.testing.kafka.connections.kafka1.bootstrap-servers}
           ignoreInbound: false
           excluded-fields:
             - partition

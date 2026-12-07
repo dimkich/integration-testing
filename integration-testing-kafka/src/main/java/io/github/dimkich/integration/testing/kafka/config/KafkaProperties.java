@@ -21,6 +21,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @EqualsAndHashCode(callSuper = true)
 @ConfigurationProperties(prefix = "integration.testing.kafka", ignoreUnknownFields = false)
 public class KafkaProperties extends TopicProperties {
+
+    /** Prefix of the logical Kafka connection map. */
+    public static final String CONNECTIONS_PREFIX = "integration.testing.kafka.connections";
+
     @Setter(onMethod_ = @Autowired)
     private PropertyInheritanceMerger merger;
 
@@ -51,6 +55,9 @@ public class KafkaProperties extends TopicProperties {
         }
         connections = new ConcurrentHashMap<>(connections);
         connections.forEach((name, conn) -> {
+            if (conn == null) {
+                throw new IllegalStateException("Kafka connection '" + name + "' must not be empty");
+            }
             prepare(conn);
             applyDefaultSources(conn);
             validate(conn, "connection[" + name + "]");

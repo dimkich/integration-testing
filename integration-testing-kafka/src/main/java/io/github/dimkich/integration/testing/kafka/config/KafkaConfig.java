@@ -90,6 +90,11 @@ public class KafkaConfig {
         return new DefaultKafkaHeaderMapper();
     }
 
+    @Bean
+    KafkaConnectionBindHandlerAdvisor kafkaConnectionBindHandlerAdvisor() {
+        return new KafkaConnectionBindHandlerAdvisor();
+    }
+
     static KafkaProducer<ByteBuffer, ByteBuffer> createProducer(ConnectionProperties connectionProperties) {
         Properties props = new Properties();
         props.putAll(connectionProperties.toClientProperties());
@@ -201,7 +206,8 @@ public class KafkaConfig {
                 String rawBootstrap = conn.getBootstrapServers();
                 if (rawBootstrap == null) {
                     throw new IllegalStateException(
-                            "Connection [" + entry.getKey() + "] must have bootstrapServers configured");
+                            "Connection [" + entry.getKey()
+                                    + "] must have bootstrap-servers configured or declare a container");
                 }
                 // Two connections share client beans only when both the cluster
                 // address and the effective client properties are identical.

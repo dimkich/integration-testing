@@ -29,7 +29,7 @@ import java.util.Map;
 @Import({ReceivedMessageStorage.class, TextSerDeConfig.class, JsonSerDeConfig.class, ByteSerDeConfig.class, MiscSerDeConfig.class, XmlSerDeConfig.class, EnvelopeSerDeConfig.class, UncommittedOffsetConfig.class})
 public class KafkaTestConfig {
 
-    @Value("${embedded.kafka.brokerList}")
+    @Value("${integration.testing.kafka.connections.kafka1.bootstrap-servers}")
     private String brokerList;
 
     @Bean

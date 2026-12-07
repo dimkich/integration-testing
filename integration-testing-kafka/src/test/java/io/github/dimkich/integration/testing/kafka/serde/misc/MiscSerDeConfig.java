@@ -18,7 +18,7 @@ import java.util.Map;
 @Import(MiscProcessor.class)
 public class MiscSerDeConfig {
 
-    @Value("${embedded.kafka.brokerList}")
+    @Value("${integration.testing.kafka.connections.kafka1.bootstrap-servers}")
     private String brokerList;
 
     @Bean

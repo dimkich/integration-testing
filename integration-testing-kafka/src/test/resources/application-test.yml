@@ -4,7 +4,7 @@ integration:
     kafka:
       connections:
         kafka1:
-          bootstrapServers: "${embedded.kafka.brokerList}"
+          # The broker address is published by the container started in bootstrap.yml.
           expected-groups:
             - text-record-group
           # The test application uses string keys, so the record-level base must not
@@ -393,7 +393,7 @@ integration:
                 trusted-packages: "*"
 
         monitor:
-          bootstrapServers: "${embedded.kafka.brokerList}"
+          bootstrapServers: "${integration.testing.kafka.connections.kafka1.bootstrap-servers}"
           expected-groups:
             - json-record-group
           ignoreInbound: false

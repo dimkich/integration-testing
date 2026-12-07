@@ -75,7 +75,7 @@ The full table of allowed combinations is in [Configuration](Configuration.md). 
 references a class that cannot serialize messages, use a supported format or a custom record
 serializer (see [Extensibility](Extensibility.md)).
 
-Startup error: `Connection [...] must have bootstrapServers configured`
+Startup error: `Connection [...] must have bootstrap-servers configured or declare a container`
 -----------------------------------------------------------------------
 
 ### Symptoms
@@ -83,7 +83,7 @@ Startup error: `Connection [...] must have bootstrapServers configured`
 The test context fails to start:
 
 ```text
-Connection [kafka1] must have bootstrapServers configured
+Connection [kafka1] must have bootstrap-servers configured or declare a container
 ```
 
 ### Cause
@@ -93,7 +93,7 @@ clients without it.
 
 ### Fix
 
-Add the broker address to the connection configuration:
+Declare a container in `bootstrap.yml` — its address is published automatically:
 
 ```yaml
 integration:
@@ -101,7 +101,19 @@ integration:
     kafka:
       connections:
         kafka1:
-          bootstrapServers: ${embedded.kafka.brokerList}
+          container:
+            enabled: true
+```
+
+Or set an external address in `application.yml`:
+
+```yaml
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
+          bootstrap-servers: kafka.example.com:9092
 ```
 
 Error: `Kafka context is being built but no instrumentation plugins are active`
@@ -191,6 +203,36 @@ Configure `deserializer` for the actual format (see [Serde](Serde.md)). If bad d
 scenario under test, describe the error with `<exception>` (see
 [Kafka Records](Records-and-Headers.md)).
 
+Error: `Cannot determine Kafka startup mode for image ...`
+-----------------------------------------------------------
+
+### Symptoms
+
+The container does not start, and the message contains
+`Cannot determine Kafka startup mode for image`.
+
+### Cause
+
+`container.mode` is not set, and the image does not identify the architecture: a non-standard
+image, the `latest` tag or a digest.
+
+### Fix
+
+Set the mode explicitly:
+
+```yaml
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
+          container:
+            mode: kraft
+```
+
+Allowed values: `zookeeper`, `kraft`, `custom`. `custom` means the user supplies the startup
+command and environment.
+
 Tests do not run without Docker
 -------------------------------
 
@@ -201,13 +243,15 @@ unavailable.
 
 ### Cause
 
-Embedded Kafka is started through Testcontainers and requires a running Docker; the broker address is
-injected from `${embedded.kafka.brokerList}`.
+The Kafka container is started through Testcontainers and requires a running Docker. The broker
+address is published as `integration.testing.kafka.connections.<name>.bootstrap-servers` and is
+substituted into `spring.kafka.bootstrap-servers` and the framework connections.
 
 ### Fix
 
-Start Docker and make sure the configuration does not use a hardcoded broker address instead of
-`${embedded.kafka.brokerList}`.
+Start Docker and make sure the container settings are in `bootstrap.yml` or
+`bootstrap-<profile>.yml`, and the configuration uses the published
+`integration.testing.kafka.connections.<name>.bootstrap-servers` instead of a hardcoded address.
 
 ---
 [← Back to Home](../README.md)

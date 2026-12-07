@@ -61,21 +61,45 @@ public class OrderKafkaIntegrationTest {
 `@EnableTestKafka` activates the wait-completion subsystem: the framework waits for messages sent
 via `KafkaProducer.send(...)` to finish before assertions.
 
-The only thing left is to set the broker address in `application-test.yml`. Embedded Kafka publishes
-it in the `embedded.kafka.brokerList` property:
+A connection starts its own broker container by default. Put the container settings in
+`bootstrap.yml` (or `bootstrap-<profile>.yml`), because they are read in the Spring Cloud bootstrap
+phase:
 
 ```yaml
+# bootstrap-test.yml
+integration:
+  testing:
+    kafka:
+      connections:
+        kafka1:
+          container:
+            enabled: true
+```
+
+The container publishes `${integration.testing.kafka.connections.kafka1.bootstrap-servers}`; both
+the application and the framework can use it:
+
+```yaml
+# application-test.yml
 spring:
   kafka:
-    bootstrap-servers: ${embedded.kafka.brokerList}   # application clients
+    bootstrap-servers: ${integration.testing.kafka.connections.kafka1.bootstrap-servers}   # application clients
 
 integration:
   testing:
     kafka:
       connections:
         kafka1:
-          bootstrapServers: ${embedded.kafka.brokerList}   # framework clients
+          # serde and topic settings; bootstrap-servers comes from the container
 ```
+
+The default image keeps the previous embedded Kafka behavior: Confluent 7.x with an embedded
+ZooKeeper. The startup mode is set by `container.mode` (`zookeeper`, `kraft`, `custom`); when it is
+not set, the mode is detected from the image: `apache/kafka*` and `confluentinc/cp-kafka` 8.x are
+KRaft, `confluentinc/cp-kafka` 7.x is ZooKeeper. For `latest`, digests and mirrored images set
+`mode` explicitly: an unknown image without a mode does not start. `custom` means the user supplies
+the startup `env` and `command`. An external broker is configured by `container.enabled: false`
+and an explicit `bootstrap-servers` without the `container` block.
 
 > **Tip:** the default `inflight = true` mode is the main and fastest one: lag is computed from the
 > application's clients without contacting the broker. Use
