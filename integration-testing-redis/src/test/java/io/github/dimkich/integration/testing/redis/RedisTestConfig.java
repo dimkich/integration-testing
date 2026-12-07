@@ -68,11 +68,11 @@ import static org.mockito.Mockito.when;
 public class RedisTestConfig {
     /** Envelope written by {@link #binaryValueSerializer} and decoded by the test schema. */
     public static final String BINARY_VALUE_ENVELOPE = "{VER(1)}{LEN(INT, BE)}{CONTENT}";
-    @Value("${embedded.redis.host}")
+    @Value("${integration.testing.redis.connections.redissonConnectionFactory.host}")
     private String redisHost;
-    @Value("${embedded.redis.port}")
+    @Value("${integration.testing.redis.connections.redissonConnectionFactory.port}")
     private int redisPort;
-    @Value("${embedded.redis.password:}")
+    @Value("${integration.testing.redis.connections.redissonConnectionFactory.password:}")
     private String redisPassword;
 
     @Bean(destroyMethod = "shutdown")

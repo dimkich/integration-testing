@@ -1,12 +1,15 @@
 package io.github.dimkich.integration.testing.redis.config;
 
+import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.config.PropertyInheritanceMerger;
 import io.github.dimkich.integration.testing.serde.StandardSerdeProperties;
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Setter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.util.StringUtils;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,9 +21,11 @@ import java.util.Set;
  * {@link Connection}; connection names are logical names configured under
  * {@code integration.testing.redis.connections}.
  * <p>
- * Host, port, user and password have no automatic fallback: they must be configured here or
- * in a connection. Connections themselves must be declared explicitly; there is no implicit
- * default connection.
+ * A connection starts its own container by default when the test uses
+ * {@link io.github.dimkich.integration.testing.redis.EnableTestRedis}; a {@code container} block
+ * overrides the container settings or disables it, and takes precedence over {@code host}. Without
+ * the block, a configured {@code host} points the connection to an external Redis endpoint.
+ * Connections themselves must be declared explicitly; there is no implicit default connection.
  *
  * @see RedisConfig
  * @see RedisSchemaProperties
@@ -29,6 +34,10 @@ import java.util.Set;
 @Data
 @ConfigurationProperties(prefix = "integration.testing.redis", ignoreUnknownFields = false)
 public class RedisProperties {
+
+    /** Prefix of the logical Redis connection map. */
+    public static final String CONNECTIONS_PREFIX = "integration.testing.redis.connections";
+
     @Setter(onMethod_ = @Autowired)
     private PropertyInheritanceMerger merger;
 
@@ -108,7 +117,11 @@ public class RedisProperties {
             connections = new LinkedHashMap<>();
         }
         connections.forEach((name, conn) -> {
-            prepare(conn);
+            ConnectionNames.validate("Redis", name);
+            if (conn == null) {
+                throw new IllegalStateException("Redis connection '" + name + "' must not be empty");
+            }
+            prepare(name, conn);
             RedisSchemaProperties connectionSchema = conn.getDefaultSchema();
             applyDefaultSource(connectionSchema);
             if (connectionSchema != null) {
@@ -160,11 +173,15 @@ public class RedisProperties {
         return connection;
     }
 
-    private void prepare(Connection connection) {
+    private void prepare(String name, Connection connection) {
         merger.merge(connection, this);
         connection.setHost(blankToNull(connection.getHost()));
         connection.setUser(normalizeUser(connection.getUser()));
         connection.setPassword(blankToNull(connection.getPassword()));
+        if (!connection.isContainerized() && !StringUtils.hasText(connection.getHost())) {
+            throw new IllegalStateException("Redis connection '" + name + "' has no host: set "
+                    + CONNECTIONS_PREFIX + "." + name + ".host or declare a container");
+        }
         if (connection.getSchemas() != null) {
             connection.getSchemas().values().forEach(schema -> {
                 merger.merge(schema, connection.getDefaultSchema());
@@ -178,12 +195,8 @@ public class RedisProperties {
      * settings, codecs, schemas, and per-key-pattern schema overrides.
      */
     @Data
-    public static class Connection {
-        private String host;
-        private Integer port;
-        /** Redis username; {@code root} and blank values are normalized to {@code null}. */
-        private String user;
-        private String password;
+    @EqualsAndHashCode(callSuper = true)
+    public static class Connection extends RedisConnectionBaseProperties {
 
         /** Logical database index used by the framework connection and by keys without an explicit index. */
         private Integer database;

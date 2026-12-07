@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.redis.config;
 
 import io.github.dimkich.integration.testing.TestSetupModule;
+import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.message.TestMessages;
 import io.github.dimkich.integration.testing.redis.RedisKeyspaceEventsAwait;
 import io.github.dimkich.integration.testing.redis.RedisTestDataStorage;
@@ -44,18 +45,15 @@ import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.Environment;
 
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -105,6 +103,17 @@ public class RedisConfig {
                 .addDiffPresenter(RedisZSet.class, new RedisZSetPresenter())
                 .addDiffPresenter(RedisZSetEntry.class, new RedisZSetEntryPresenter())
                 .addDiffPresenter(RedisStream.class, new RedisStreamPresenter());
+    }
+
+    /**
+     * Makes Spring Boot bind a connection entry from the endpoint properties published by the
+     * container bootstrap instead of an empty direct property of a bare connection declaration.
+     *
+     * @return configuration properties bind handler advisor
+     */
+    @Bean
+    RedisConnectionBindHandlerAdvisor redisConnectionBindHandlerAdvisor() {
+        return new RedisConnectionBindHandlerAdvisor();
     }
 
     /**
@@ -207,10 +216,10 @@ public class RedisConfig {
         }
 
         private Set<String> bindConnectionNames() {
-            Map<String, Object> connections = Binder.get(environment)
-                    .bind("integration.testing.redis.connections", Bindable.mapOf(String.class, Object.class))
-                    .orElseGet(Map::of);
-            return new LinkedHashSet<>(connections.keySet());
+            if (!(environment instanceof ConfigurableEnvironment configurableEnvironment)) {
+                throw new IllegalStateException("Redis connection binding requires a ConfigurableEnvironment");
+            }
+            return ConnectionNames.from(configurableEnvironment, RedisProperties.CONNECTIONS_PREFIX);
         }
 
         private BeanDefinition createClientDef(BeanNames beans) {

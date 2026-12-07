@@ -1,0 +1,2 @@
+org.springframework.cloud.bootstrap.BootstrapConfiguration=\
+  io.github.dimkich.integration.testing.redis.config.container.RedisContainerBootstrapConfig

@@ -3,8 +3,11 @@
 
 [English version](../../en/redis/Configuration.md)
 
-Все параметры тестирования Redis описываются в стандартных конфигурационных файлах Spring Boot (таких
-как `application.yml` или `application-test.yml`) под префиксом `integration.testing.redis`.
+Все параметры тестирования Redis описываются в стандартных конфигурационных файлах Spring Boot
+под префиксом `integration.testing.redis`. Обычные настройки (схемы, кодеки, таймауты) лежат в
+`application.yml` / `application-test.yml`. Подключения, для которых нужен контейнер, объявляются
+в `bootstrap.yml` / `bootstrap-<profile>.yml`: Spring Cloud создаёт bootstrap-окружение раньше,
+чем читается `application.yml`.
 
 Настройки позволяют декларативно описывать подключения к Redis, автоматически наследовать общие
 параметры и бесконфликтно разрешать правила сериализации.
@@ -44,9 +47,99 @@ integration:
 Если подключение полностью наследует глобальные настройки, укажите хотя бы одно поле
 (например, `database: 0`): пустая запись `{}` не привязывается Spring Boot.
 
-Автоматических fallback-ов для endpoint нет: `host` и `port` нужно задать явно — на глобальном
-уровне `integration.testing.redis.*` или в конкретном подключении. Свойства
-`embedded.redis.*` и `spring.data.redis.*` фреймворк не читает.
+Автоматических fallback-ов для внешнего endpoint нет: `host` и `port` нужно задать явно — на
+глобальном уровне `integration.testing.redis.*` или в конкретном подключении. Если `host` не
+задан, подключение считается контейнерным. Свойства `embedded.redis.*` и `spring.data.redis.*`
+модуль не читает.
+
+Контейнер Redis (Testcontainers)
+--------------------------------
+Подключение запускает собственный контейнер Redis, если у него не задан внешний `host`.
+Контейнеры поднимаются только у тестов с `@EnableTestRedis`: аннотация проверяется в
+`NamedContainerRegistrar` через `JunitExtension`.
+
+Объявите подключение в `bootstrap.yml` (или `bootstrap-<profile>.yml`):
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+```
+
+По умолчанию используется образ `redis:8.0.2-alpine` и порт `6379`. Настройки контейнера:
+
+| Параметр               | Тип       | По умолчанию                      | Описание                                                                   |
+|------------------------|-----------|-----------------------------------|----------------------------------------------------------------------------|
+| `enabled`              | Boolean   | `true`                            | включён ли контейнер; `false` — использовать внешний `host`                |
+| `docker-image`         | String    | `redis:8.0.2-alpine`              | образ контейнера; переопределяет образ по умолчанию                        |
+| `docker-image-version` | String    | не задана                         | версия образа, если она задаётся отдельно                                  |
+| `port`                 | Integer   | `6379`                            | порт Redis внутри контейнера                                               |
+| `password`             | String    | не задан                          | пароль контейнера; при задании запускает `--requirepass` и публикуется     |
+| `wait-log-message`     | String    | `.*Ready to accept connections.*` | regex готовности по логу                                                   |
+| `wait-log-times`       | Integer   | `1`                               | сколько строк лога должно совпасть с regex                                 |
+
+Общие настройки Playtika (`command`, `env`, `label`, `wait-timeout-in-seconds`, `reuse-container`,
+`use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`, `capabilities`) работают
+так же, как в модуле S3.
+
+Чтобы подключиться к внешнему Redis вместо контейнера, задайте `host` в подключении (или на
+глобальном уровне) либо отключите контейнер явно. Bootstrap-фаза не читает `application.yml`:
+если внешний `host` задан только там, bootstrap его не увидит и объявит контейнер. В этом случае
+добавьте в bootstrap `container.enabled: false` или продублируйте `host` в bootstrap.
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          container:
+            enabled: false
+          host: localhost
+          port: 6379
+```
+
+После старта контейнер публикует свойства подключения с наивысшим приоритетом:
+
+| Свойство              | Описание                                                         |
+|-----------------------|------------------------------------------------------------------|
+| `host`                | хост контейнера                                                  |
+| `port`                | mapped-порт Redis                                                |
+| `user`                | пустая строка: ACL-пользователь контейнера не настраивается      |
+| `password`            | значение `container.password` или пустая строка                  |
+| `container.enabled`   | `true` — подключение использует контейнер                        |
+
+На опубликованные свойства можно ссылаться из конфигурации приложения:
+
+```yaml
+spring:
+  data:
+    redis:
+      host: ${integration.testing.redis.connections.redissonConnectionFactory.host}
+      port: ${integration.testing.redis.connections.redissonConnectionFactory.port}
+      password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
+```
+
+Если несколько логических подключений используют один сервер, контейнер объявляется у одного
+из них, а остальные ссылаются на его опубликованные свойства:
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        snapshotTestFactory:
+          host: ${integration.testing.redis.connections.redissonConnectionFactory.host}
+          port: ${integration.testing.redis.connections.redissonConnectionFactory.port}
+          password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
+```
+
+`container.password` добавляет `--requirepass` только к команде по умолчанию. Если задан
+собственный `command`, пароль нужно добавить в команду самостоятельно. `@EnableTestRedis` больше
+не включает Playtika `embedded-redis` и не читает `redis.properties`; для контейнера объявите
+подключение в bootstrap, для внешнего сервера — `host`.
 
 Пошаговая схема наследования и глубокого слияния (Deep Merge)
 -------------------------------------------------------------
@@ -321,16 +414,23 @@ schemas:
 -------------------------------------------------------------------------
 
 Ниже представлен пример настройки тестовой среды с двумя Redis-подключениями и иерархическим
-переопределением сериализации:
+переопределением сериализации. Контейнер объявляется в `bootstrap-test.yml`:
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+```
+
+Остальные настройки остаются в `application-test.yml`:
 
 ```yaml
 integration:
   testing:
     redis:
       # --- УРОВЕНЬ 1: Глобальные настройки ---
-      host: ${embedded.redis.host}
-      port: ${embedded.redis.port}
-      password: ${embedded.redis.password}
       syncBarrierTimeoutMs: 10000   # Ждём подтверждения транзакций до 10 секунд
 
       # Исключаем технические даты для всех DTO во всех базах по умолчанию

@@ -59,6 +59,36 @@ public class UserRedisIntegrationTest {
 }
 ```
 
+Контейнер для тестов
+--------------------
+
+`@EnableTestRedis` также активирует контейнер Redis, объявленный в `bootstrap.yml` (или
+`bootstrap-<profile>.yml`):
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+```
+
+По умолчанию используется образ `redis:8.0.2-alpine` и порт `6379`; настройки контейнера
+описаны в [Configuration](Configuration.md). Если приложение работает с тем же Redis, укажите
+ему опубликованные свойства:
+
+```yaml
+spring:
+  data:
+    redis:
+      host: ${integration.testing.redis.connections.redissonConnectionFactory.host}
+      port: ${integration.testing.redis.connections.redissonConnectionFactory.port}
+      password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
+```
+
+Для внешнего Redis задайте `host` в подключении или отключите контейнер через
+`container.enabled: false`.
+
 Быстрый старт: Пишем первый тест
 ---------------------------------
 

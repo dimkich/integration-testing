@@ -227,9 +227,10 @@ ignore-префикс для тестируемого канала.
 
 ### Что проверить
 
-1. `host`/`port` заданы явно — в `integration.testing.redis.connections.<имя>` или на
-   глобальном уровне `integration.testing.redis.*`. Автоматического fallback-а на
-   `embedded.redis.*`/`spring.data.redis.*` нет.
+1. Для внешнего Redis `host`/`port` заданы явно — в `integration.testing.redis.connections.<имя>`
+   или на глобальном уровне `integration.testing.redis.*`. Если `host` не задан, подключение
+   считается контейнерным: объявите его в `bootstrap.yml` и проверьте, что тест помечен
+   `@EnableTestRedis`. Свойства `embedded.redis.*`/`spring.data.redis.*` модуль не читает.
 2. Для защищённого Redis заданы `user`/`password`.
 3. `timeoutMs` достаточен для вашего окружения (по умолчанию `5000` мс).
 4. Если используется TLS — включён `ssl: true` и сертификат сервера доверен JVM.

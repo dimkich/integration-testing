@@ -3,14 +3,11 @@ integration:
     redis:
       connections:
         snapshotTestFactory:
-          host: ${embedded.redis.host}
-          port: ${embedded.redis.port}
-          password: ${embedded.redis.password}
+          host: ${integration.testing.redis.connections.redissonConnectionFactory.host}
+          port: ${integration.testing.redis.connections.redissonConnectionFactory.port}
+          password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
           database: 0
         redissonConnectionFactory:
-          host: ${embedded.redis.host}
-          port: ${embedded.redis.port}
-          password: ${embedded.redis.password}
           schemas:
             "[redisson.TestRedisDto]":
               value:
@@ -112,9 +109,9 @@ integration:
             "[redisson.await.keyspace.rename.to.count]":
               ignore: true
         jedisConnectionFactory:
-          host: ${embedded.redis.host}
-          port: ${embedded.redis.port}
-          password: ${embedded.redis.password}
+          host: ${integration.testing.redis.connections.redissonConnectionFactory.host}
+          port: ${integration.testing.redis.connections.redissonConnectionFactory.port}
+          password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
           multipleDatabases: true
           schemas:
             redisson:

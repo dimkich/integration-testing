@@ -1,1 +1,12 @@
-embedded.redis.docker-image: redis:7.4.8-alpine
+# Redis container for the framework and the application under test. The default image is
+# redis:8.0.2-alpine; override it with
+# integration.testing.redis.connections.redissonConnectionFactory.container.docker-image.
+# The container starts only for tests annotated with @EnableTestRedis; this file only declares
+# the connection.
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          container:
+            password: passw

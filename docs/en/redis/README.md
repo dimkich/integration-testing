@@ -58,6 +58,36 @@ public class UserRedisIntegrationTest {
 }
 ```
 
+Test Container
+--------------
+
+`@EnableTestRedis` also activates the Redis container declared in `bootstrap.yml` (or
+`bootstrap-<profile>.yml`):
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+```
+
+The default image is `redis:8.0.2-alpine` and the default port is `6379`; container settings are
+described in [Configuration](Configuration.md). When the application uses the same Redis, point it
+to the published properties:
+
+```yaml
+spring:
+  data:
+    redis:
+      host: ${integration.testing.redis.connections.redissonConnectionFactory.host}
+      port: ${integration.testing.redis.connections.redissonConnectionFactory.port}
+      password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
+```
+
+For an external Redis, set `host` in the connection or disable the container with
+`container.enabled: false`.
+
 Quick Start: Writing Your First Test
 -------------------------------------
 

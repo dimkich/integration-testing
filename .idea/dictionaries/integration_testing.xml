@@ -23,7 +23,6 @@
       <w>CDPATH</w>
       <w>CYEXAMPLEKEY</w>
       <w>Canonicalizes</w>
-      <w>confluentinc</w>
       <w>DFAKE</w>
       <w>Delegatee</w>
       <w>Demin</w>
@@ -203,6 +202,7 @@
       <w>cbuf</w>
       <w>chrislusf</w>
       <w>cmlu</w>
+      <w>confluentinc</w>
       <w>ctxt</w>
       <w>daterange</w>
       <w>ddoub</w>
@@ -291,6 +291,7 @@
       <w>offset'ов</w>
       <w>offset'ы</w>
       <w>oversized</w>
+      <w>passw</w>
       <w>pexpire</w>
       <w>plpgsql</w>
       <w>pmessage</w>
@@ -312,6 +313,7 @@
       <w>relnamespace</w>
       <w>renamenx</w>
       <w>replicator's</w>
+      <w>requirepass</w>
       <w>rneg</w>
       <w>rplp</w>
       <w>rpop</w>
