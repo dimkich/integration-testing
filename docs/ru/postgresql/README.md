@@ -77,9 +77,9 @@ public class UserPostgresTest {
 }
 ```
 
-`@EnableTestPostgreSQL` подключает `postgresql.properties`, который по умолчанию включает
-embedded PostgreSQL из Testcontainers. Для внешней базы значения подключения можно задать явно, а
-embedded-режим отключить через свойства теста.
+`@EnableTestPostgreSQL` активирует контейнеры PostgreSQL, объявленные в `bootstrap.yml` (или
+`bootstrap-<profile>.yml`). Контейнеры поднимаются только у тестов с этой аннотацией. Для внешней
+базы задайте `host` в подключении; подробности — в разделе [Конфигурация](Configuration.md).
 
 ## Быстрый старт
 
@@ -89,17 +89,24 @@ embedded-режим отключить через свойства теста.
 бина `DataSource` в приложении, но должно совпадать с `name` в `<init>` и с атрибутом `storage`
 в `<diff>`.
 
+Контейнер объявляется в `bootstrap-test.yml`:
+
 ```yaml
 integration:
   testing:
     postgresql:
       connections:
         dataSource:
-          host: "${embedded.postgresql.host}"
-          port: "${embedded.postgresql.port}"
-          database: "${embedded.postgresql.schema}"
-          user: "${embedded.postgresql.user}"
-          password: "${embedded.postgresql.password}"
+```
+
+Остальные настройки — в `application-test.yml`:
+
+```yaml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
           defaultSchema: public
 ```
 
@@ -146,7 +153,7 @@ integration:
 ## Требования
 
 * JDK 17 и Spring Boot 3.x.
-* PostgreSQL. Для embedded-режима нужен запущенный Docker.
+* PostgreSQL. Для контейнерного режима нужен запущенный Docker.
 * Техническая учётная запись должна уметь создавать служебную таблицу журнала, функции и триггеры,
   а также выполнять `ALTER SEQUENCE` и `SET session_replication_role`. Подробности — в разделе
   [Конфигурация](Configuration.md#требования-к-окружению).

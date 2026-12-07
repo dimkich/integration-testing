@@ -4,7 +4,6 @@ import io.github.dimkich.integration.testing.IntegrationTesting;
 import io.github.dimkich.integration.testing.postgresql.config.PostgresConfig;
 import io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.TestPropertySource;
 
 import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
@@ -21,8 +20,12 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * {@link SQLDataStorageService} bean for every connection declared under
  * {@code integration.testing.postgresql.connections}.
  * <p>
- * The annotation also imports {@code postgresql.properties}, which enables the embedded PostgreSQL
- * container by default. Configure at least one connection before using the annotation.
+ * The annotation also activates the PostgreSQL containers declared under
+ * {@code integration.testing.postgresql.connections}: they are started by
+ * {@link io.github.dimkich.integration.testing.postgresql.config.container.PostgresContainerBootstrapConfig}
+ * during the Spring Cloud bootstrap phase. Without this annotation the containers are not started
+ * even when the connections are configured. Configure at least one connection in
+ * {@code bootstrap.yml} (or {@code bootstrap-<profile>.yml}) before using the annotation.
  *
  * @see PostgresConfig
  */
@@ -30,7 +33,6 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 @Target(TYPE)
 @Retention(RUNTIME)
 @IntegrationTesting
-@TestPropertySource("classpath:postgresql.properties")
 @Import(PostgresConfig.class)
 public @interface EnableTestPostgreSQL {
 }

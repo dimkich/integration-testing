@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.postgresql.config;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.date.time.DateTimeService;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
 import io.github.dimkich.integration.testing.postgresql.PostgresDataStorage;
@@ -41,16 +42,15 @@ import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.Environment;
 import org.springframework.lang.NonNull;
 
-import java.util.Map;
+import java.util.Set;
 
 /**
  * Spring configuration for the trigger based PostgreSQL delta storage.
@@ -81,6 +81,17 @@ public class PostgresConfig {
     }
 
     /**
+     * Makes Spring Boot bind a connection entry from the endpoint properties published by the
+     * container bootstrap instead of an empty direct property of a bare connection declaration.
+     *
+     * @return configuration properties bind handler advisor
+     */
+    @Bean
+    PostgresConnectionBindHandlerAdvisor postgresConnectionBindHandlerAdvisor() {
+        return new PostgresConnectionBindHandlerAdvisor();
+    }
+
+    /**
      * Registers connection specific beans before the context is refreshed.
      * <p>
      * The registry phase is late enough to see all bean definitions, so the shared beans can be
@@ -93,10 +104,8 @@ public class PostgresConfig {
 
         @Override
         public void postProcessBeanDefinitionRegistry(@NonNull BeanDefinitionRegistry registry) throws BeansException {
-            Map<String, Object> connections = Binder.get(environment)
-                    .bind("integration.testing.postgresql.connections", Bindable.mapOf(String.class, Object.class))
-                    .orElse(Map.of());
-            if (connections.isEmpty()) {
+            Set<String> connectionNames = bindConnectionNames();
+            if (connectionNames.isEmpty()) {
                 return;
             }
             ListableBeanFactory beanFactory = (ListableBeanFactory) registry;
@@ -104,10 +113,18 @@ public class PostgresConfig {
             String fieldExclusionProcessor = singleBeanName(beanFactory, FieldExclusionProcessor.class);
             String dateTimeService = singleBeanName(beanFactory, DateTimeService.class);
             String serdeManager = singleBeanName(beanFactory, SerdeManager.class);
-            for (String name : connections.keySet()) {
+            for (String name : connectionNames) {
                 registerConnectionBeans(registry, name, objectsDifference,
                         fieldExclusionProcessor, dateTimeService, serdeManager);
             }
+        }
+
+        private Set<String> bindConnectionNames() {
+            if (!(environment instanceof ConfigurableEnvironment configurableEnvironment)) {
+                throw new IllegalStateException(
+                        "PostgreSQL connection binding requires a ConfigurableEnvironment");
+            }
+            return ConnectionNames.from(configurableEnvironment, PostgresProperties.CONNECTIONS_PREFIX);
         }
 
         @Override

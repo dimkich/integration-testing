@@ -1,12 +1,13 @@
 package io.github.dimkich.integration.testing.postgresql.config;
 
+import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.config.PropertyInheritanceMerger;
 import io.github.dimkich.integration.testing.storage.sql.table.Table;
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Setter;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.lang.Nullable;
 import org.springframework.util.StringUtils;
@@ -20,39 +21,44 @@ import java.util.Map;
  * <p>
  * Each entry of {@link #connections} contributes a storage whose
  * {@link io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService#getName() name}
- * is the connection key. Connection fields that are not set inherit the global settings, which
- * default to the embedded container values ({@code embedded.postgresql.*}).
+ * is the connection key. Connection fields that are not set inherit the global settings.
+ * <p>
+ * A connection starts its own container by default when the test uses
+ * {@link io.github.dimkich.integration.testing.postgresql.EnableTestPostgreSQL}; a
+ * {@code container} block overrides the container settings or disables it, and takes precedence
+ * over {@code host}. Without the block, a configured {@code host} points the connection to an
+ * external database. Connections themselves must be declared explicitly; there is no implicit
+ * default connection.
  */
 @Data
 @ConfigurationProperties(prefix = "integration.testing.postgresql", ignoreUnknownFields = false)
 public class PostgresProperties {
+
+    /** Prefix of the logical PostgreSQL connection map. */
+    public static final String CONNECTIONS_PREFIX = "integration.testing.postgresql.connections";
+
     @Setter(onMethod_ = @Autowired)
     private PropertyInheritanceMerger merger;
 
     /**
      * Default PostgreSQL host for every connection.
      */
-    @Value("${embedded.postgresql.host:}")
     private String host;
     /**
      * Default PostgreSQL port for every connection.
      */
-    @Value("${embedded.postgresql.port:}")
-    private String port;
+    private Integer port;
     /**
      * Default database name for every connection.
      */
-    @Value("${embedded.postgresql.schema:}")
     private String database;
     /**
      * Default PostgreSQL user for every connection.
      */
-    @Value("${embedded.postgresql.user:}")
     private String user;
     /**
      * Default PostgreSQL password for every connection.
      */
-    @Value("${embedded.postgresql.password:}")
     private String password;
 
     /**
@@ -65,13 +71,25 @@ public class PostgresProperties {
         if (connections == null) {
             connections = new LinkedHashMap<>();
         }
-        connections.values().forEach(this::prepare);
+        connections.forEach((name, connection) -> {
+            ConnectionNames.validate("PostgreSQL", name);
+            if (connection == null) {
+                throw new IllegalStateException("PostgreSQL connection '" + name + "' must not be empty");
+            }
+            prepare(name, connection);
+        });
     }
 
-    private void prepare(Connection connection) {
+    private void prepare(String name, Connection connection) {
         merger.merge(connection, this);
         if (!StringUtils.hasText(connection.getDefaultSchema())) {
             connection.setDefaultSchema("public");
+        }
+        if (!StringUtils.hasText(connection.getHost())) {
+            String hint = connection.isContainerized()
+                    ? "declare the connection in bootstrap.yml so its container can publish the endpoint"
+                    : "set " + CONNECTIONS_PREFIX + "." + name + ".host or declare a container";
+            throw new IllegalStateException("PostgreSQL connection '" + name + "' has no host: " + hint);
         }
     }
 
@@ -79,28 +97,8 @@ public class PostgresProperties {
      * Settings for a single PostgreSQL connection.
      */
     @Data
-    public static class Connection {
-        /**
-         * PostgreSQL host; falls back to the global value.
-         */
-        private String host;
-        /**
-         * PostgreSQL port; falls back to the global value.
-         */
-        private String port;
-        /**
-         * Database name; falls back to the global value. The embedded container exposes it as
-         * {@code embedded.postgresql.schema}.
-         */
-        private String database;
-        /**
-         * User for PostgreSQL; falls back to the global value.
-         */
-        private String user;
-        /**
-         * Password for PostgreSQL; falls back to the global value.
-         */
-        private String password;
+    @EqualsAndHashCode(callSuper = true)
+    public static class Connection extends PostgresConnectionBaseProperties {
         /**
          * Schema used by {@code TableRegistry} to resolve unqualified table names. The value is
          * required and defaults to {@code public}.

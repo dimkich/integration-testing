@@ -3,12 +3,14 @@ PostgreSQL Module Configuration
 
 [Russian version](../../ru/postgresql/Configuration.md)
 
-The module parameters are defined in standard Spring Boot files (`application.yml`,
-`application-test.yml`, etc.) under the `integration.testing.postgresql` prefix.
+Storage settings are configured in standard Spring Boot files (`application.yml`,
+`application-test.yml`, etc.) under the `integration.testing.postgresql` prefix. Container
+declarations and their settings are read from `bootstrap.yml` (or `bootstrap-<profile>.yml`):
+Spring Cloud creates the bootstrap environment before `application.yml` is loaded.
 
-The framework opens its own JDBC connections using these parameters. It does not need an application
+The framework opens its own JDBC connections using these settings. It does not need the application
 `DataSource` bean, but the application and the test must use the same database; otherwise the diff
-will not see application changes.
+does not see application changes.
 
 ## Connections
 
@@ -27,33 +29,126 @@ an application `DataSource` bean name.
 
 Global parameters provide defaults for every connection:
 
-| Parameter     | Type   | Description                       | Default                           |
-|---------------|--------|-----------------------------------|-----------------------------------|
-| `host`        | String | PostgreSQL host                   | `${embedded.postgresql.host}`     |
-| `port`        | String | PostgreSQL port                   | `${embedded.postgresql.port}`     |
-| `database`    | String | Database name                     | `${embedded.postgresql.schema}`   |
-| `user`        | String | User                              | `${embedded.postgresql.user}`     |
-| `password`    | String | Password                          | `${embedded.postgresql.password}` |
-| `connections` | Map    | Connections keyed by storage name | empty                             |
+| Parameter     | Type    | Description                       | Default |
+|---------------|---------|-----------------------------------|---------|
+| `host`        | String  | PostgreSQL host                   | not set |
+| `port`        | Integer | PostgreSQL port                   | not set |
+| `database`    | String  | Database name                     | not set |
+| `user`        | String  | User                              | not set |
+| `password`    | String  | Password                          | not set |
+| `connections` | Map     | Connections keyed by storage name | empty   |
 
-The embedded container exposes the database name through the `embedded.postgresql.schema` property,
-so the examples reference it for `database`.
+A containerized connection does not need these values: after startup the container publishes
+`host`, `port`, `database`, `user`, and `password`. For an external database, set the values
+explicitly, either globally or per connection.
+
+### PostgreSQL Container
+
+A connection starts its own PostgreSQL container unless an external `host` is configured.
+Containers are started only for tests annotated with `@EnableTestPostgreSQL`: the annotation is
+checked by `NamedContainerRegistrar` through `JunitExtension`.
+
+Declare the connection in `bootstrap.yml` (or `bootstrap-<profile>.yml`):
+
+```yaml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
+```
+
+The default image is `postgres:16-alpine`, the port is `5432`, the user is `postgresql`, the
+password is `letmein`, and the database is `test_db`. Container settings:
+
+| Parameter              | Type    | Default                                              | Description                                                       |
+|------------------------|---------|------------------------------------------------------|-------------------------------------------------------------------|
+| `enabled`              | Boolean | `true`                                               | whether the container is enabled; `false` uses an external `host` |
+| `docker-image`         | String  | `postgres:16-alpine`                                 | container image; overrides the default image                      |
+| `docker-image-version` | String  | not set                                              | image version when specified separately                           |
+| `port`                 | Integer | `5432`                                               | PostgreSQL port inside the container                              |
+| `user`                 | String  | `postgresql`                                         | user created by the container                                     |
+| `password`             | String  | `letmein`                                            | password of that user                                             |
+| `database`             | String  | `test_db`                                            | database created by the container                                 |
+| `init-script-path`     | String  | not set                                              | classpath SQL file executed during container initialization       |
+| `wait-log-message`     | String  | `.*database system is ready to accept connections.*` | readiness regex matched against the log                           |
+| `wait-log-times`       | Integer | `2`                                                  | how many log lines must match the regex                           |
+
+Common Playtika settings (`command`, `env`, `label`, `wait-timeout-in-seconds`, `reuse-container`,
+`use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`, `capabilities`) work as in
+the other container modules.
+
+To use an external database instead of a container, set `host` in the connection (or globally), or
+disable the container explicitly. The bootstrap phase does not read `application.yml`: when the
+external `host` is configured only there, bootstrap does not see it and declares a container. In
+this case, add `container.enabled: false` and `host` to bootstrap, or do not declare the
+connection in bootstrap at all.
+
+```yaml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
+          container:
+            enabled: false
+          host: localhost
+          port: 5432
+          database: test_db
+          user: test_user
+          password: test_password
+```
+
+After startup the container publishes the connection properties with the highest precedence:
+
+| Property            | Description                                  |
+|---------------------|----------------------------------------------|
+| `host`              | container host                               |
+| `port`              | mapped PostgreSQL port                       |
+| `database`          | database created by the container            |
+| `user`              | user created by the container                |
+| `password`          | password of that user                        |
+| `container.enabled` | `true` — the connection uses a container     |
+
+Application configuration can reference the published properties:
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://${integration.testing.postgresql.connections.dataSource.host}:${integration.testing.postgresql.connections.dataSource.port}/${integration.testing.postgresql.connections.dataSource.database}
+  liquibase:
+    user: ${integration.testing.postgresql.connections.dataSource.user}
+    password: ${integration.testing.postgresql.connections.dataSource.password}
+```
+
+The historical `embedded.postgresql.schema` property was the database name. The new scheme uses the
+plain `database` field; `@EnableTestPostgreSQL` no longer enables Playtika `embedded-postgresql`
+and does not read `postgresql.properties`. The annotation also does not enable the global Playtika
+`embedded.containers.enabled` flag: if the test stack uses other Playtika embedded modules (for
+example, Vault or Elasticsearch), enable it explicitly in `bootstrap.yml`:
+
+```yaml
+embedded:
+  containers:
+    enabled: true
+```
 
 ### Connection Parameters
 
 Each connection can override the global values:
 
-| Parameter              | Type   | Description                                   | Default  |
-|------------------------|--------|-----------------------------------------------|----------|
-| `host`                 | String | PostgreSQL host                               | global   |
-| `port`                 | String | PostgreSQL port                               | global   |
-| `database`             | String | Database name                                 | global   |
-| `user`                 | String | User                                          | global   |
-| `password`             | String | Password                                      | global   |
-| `defaultSchema`        | String | Schema for unqualified names and diff keys    | `public` |
-| `batchSize`            | int    | JDBC batch size for DBUnit fixture loading    | `10000`  |
-| `sequenceRestartValue` | long   | `RESTART WITH` value for connection sequences | `1`      |
-| `columns`              | Map    | Per-column settings                           | empty    |
+| Parameter              | Type    | Description                                            | Default  |
+|------------------------|---------|--------------------------------------------------------|----------|
+| `host`                 | String  | PostgreSQL host                                        | global   |
+| `port`                 | Integer | PostgreSQL port                                        | global   |
+| `database`             | String  | Database name                                          | global   |
+| `user`                 | String  | User                                                   | global   |
+| `password`             | String  | Password                                               | global   |
+| `container`            | Object  | Container settings; `null` means the default container | `null`   |
+| `defaultSchema`        | String  | Schema for unqualified names and diff keys             | `public` |
+| `batchSize`            | int     | JDBC batch size for DBUnit fixture loading             | `10000`  |
+| `sequenceRestartValue` | long    | `RESTART WITH` value for connection sequences          | `1`      |
+| `columns`              | Map     | Per-column settings                                    | empty    |
 
 `defaultSchema` affects how names such as `users` and `orders` are resolved. If the tables live in a
 different schema, set `defaultSchema` or use fully qualified `schema.table` names.
@@ -62,7 +157,7 @@ The same value controls the table prefix in `<diff>` row keys: tables from
 `defaultSchema` use a bare name (`users/1`), while tables from other schemas keep the schema
 (`billing.users/1`).
 
-Two connections:
+Two connections. The container is declared in `bootstrap-test.yml`:
 
 ```yaml
 integration:
@@ -70,11 +165,16 @@ integration:
     postgresql:
       connections:
         dataSource:
-          host: "${embedded.postgresql.host}"
-          port: "${embedded.postgresql.port}"
-          database: "${embedded.postgresql.schema}"
-          user: "${embedded.postgresql.user}"
-          password: "${embedded.postgresql.password}"
+```
+
+The remaining settings live in `application-test.yml`:
+
+```yaml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
           defaultSchema: public
 
         billing:
@@ -210,17 +310,13 @@ Service journal tables (the legacy audit log and `_it_postgres_journal_` tables)
 metadata. DBUnit fixtures are not filtered: do not add these tables to a dataset. Do not clear or
 modify them manually.
 
-By default, `@EnableTestPostgreSQL` imports `postgresql.properties` and enables embedded PostgreSQL
-from Testcontainers. For an external database, disable the embedded mode through test properties:
-
-```java
-@SpringBootTest(properties = {
-        "embedded.containers.enabled=false",
-        "embedded.postgresql.enabled=false"
-})
-```
+`@EnableTestPostgreSQL` activates the PostgreSQL containers declared in `bootstrap.yml`. For an
+external database, declare the connection with `container.enabled: false` and `host` in bootstrap,
+or do not declare it in bootstrap at all and set `host` in `application.yml`.
 
 ## Complete Example
+
+`bootstrap-test.yml` — the container:
 
 ```yaml
 integration:
@@ -228,11 +324,23 @@ integration:
     postgresql:
       connections:
         dataSource:
-          host: "${embedded.postgresql.host}"
-          port: "${embedded.postgresql.port}"
-          database: "${embedded.postgresql.schema}"
-          user: "${embedded.postgresql.user}"
-          password: "${embedded.postgresql.password}"
+```
+
+`application-test.yml` — storage and application settings:
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://${integration.testing.postgresql.connections.dataSource.host}:${integration.testing.postgresql.connections.dataSource.port}/${integration.testing.postgresql.connections.dataSource.database}
+  liquibase:
+    user: ${integration.testing.postgresql.connections.dataSource.user}
+    password: ${integration.testing.postgresql.connections.dataSource.password}
+
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
           defaultSchema: public
           batchSize: 5000
           columns:

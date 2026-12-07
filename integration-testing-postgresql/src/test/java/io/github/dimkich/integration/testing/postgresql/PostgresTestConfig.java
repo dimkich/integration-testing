@@ -36,11 +36,12 @@ public class PostgresTestConfig {
     }
 
     @Bean
-    public DataSource dataSource(@Value("${embedded.postgresql.host}") String host,
-                                 @Value("${embedded.postgresql.port}") int port,
-                                 @Value("${embedded.postgresql.schema}") String database,
-                                 @Value("${app.datasource.user}") String user,
-                                 @Value("${app.datasource.password}") String password) {
+    public DataSource dataSource(
+            @Value("${integration.testing.postgresql.connections.dataSource.host}") String host,
+            @Value("${integration.testing.postgresql.connections.dataSource.port}") int port,
+            @Value("${integration.testing.postgresql.connections.dataSource.database}") String database,
+            @Value("${app.datasource.user}") String user,
+            @Value("${app.datasource.password}") String password) {
         PGSimpleDataSource dataSource = new PGSimpleDataSource();
         dataSource.setURL("jdbc:postgresql://" + host + ":" + port + "/" + database);
         dataSource.setUser(user);

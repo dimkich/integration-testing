@@ -3,8 +3,10 @@
 
 [English version](../../en/postgresql/Configuration.md)
 
-Параметры модуля задаются в стандартных файлах Spring Boot (`application.yml`,
-`application-test.yml` и т.п.) под префиксом `integration.testing.postgresql`.
+Настройки хранилища задаются в стандартных файлах Spring Boot (`application.yml`,
+`application-test.yml` и т.п.) под префиксом `integration.testing.postgresql`. Объявление
+контейнера и его настройки читаются из `bootstrap.yml` (или `bootstrap-<profile>.yml`): Spring
+Cloud создаёт bootstrap-окружение раньше, чем загружается `application.yml`.
 
 Фреймворк открывает собственные JDBC-подключения по этим параметрам. Ему не нужен бин `DataSource`
 из приложения, но приложение и тест должны смотреть в одну и ту же базу, иначе diff не увидит
@@ -27,33 +29,127 @@
 
 Параметры задают значения по умолчанию для всех подключений:
 
-| Параметр      | Тип    | Описание                          | Значение по умолчанию             |
-|---------------|--------|-----------------------------------|-----------------------------------|
-| `host`        | String | Хост PostgreSQL                   | `${embedded.postgresql.host}`     |
-| `port`        | String | Порт PostgreSQL                   | `${embedded.postgresql.port}`     |
-| `database`    | String | Имя базы данных                   | `${embedded.postgresql.schema}`   |
-| `user`        | String | Пользователь                      | `${embedded.postgresql.user}`     |
-| `password`    | String | Пароль                            | `${embedded.postgresql.password}` |
-| `connections` | Map    | Подключения, ключ — имя хранилища | пусто                             |
+| Параметр      | Тип     | Описание                          | Значение по умолчанию |
+|---------------|---------|-----------------------------------|-----------------------|
+| `host`        | String  | Хост PostgreSQL                   | не задан              |
+| `port`        | Integer | Порт PostgreSQL                   | не задан              |
+| `database`    | String  | Имя базы данных                   | не задан              |
+| `user`        | String  | Пользователь                      | не задан              |
+| `password`    | String  | Пароль                            | не задан              |
+| `connections` | Map     | Подключения, ключ — имя хранилища | пусто                 |
 
-У embedded-контейнера имя базы данных исторически доступно через свойство
-`embedded.postgresql.schema`, поэтому в примерах `database` ссылается именно на него.
+Для подключения с контейнером эти поля можно не задавать: после старта контейнер публикует
+`host`, `port`, `database`, `user` и `password`. Для внешней базы задайте значения явно — на
+глобальном уровне или в конкретном подключении.
+
+### Контейнер PostgreSQL
+
+Подключение запускает собственный контейнер PostgreSQL, если у него не задан внешний `host`.
+Контейнеры поднимаются только у тестов с `@EnableTestPostgreSQL`: аннотация проверяется в
+`NamedContainerRegistrar` через `JunitExtension`.
+
+Объявите подключение в `bootstrap.yml` (или `bootstrap-<profile>.yml`):
+
+```yaml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
+```
+
+По умолчанию используется образ `postgres:16-alpine`, порт `5432`, пользователь `postgresql`,
+пароль `letmein` и база `test_db`. Настройки контейнера:
+
+| Параметр               | Тип     | По умолчанию                                         | Описание                                                       |
+|------------------------|---------|------------------------------------------------------|----------------------------------------------------------------|
+| `enabled`              | Boolean | `true`                                               | включён ли контейнер; `false` — использовать внешний `host`    |
+| `docker-image`         | String  | `postgres:16-alpine`                                 | образ контейнера; переопределяет образ по умолчанию            |
+| `docker-image-version` | String  | не задана                                            | версия образа, если она задаётся отдельно                      |
+| `port`                 | Integer | `5432`                                               | порт PostgreSQL внутри контейнера                              |
+| `user`                 | String  | `postgresql`                                         | пользователь, создаваемый контейнером                          |
+| `password`             | String  | `letmein`                                            | пароль этого пользователя                                      |
+| `database`             | String  | `test_db`                                            | база данных, создаваемая контейнером                           |
+| `init-script-path`     | String  | не задан                                             | SQL-файл в classpath, выполняемый при инициализации контейнера |
+| `wait-log-message`     | String  | `.*database system is ready to accept connections.*` | regex готовности по логу                                       |
+| `wait-log-times`       | Integer | `2`                                                  | сколько строк лога должно совпасть с regex                     |
+
+Общие настройки Playtika (`command`, `env`, `label`, `wait-timeout-in-seconds`,
+`reuse-container`, `use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`,
+`capabilities`) работают так же, как в других контейнерных модулях.
+
+Чтобы подключиться к внешней базе вместо контейнера, задайте `host` в подключении (или на
+глобальном уровне) либо отключите контейнер явно. Bootstrap-фаза не читает `application.yml`:
+если внешний `host` задан только там, bootstrap его не увидит и объявит контейнер. В этом случае
+добавьте в bootstrap `container.enabled: false` и `host` или не объявляйте подключение в
+bootstrap вовсе.
+
+```yaml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
+          container:
+            enabled: false
+          host: localhost
+          port: 5432
+          database: test_db
+          user: test_user
+          password: test_password
+```
+
+После старта контейнер публикует свойства подключения с наивысшим приоритетом:
+
+| Свойство            | Описание                                      |
+|---------------------|-----------------------------------------------|
+| `host`              | хост контейнера                               |
+| `port`              | mapped-порт PostgreSQL                        |
+| `database`          | база, созданная контейнером                   |
+| `user`              | пользователь, созданный контейнером           |
+| `password`          | пароль этого пользователя                     |
+| `container.enabled` | `true` — подключение использует контейнер     |
+
+На опубликованные свойства можно ссылаться из конфигурации приложения:
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://${integration.testing.postgresql.connections.dataSource.host}:${integration.testing.postgresql.connections.dataSource.port}/${integration.testing.postgresql.connections.dataSource.database}
+  liquibase:
+    user: ${integration.testing.postgresql.connections.dataSource.user}
+    password: ${integration.testing.postgresql.connections.dataSource.password}
+```
+
+Историческое свойство `embedded.postgresql.schema` было именем базы данных. В новой схеме
+используется обычное поле `database`; `@EnableTestPostgreSQL` больше не включает Playtika
+`embedded-postgresql` и не читает `postgresql.properties`. Общий флаг Playtika
+`embedded.containers.enabled` аннотация тоже не включает: если в тестовом стенде используются
+другие embedded-модули Playtika (например, Vault или Elasticsearch), включите его явно в
+`bootstrap.yml`:
+
+```yaml
+embedded:
+  containers:
+    enabled: true
+```
 
 ### Параметры подключения
 
 Каждое подключение может переопределить глобальные значения:
 
-| Параметр               | Тип    | Описание                                         | По умолчанию |
-|------------------------|--------|--------------------------------------------------|--------------|
-| `host`                 | String | Хост PostgreSQL                                  | глобальный   |
-| `port`                 | String | Порт                                             | глобальный   |
-| `database`             | String | Имя базы данных                                  | глобальный   |
-| `user`                 | String | Пользователь                                     | глобальный   |
-| `password`             | String | Пароль                                           | глобальный   |
-| `defaultSchema`        | String | Схема для неквалифицированных имён и ключей diff | `public`     |
-| `batchSize`            | int    | Размер JDBC-пакета при загрузке DBUnit-фикстуры  | `10000`      |
-| `sequenceRestartValue` | long   | Значение `RESTART WITH` для sequence подключения | `1`          |
-| `columns`              | Map    | Настройки отдельных колонок                      | пусто        |
+| Параметр               | Тип     | Описание                                              | По умолчанию |
+|------------------------|---------|-------------------------------------------------------|--------------|
+| `host`                 | String  | Хост PostgreSQL                                       | глобальный   |
+| `port`                 | Integer | Порт                                                  | глобальный   |
+| `database`             | String  | Имя базы данных                                       | глобальный   |
+| `user`                 | String  | Пользователь                                          | глобальный   |
+| `password`             | String  | Пароль                                                | глобальный   |
+| `container`            | Object  | Настройки контейнера; `null` — контейнер по умолчанию | `null`       |
+| `defaultSchema`        | String  | Схема для неквалифицированных имён и ключей diff      | `public`     |
+| `batchSize`            | int     | Размер JDBC-пакета при загрузке DBUnit-фикстуры       | `10000`      |
+| `sequenceRestartValue` | long    | Значение `RESTART WITH` для sequence подключения      | `1`          |
+| `columns`              | Map     | Настройки отдельных колонок                           | пусто        |
 
 `defaultSchema` влияет на разрешение имён `users`, `orders` и т.п. Если таблицы лежат в другой
 схеме, укажите её в `defaultSchema` или используйте полные имена `schema.table`.
@@ -62,7 +158,7 @@
 `defaultSchema` используют короткое имя (`users/1`), таблицы из других схем сохраняют схему
 (`billing.users/1`).
 
-Пример с двумя подключениями:
+Пример с двумя подключениями. Контейнер объявляется в `bootstrap-test.yml`:
 
 ```yaml
 integration:
@@ -70,11 +166,16 @@ integration:
     postgresql:
       connections:
         dataSource:
-          host: "${embedded.postgresql.host}"
-          port: "${embedded.postgresql.port}"
-          database: "${embedded.postgresql.schema}"
-          user: "${embedded.postgresql.user}"
-          password: "${embedded.postgresql.password}"
+```
+
+Остальные настройки — в `application-test.yml`:
+
+```yaml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
           defaultSchema: public
 
         billing:
@@ -210,17 +311,13 @@ CREATE EXTENSION IF NOT EXISTS hstore;
 исключаются из метаданных. DBUnit-фикстуры при этом не фильтруются: не добавляйте эти таблицы в
 датасет. Не очищайте и не изменяйте их вручную.
 
-По умолчанию `@EnableTestPostgreSQL` подключает `postgresql.properties` и включает embedded PostgreSQL
-из Testcontainers. Для внешней базы отключите embedded-режим через свойства теста, например:
-
-```java
-@SpringBootTest(properties = {
-        "embedded.containers.enabled=false",
-        "embedded.postgresql.enabled=false"
-})
-```
+`@EnableTestPostgreSQL` активирует контейнеры PostgreSQL, объявленные в `bootstrap.yml`. Для
+внешней базы объявите подключение с `container.enabled: false` и `host` в bootstrap либо не
+объявляйте его в bootstrap вовсе и задайте `host` в `application.yml`.
 
 ## Полный пример
+
+`bootstrap-test.yml` — контейнер:
 
 ```yaml
 integration:
@@ -228,11 +325,23 @@ integration:
     postgresql:
       connections:
         dataSource:
-          host: "${embedded.postgresql.host}"
-          port: "${embedded.postgresql.port}"
-          database: "${embedded.postgresql.schema}"
-          user: "${embedded.postgresql.user}"
-          password: "${embedded.postgresql.password}"
+```
+
+`application-test.yml` — настройки хранилища и приложения:
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://${integration.testing.postgresql.connections.dataSource.host}:${integration.testing.postgresql.connections.dataSource.port}/${integration.testing.postgresql.connections.dataSource.database}
+  liquibase:
+    user: ${integration.testing.postgresql.connections.dataSource.user}
+    password: ${integration.testing.postgresql.connections.dataSource.password}
+
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
           defaultSchema: public
           batchSize: 5000
           columns:

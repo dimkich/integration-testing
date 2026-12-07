@@ -9,11 +9,6 @@ integration:
     postgresql:
       connections:
         dataSource:
-          host: "${embedded.postgresql.host}"
-          port: "${embedded.postgresql.port}"
-          database: "${embedded.postgresql.schema}"
-          user: "${embedded.postgresql.user}"
-          password: "${embedded.postgresql.password}"
           columns:
             "[public.point_exclusions.start_location]":
               excludedFields:

@@ -77,9 +77,9 @@ public class UserPostgresTest {
 }
 ```
 
-`@EnableTestPostgreSQL` imports `postgresql.properties`, which enables embedded PostgreSQL from
-Testcontainers by default. For an external database, set the connection values explicitly and disable
-the embedded mode through test properties.
+`@EnableTestPostgreSQL` activates the PostgreSQL containers declared in `bootstrap.yml` (or
+`bootstrap-<profile>.yml`). Containers are started only for tests with this annotation. For an
+external database, set `host` in the connection; see [Configuration](Configuration.md) for details.
 
 ## Quick Start
 
@@ -88,17 +88,24 @@ the embedded mode through test properties.
 `dataSource` in the example is the framework connection name. It does not have to match an application
 `DataSource` bean name, but it must match `name` in `<init>` and the `storage` attribute in `<diff>`.
 
+The container is declared in `bootstrap-test.yml`:
+
 ```yaml
 integration:
   testing:
     postgresql:
       connections:
         dataSource:
-          host: "${embedded.postgresql.host}"
-          port: "${embedded.postgresql.port}"
-          database: "${embedded.postgresql.schema}"
-          user: "${embedded.postgresql.user}"
-          password: "${embedded.postgresql.password}"
+```
+
+The remaining settings live in `application-test.yml`:
+
+```yaml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
           defaultSchema: public
 ```
 
@@ -145,7 +152,7 @@ The `<diff>` format and row key rules are described in
 ## Requirements
 
 * JDK 17 and Spring Boot 3.x.
-* PostgreSQL. The embedded mode requires a running Docker.
+* PostgreSQL. The container mode requires a running Docker.
 * The technical account must be able to create the service journal table, functions, and triggers,
   and to execute `ALTER SEQUENCE` and `SET session_replication_role`. See
   [Configuration](Configuration.md#environment-requirements).

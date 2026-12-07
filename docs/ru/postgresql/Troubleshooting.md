@@ -131,8 +131,10 @@ PostgreSQL и что колонка не исключена (`ignore`, `excluded
 
 ## Ошибки Testcontainers / Docker
 
-Если используется embedded-режим, проверьте, что Docker запущен и доступен. Для внешней базы
-отключите embedded-режим и задайте `host`, `port`, `database`, `user`, `password` явно.
+В контейнерном режиме проверьте, что Docker запущен и доступен, а подключение объявлено в
+`bootstrap.yml` (bootstrap-фаза не видит `application.yml`). Для внешней базы задайте `host`,
+`port`, `database`, `user` и `password` явно и отключите контейнер через `container.enabled: false`
+или не объявляйте подключение в bootstrap.
 
 ---
 [← На главную](../README.md)

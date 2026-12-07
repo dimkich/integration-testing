@@ -243,6 +243,7 @@
       <w>indisprimary</w>
       <w>indkey</w>
       <w>indrelid</w>
+      <w>initdb</w>
       <w>instantiator</w>
       <w>intr</w>
       <w>itjson</w>
@@ -254,6 +255,7 @@
       <w>keepttl</w>
       <w>keyevent</w>
       <w>leet</w>
+      <w>letmein</w>
       <w>lexl</w>
       <w>libfaketime</w>
       <w>liveness</w>

@@ -130,8 +130,10 @@ metadata cache. DDL executed elsewhere in the test may not refresh the table met
 
 ## Testcontainers / Docker Errors
 
-With embedded mode, make sure Docker is running and accessible. For an external database, disable
-embedded mode and set `host`, `port`, `database`, `user`, and `password` explicitly.
+In container mode, make sure Docker is running and accessible, and that the connection is declared
+in `bootstrap.yml` (the bootstrap phase does not see `application.yml`). For an external database,
+set `host`, `port`, `database`, `user`, and `password` explicitly and disable the container with
+`container.enabled: false`, or do not declare the connection in bootstrap.
 
 ---
 [← Back to documentation](../README.md)
