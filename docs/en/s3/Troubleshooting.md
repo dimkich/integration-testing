@@ -33,6 +33,8 @@ S3 container type 'generic' requires the container.docker-image property
 4. **The image starts slowly.** Increase `wait-timeout-in-seconds` or configure a readiness check.
 5. **Readiness checks conflict.** Do not set `wait-log-message` and `wait-http-path` together; the
    module fails with `S3 container cannot use both wait-log-message and wait-http-path`.
+6. **The test is not annotated with `@EnableTestS3`.** Containers are started only for annotated
+   tests; declaring the connection in `bootstrap-test.yml` is not enough.
 
 For a custom image without a built-in readiness check, configure `wait-http-path` or
 `wait-log-message`; otherwise the container may be considered ready too early.

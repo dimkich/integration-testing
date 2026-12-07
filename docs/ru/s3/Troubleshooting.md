@@ -34,6 +34,8 @@ S3 container type 'generic' requires the container.docker-image property
 5. **Конфликт проверок готовности.** Нельзя одновременно задавать `wait-log-message` и
    `wait-http-path`; модуль завершит запуск ошибкой
    `S3 container cannot use both wait-log-message and wait-http-path`.
+6. **Тест не помечен `@EnableTestS3`.** Контейнеры поднимаются только у аннотированных тестов;
+   наличия настроек подключения в `bootstrap-test.yml` недостаточно.
 
 Для нестандартного образа без встроенной проверки готовности задайте `wait-http-path` или
 `wait-log-message` — иначе контейнер может считаться запущенным раньше времени.

@@ -13,7 +13,11 @@ import java.lang.annotation.*;
  * the framework wait for completed {@code KafkaProducer.send(...)} calls through the
  * wait-completion subsystem.
  *
- * <p>See the module documentation for the supported serde configurations.</p>
+ * <p>The annotation also activates the per-connection Kafka containers declared in the
+ * bootstrap configuration. Without it, those containers are not started even when the
+ * connections are configured.
+ *
+ * <p>See the module documentation for the supported serde configurations.
  */
 @FutureLikeAwait(
         pointcut = "t.name('org.apache.kafka.clients.producer.KafkaProducer') && m.name('send')",

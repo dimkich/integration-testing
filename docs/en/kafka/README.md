@@ -59,7 +59,8 @@ public class OrderKafkaIntegrationTest {
 ```
 
 `@EnableTestKafka` activates the wait-completion subsystem: the framework waits for messages sent
-via `KafkaProducer.send(...)` to finish before assertions.
+via `KafkaProducer.send(...)` to finish before assertions. The same annotation starts the broker
+containers declared in the bootstrap configuration.
 
 A connection starts its own broker container by default. Put the container settings in
 `bootstrap.yml` (or `bootstrap-<profile>.yml`), because they are read in the Spring Cloud bootstrap
@@ -72,9 +73,10 @@ integration:
     kafka:
       connections:
         kafka1:
-          container:
-            enabled: true
 ```
+
+The bare connection entry is enough: the container is enabled by default and starts only for a
+test annotated with `@EnableTestKafka`. A `bootstrap.yml` alone does not start a container.
 
 The container publishes `${integration.testing.kafka.connections.kafka1.bootstrap-servers}`; both
 the application and the framework can use it:

@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.kafka.config.container;
 
 import io.github.dimkich.integration.testing.container.NamedContainerRegistrar;
+import io.github.dimkich.integration.testing.kafka.EnableTestKafka;
 import io.github.dimkich.integration.testing.kafka.config.KafkaConnectionBaseProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,9 +13,10 @@ import org.springframework.context.annotation.Configuration;
  * registers one {@code GenericContainer} bean per containerized connection. The Kafka-specific
  * startup and broker address publication live in {@link KafkaContainerProvider}.
  * <p>
- * A Kafka connection starts its own container by default. A configured {@code bootstrap-servers}
- * points the connection to an external broker, while a {@code container} block overrides the
- * settings or disables the container with {@code enabled=false}.
+ * Containers are registered only when the test class is annotated with {@link EnableTestKafka}.
+ * A configured {@code bootstrap-servers} points the connection to an external broker, while a
+ * {@code container} block overrides the settings or disables the container with
+ * {@code enabled=false}.
  */
 @Configuration
 public class KafkaContainerBootstrapConfig {
@@ -27,6 +29,6 @@ public class KafkaContainerBootstrapConfig {
      */
     @Bean
     public static NamedContainerRegistrar<KafkaConnectionBaseProperties> kafkaContainerRegistrar() {
-        return new NamedContainerRegistrar<>(new KafkaContainerProvider());
+        return new NamedContainerRegistrar<>(new KafkaContainerProvider(), EnableTestKafka.class);
     }
 }

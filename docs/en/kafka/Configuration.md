@@ -5,8 +5,9 @@ Kafka Module Configuration: Parameter Reference
 
 All Kafka settings live under the `integration.testing.kafka` prefix. Connection and topic settings
 are usually kept in `application-test.yml`; container settings are read during the Spring Cloud
-bootstrap phase and must be placed in `bootstrap.yml` or `bootstrap-<profile>.yml`. The settings
-have three levels and are inherited from top to bottom: global → connection → topic.
+bootstrap phase and must be placed in `bootstrap.yml` or `bootstrap-<profile>.yml`. Containers start
+only for tests annotated with `@EnableTestKafka`. The settings have three levels and are inherited
+from top to bottom: global → connection → topic.
 
 Configuration levels
 --------------------
@@ -56,20 +57,21 @@ Complete parameter reference
 
 ### Connection level (`integration.testing.kafka.connections.<NAME>.*`)
 
-| Parameter                                       | Type            | Default          | Description                                                                      |
-|-------------------------------------------------|-----------------|------------------|----------------------------------------------------------------------------------|
-| `bootstrap-servers`                             | string          | not set          | external broker address: `host:port` or a comma-separated list                   |
-| `container`                                     | Container       | not set          | broker container settings; starts by default when `bootstrap-servers` is not set |
-| `properties`                                    | map             | `{}`             | extra Kafka client properties (`acks`, `security.protocol`, `sasl.*`, etc.)      |
-| `topics`                                        | map             | not set          | topic settings; the key is a regular expression                                  |
-| `expected-groups`                               | list of strings | not set          | SUT consumer groups awaited before a test and during the wait cycle              |
-| `serializer`, `deserializer`, `excluded-fields` |                 |                  | inherited from the global level                                                  |
-| `ignore`, `ignore-inbound`                      | boolean         | `false` / `true` | not inherited: set the value at the connection or topic level                    |
+| Parameter                                         | Type              | Default            | Description                                                                                              |
+|---------------------------------------------------|-------------------|--------------------|----------------------------------------------------------------------------------------------------------|
+| `bootstrap-servers`                               | string            | not set            | external broker address: `host:port` or a comma-separated list                                           |
+| `container`                                       | Container         | not set            | broker container settings; started for tests with `@EnableTestKafka` when `bootstrap-servers` is not set |
+| `properties`                                      | map               | `{}`               | extra Kafka client properties (`acks`, `security.protocol`, `sasl.*`, etc.)                              |
+| `topics`                                          | map               | not set            | topic settings; the key is a regular expression                                                          |
+| `expected-groups`                                 | list of strings   | not set            | SUT consumer groups awaited before a test and during the wait cycle                                      |
+| `serializer`, `deserializer`, `excluded-fields`   |                   |                    | inherited from the global level                                                                          |
+| `ignore`, `ignore-inbound`                        | boolean           | `false` / `true`   | not inherited: set the value at the connection or topic level                                            |
 
 A connection without `bootstrap-servers` and without a `container` block starts its own broker
-container. Set `bootstrap-servers` to point the connection to an external broker, or set
-`container.enabled: false` together with an explicit `bootstrap-servers`. A `container` block takes
-precedence over `bootstrap-servers`.
+container when the test is annotated with `@EnableTestKafka` (including through a meta-annotation).
+The connection settings in `bootstrap.yml` alone do not start a container. Set `bootstrap-servers`
+to point the connection to an external broker, or set `container.enabled: false` together with an
+explicit `bootstrap-servers`. A `container` block takes precedence over `bootstrap-servers`.
 
 ### Topic level (`integration.testing.kafka.connections.<NAME>.topics.<REGEX>.*`)
 
@@ -235,8 +237,9 @@ members), so they must not be listed in `expected-groups` — waiting for them e
 Real broker in tests
 --------------------
 
-A Kafka connection starts a broker container by default. Container settings are read during the
-Spring Cloud bootstrap phase, so keep them in `bootstrap.yml` or `bootstrap-<profile>.yml`:
+A Kafka connection starts a broker container by default, but only for tests annotated with
+`@EnableTestKafka`. Container settings are read during the Spring Cloud bootstrap phase, so keep
+them in `bootstrap.yml` or `bootstrap-<profile>.yml`:
 
 ```yaml
 # bootstrap-test.yml
@@ -245,9 +248,11 @@ integration:
     kafka:
       connections:
         kafka1:
-          container:
-            enabled: true
 ```
+
+The bare connection entry is enough: the container is enabled by default, and
+`@EnableTestKafka` on the test class activates it. `container.enabled` is a connection setting
+(for example, `false` for an external broker), not a container switch.
 
 The container publishes `integration.testing.kafka.connections.kafka1.bootstrap-servers`; the
 application and the framework can both use that property. The startup mode is set by
@@ -283,9 +288,9 @@ integration:
     kafka:
       connections:
         kafka1:
-          container:
-            enabled: true
 ```
+
+The test class must be annotated with `@EnableTestKafka`; without it the container does not start.
 
 ```yaml
 # application-test.yml

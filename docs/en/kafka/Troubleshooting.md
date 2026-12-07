@@ -93,7 +93,8 @@ clients without it.
 
 ### Fix
 
-Declare a container in `bootstrap.yml` — its address is published automatically:
+Declare a container in `bootstrap.yml` and annotate the test with `@EnableTestKafka` — its address
+is published automatically:
 
 ```yaml
 integration:
@@ -101,8 +102,6 @@ integration:
     kafka:
       connections:
         kafka1:
-          container:
-            enabled: true
 ```
 
 Or set an external address in `application.yml`:
@@ -115,6 +114,23 @@ integration:
         kafka1:
           bootstrap-servers: kafka.example.com:9092
 ```
+
+Kafka container does not start
+------------------------------
+
+### Symptoms
+
+`${integration.testing.kafka.connections.kafka1.bootstrap-servers}` is not resolved, and the
+container is missing from `docker ps`, although the connection is declared in `bootstrap-test.yml`.
+
+### Cause
+
+Containers are started only for tests annotated with `@EnableTestKafka`. Declaring the connection
+in `bootstrap.yml` is not enough: the configuration alone does not activate a container.
+
+### Fix
+
+Add `@EnableTestKafka` to the test class or to a meta-annotation it uses.
 
 Error: `Kafka context is being built but no instrumentation plugins are active`
 -------------------------------------------------------------------------------

@@ -12,7 +12,9 @@ import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 
+import java.lang.annotation.Annotation;
 import java.util.List;
 
 /**
@@ -33,6 +35,9 @@ import java.util.List;
  * dependency. {@code afterAll} callbacks are invoked in reverse order, so the
  * instrumentation teardown in {@link #afterAll} runs after the Spring context is
  * closed rather than before it.
+ *
+ * <p>The extension also records the test class, so module bootstrap configurations can check
+ * whether the running test uses their enabling annotation before starting containers.
  */
 @Slf4j
 @Order(Integer.MIN_VALUE)
@@ -46,6 +51,8 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
     @Getter
     private static SpringBootTest springBootTest;
 
+    private static Class<?> currentTestClass;
+
     @Override
     public void beforeAll(ExtensionContext context) throws Exception {
         Class<?> testClass = context.getRequiredTestClass();
@@ -53,6 +60,7 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
         if (springBootTest == null) {
             throw new IllegalStateException("No SpringBootTest Annotation found");
         }
+        currentTestClass = testClass;
         InstrumentationManager.install(testClass);
 
         beanStubs = List.of(testClass.getAnnotationsByType(StubBean.class));
@@ -60,10 +68,23 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
         staticMethodStubs = List.of(testClass.getAnnotationsByType(StubStaticMethods.class));
     }
 
+    /**
+     * Returns whether the running test class is annotated with the given annotation, directly or
+     * through a meta-annotation.
+     *
+     * @param annotationType module enabling annotation
+     * @return {@code true} when the annotation is present
+     */
+    public static boolean isAnnotationPresent(Class<? extends Annotation> annotationType) {
+        Class<?> testClass = currentTestClass;
+        return testClass != null && AnnotatedElementUtils.hasAnnotation(testClass, annotationType);
+    }
+
     @Override
     public void afterAll(ExtensionContext context) {
         InstrumentationManager.clear();
         PointcutRegistry.clear();
+        currentTestClass = null;
         beanStubs = List.of();
         constructionStubs = List.of();
         staticMethodStubs = List.of();

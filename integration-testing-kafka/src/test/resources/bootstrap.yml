@@ -1,11 +1,10 @@
 # Starts the Kafka broker of the framework's own connection. The default image keeps the
 # previous embedded Kafka behavior (Confluent with an embedded ZooKeeper). Set
 # integration.testing.kafka.connections.kafka1.container.docker-image to
-# apache/kafka:3.9.1 to run the same tests against a KRaft broker.
+# apache/kafka:3.9.1 to run the same tests against a KRaft broker. The container starts only
+# for tests annotated with @EnableTestKafka; this file only declares the connection.
 integration:
   testing:
     kafka:
       connections:
         kafka1:
-          container:
-            enabled: true

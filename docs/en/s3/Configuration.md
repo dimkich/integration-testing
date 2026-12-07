@@ -9,7 +9,9 @@ All S3 testing settings are declared in Spring Boot configuration files under th
 S3 connections are read during the Spring Cloud bootstrap phase: that is where the module decides
 whether to start a container and where to connect. Put the whole `integration.testing.s3` block in
 `bootstrap-test.yml` (or `bootstrap.yml`); `application-test.yml` alone is not enough. When using
-the `test` profile, enable it with `@ActiveProfiles("test")`.
+the `test` profile, enable it with `@ActiveProfiles("test")`. Containers are started only for tests
+annotated with `@EnableTestS3` (including through a meta-annotation); the bootstrap configuration
+alone does not activate them.
 
 Connections
 -----------
@@ -60,10 +62,11 @@ The `connections` section is required: without it no per-connection beans are re
 Connection Container
 --------------------
 
-By default, a connection starts its own container with the MinIO preset. The `container` block is
-optional: it overrides settings or disables the container with `enabled: false`. The block takes
-precedence over `host`: when the container is enabled, the connection uses the container, not an
-external endpoint.
+By default, a connection starts its own container with the MinIO preset, but only for tests
+annotated with `@EnableTestS3`. The `container` block is optional: it overrides settings or disables
+the container with `enabled: false`. The block takes precedence over `host`: when the container is
+enabled, the connection uses the container, not an external endpoint. The `container` block alone
+does not activate a container — the test class needs `@EnableTestS3`.
 
 ### Presets
 
@@ -82,23 +85,23 @@ image does not start instantly.
 
 The `container` block inherits the common Playtika Testcontainers settings:
 
-| Property                  | Description                                         |
-|---------------------------|-----------------------------------------------------|
-| `enabled`                 | Whether the container is enabled; `true` by default |
-| `docker-image`            | Container image; overrides the preset image         |
-| `docker-image-version`    | Image version when it is configured separately      |
-| `wait-timeout-in-seconds` | Container startup timeout                           |
-| `reuse-container`         | Reuse the container between runs                    |
-| `use-pull-always-policy`  | Always pull the image again                         |
-| `command`                 | Container command; overrides the preset command     |
-| `env`                     | Environment variables; override preset variables    |
-| `label`                   | Docker labels for the container                     |
-| `attach-container-log`    | Attach the container log to the test log            |
-| `additional-ports`        | Additional exposed ports                            |
-| `mount-volumes`           | Mounted volumes                                     |
-| `files-to-include`        | Files copied into the container                     |
-| `tmp-fs`                  | tmpfs settings                                      |
-| `capabilities`            | Linux capabilities of the container                 |
+| Property                    | Description                                                                                                     |
+|-----------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `enabled`                   | Whether the container is enabled in the connection; `true` by default; a test needs `@EnableTestS3` to start it |
+| `docker-image`              | Container image; overrides the preset image                                                                     |
+| `docker-image-version`      | Image version when it is configured separately                                                                  |
+| `wait-timeout-in-seconds`   | Container startup timeout                                                                                       |
+| `reuse-container`           | Reuse the container between runs                                                                                |
+| `use-pull-always-policy`    | Always pull the image again                                                                                     |
+| `command`                   | Container command; overrides the preset command                                                                 |
+| `env`                       | Environment variables; override preset variables                                                                |
+| `label`                     | Docker labels for the container                                                                                 |
+| `attach-container-log`      | Attach the container log to the test log                                                                        |
+| `additional-ports`          | Additional exposed ports                                                                                        |
+| `mount-volumes`             | Mounted volumes                                                                                                 |
+| `files-to-include`          | Files copied into the container                                                                                 |
+| `tmp-fs`                    | tmpfs settings                                                                                                  |
+| `capabilities`              | Linux capabilities of the container                                                                             |
 
 ### S3 container settings
 
@@ -316,6 +319,9 @@ Prefetch is supported by MinIO only. Other S3-compatible implementations do not 
 
 Full `bootstrap-test.yml` Example
 ---------------------------------
+
+The example assumes the test class is annotated with `@EnableTestS3`; without it the containers
+do not start.
 
 ```yaml
 integration:

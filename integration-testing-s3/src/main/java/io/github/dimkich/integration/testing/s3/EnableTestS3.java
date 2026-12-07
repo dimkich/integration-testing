@@ -15,10 +15,11 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * Enables S3-compatible storage testing support for a test class.
  * <p>
  * The annotation registers the core integration testing infrastructure and imports
- * {@link S3Config}. S3 containers for connections declared under
- * {@code integration.testing.s3.connections} are started by
+ * {@link S3Config}. It also activates the S3 containers for connections declared under
+ * {@code integration.testing.s3.connections}: the containers are started by
  * {@link io.github.dimkich.integration.testing.s3.config.container.S3ContainerBootstrapConfig}
- * during the Spring Cloud bootstrap phase; the MinIO preset is used by default.
+ * during the Spring Cloud bootstrap phase, and the MinIO preset is used by default. Without
+ * this annotation the containers are not started even when the connections are configured.
  */
 @Inherited
 @Target(TYPE)

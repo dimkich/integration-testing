@@ -11,9 +11,9 @@ import org.springframework.util.StringUtils;
  * <p>
  * The serde settings are inherited from {@link TopicProperties}; they are usually configured in
  * {@code application.yml} and are not needed during the container bootstrap. A connection starts
- * its own container by default. A configured {@code bootstrap-servers} points the connection to an
- * external broker, while a {@code container} block overrides the container settings or disables
- * the container with {@code enabled=false}.
+ * its own container by default when the test uses {@code @EnableTestKafka}. A configured
+ * {@code bootstrap-servers} points the connection to an external broker, while a {@code container}
+ * block overrides the container settings or disables the container with {@code enabled=false}.
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

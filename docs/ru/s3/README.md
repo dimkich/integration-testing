@@ -74,7 +74,8 @@ public class DocumentS3IntegrationTest {
 ```
 
 Настройки S3 читаются на фазе Spring Cloud bootstrap и описываются в `bootstrap-test.yml`
-(или `bootstrap.yml`), а не только в `application-test.yml`:
+(или `bootstrap.yml`), а не только в `application-test.yml`. Контейнеры поднимаются только у
+тестов с `@EnableTestS3`; одного bootstrap-конфига недостаточно:
 
 ```yaml
 integration:

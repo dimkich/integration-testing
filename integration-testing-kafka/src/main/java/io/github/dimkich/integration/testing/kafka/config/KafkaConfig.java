@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.kafka.config;
 
 import io.github.dimkich.integration.testing.TestSetupModule;
+import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.instrumentation.InstrumentationManager;
 import io.github.dimkich.integration.testing.kafka.*;
 import io.github.dimkich.integration.testing.kafka.inflight.agent.KafkaInFlightAgent;
@@ -35,6 +36,7 @@ import org.springframework.context.EnvironmentAware;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.Environment;
 import org.springframework.kafka.support.DefaultKafkaHeaderMapper;
 
@@ -193,10 +195,25 @@ public class KafkaConfig {
         // ConnectionBootstrap, not ConnectionProperties: the manual binder does not see
         // @ConfigurationPropertiesBinding beans, so binding java.lang.reflect.Type fields would fail
         private Map<String, ConnectionBootstrap> bindConnectionKeys() {
-            return Binder.get(environment)
-                    .bind("integration.testing.kafka.connections",
-                            Bindable.mapOf(String.class, ConnectionBootstrap.class))
-                    .orElseGet(Map::of);
+            if (!(environment instanceof ConfigurableEnvironment configurableEnvironment)) {
+                throw new IllegalStateException(
+                        "Kafka connection binding requires a ConfigurableEnvironment");
+            }
+            // A map binder binds an entry from the source that declared the key, so an empty
+            // "kafka1:" YAML entry would hide the endpoint published by the container into a
+            // different source. Bind every connection separately and ignore the empty scalar
+            // at the connection root so only real connection properties are bound.
+            Binder binder = Binder.get(environment);
+            Bindable<ConnectionBootstrap> bindable = Bindable.of(ConnectionBootstrap.class)
+                    .withBindRestrictions(Bindable.BindRestriction.NO_DIRECT_PROPERTY);
+            Map<String, ConnectionBootstrap> connections = new LinkedHashMap<>();
+            for (String name : ConnectionNames.from(configurableEnvironment,
+                    KafkaProperties.CONNECTIONS_PREFIX)) {
+                connections.put(name, binder.bind(
+                                KafkaProperties.CONNECTIONS_PREFIX + "." + name, bindable)
+                        .orElseGet(ConnectionBootstrap::new));
+            }
+            return connections;
         }
 
         private Map<ClusterKey, BeanNames> buildBootstrapGroups(Map<String, ConnectionBootstrap> connections) {

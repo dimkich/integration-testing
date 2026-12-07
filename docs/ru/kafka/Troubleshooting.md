@@ -94,7 +94,7 @@ Connection [kafka1] must have bootstrap-servers configured or declare a containe
 
 ### Решение
 
-Объявите контейнер в `bootstrap.yml` — адрес опубликуется сам:
+Объявите контейнер в `bootstrap.yml` и пометьте тест `@EnableTestKafka` — адрес опубликуется сам:
 
 ```yaml
 integration:
@@ -102,8 +102,6 @@ integration:
     kafka:
       connections:
         kafka1:
-          container:
-            enabled: true
 ```
 
 Или задайте внешний адрес в `application.yml`:
@@ -116,6 +114,23 @@ integration:
         kafka1:
           bootstrap-servers: kafka.example.com:9092
 ```
+
+Контейнер Kafka не стартует
+---------------------------
+
+### Симптомы
+
+`${integration.testing.kafka.connections.kafka1.bootstrap-servers}` не резолвится, контейнера нет
+в `docker ps`, хотя подключение объявлено в `bootstrap-test.yml`.
+
+### Причина
+
+Контейнеры поднимаются только для тестов, помеченных `@EnableTestKafka`. Наличия настроек
+подключения в `bootstrap.yml` недостаточно: конфигурация сама по себе контейнер не активирует.
+
+### Решение
+
+Добавьте `@EnableTestKafka` на тестовый класс или на мета-аннотацию, которой он помечен.
 
 Ошибка: `Kafka context is being built but no instrumentation plugins are active`
 --------------------------------------------------------------------------------
