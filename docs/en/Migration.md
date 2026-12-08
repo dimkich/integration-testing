@@ -90,6 +90,14 @@ A container is started once per specification and reused by contexts. It is stop
 context using it closes. If a test never creates a context, the container is stopped after the test
 class. When the JUnit session ends, every remaining container is stopped.
 
+## Parallel Startup
+
+Independent containers of one test class start in parallel on the shared test execution pool. The
+probe first binds the connections, then starts every container whose declaration is already
+resolved. A connection that references an endpoint of another container starts after that endpoint
+is published. The pool lives until the JUnit session ends and is reused by the following test
+classes.
+
 ## Troubleshooting
 
 * `Connection '...' is not visible in the local configuration used by the probe` — the container

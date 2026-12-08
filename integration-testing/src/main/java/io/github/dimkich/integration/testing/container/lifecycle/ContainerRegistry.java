@@ -13,7 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.function.Supplier;
 
 /**
  * Registry of containers started by the probe.
@@ -39,28 +38,66 @@ public final class ContainerRegistry {
     }
 
     /**
-     * Returns an existing handle for the connection or starts a new container.
+     * Returns an existing handle for the connection.
+     * <p>
+     * The lookup is separate from the start, so a container can be started outside the registry
+     * lock and several containers of one probe can start in parallel.
      *
      * @param provider    container provider
      * @param name        connection name
      * @param fingerprint container specification fingerprint
-     * @param starter     container starter
-     * @return started container handle
+     * @return existing handle or {@code null}
      */
-    public synchronized StartedHandle getOrStart(NamedContainerProvider<?> provider, String name,
-                                                 String fingerprint,
-                                                 Supplier<StartedContainer> starter) {
-        ContainerHandle.Key key = new ContainerHandle.Key(provider.getLabel(), name, fingerprint);
-        ContainerHandle existing = handles.get(key);
-        if (existing != null) {
+    public synchronized ContainerHandle find(NamedContainerProvider<?> provider, String name,
+                                             String fingerprint) {
+        ContainerHandle handle = handles.get(
+                new ContainerHandle.Key(provider.getLabel(), name, fingerprint));
+        if (handle != null) {
             log.debug("Reusing {} container for connection '{}'", provider.getLabel(), name);
-            return new StartedHandle(existing, false);
         }
-        StartedContainer started = starter.get();
-        ContainerHandle handle = new ContainerHandle(key, started,
-                provider.getPrefix() + "." + name);
-        handles.put(key, handle);
-        return new StartedHandle(handle, true);
+        return handle;
+    }
+
+    /**
+     * Registers a started container.
+     * <p>
+     * A concurrent probe may have started the same container in the meantime. The duplicate is
+     * stopped and the existing handle is returned, so every caller shares one container.
+     *
+     * @param provider    container provider
+     * @param name        connection name
+     * @param fingerprint container specification fingerprint
+     * @param started     started container
+     * @return registered handle and whether it was created by this call
+     */
+    public StartedHandle register(NamedContainerProvider<?> provider, String name,
+                                  String fingerprint, StartedContainer started) {
+        ContainerHandle.Key key = new ContainerHandle.Key(provider.getLabel(), name, fingerprint);
+        ContainerHandle existing;
+        synchronized (this) {
+            existing = handles.get(key);
+            if (null == existing) {
+                ContainerHandle handle = new ContainerHandle(key, started,
+                        provider.getPrefix() + "." + name);
+                handles.put(key, handle);
+                return new StartedHandle(handle, true);
+            }
+        }
+        log.warn("{} container for connection '{}' was started twice; stopping the duplicate",
+                provider.getLabel(), name);
+        stopDuplicate(started, provider.getLabel(), name);
+        return new StartedHandle(existing, false);
+    }
+
+    @SuppressWarnings("resource")
+    private static void stopDuplicate(StartedContainer started, String providerLabel, String name) {
+        GenericContainer<?> container = started.container();
+        try {
+            container.stop();
+        } catch (RuntimeException e) {
+            log.warn("Failed to stop duplicate {} container for connection '{}'",
+                    providerLabel, name, e);
+        }
     }
 
     /**

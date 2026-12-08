@@ -1,7 +1,7 @@
 package io.github.dimkich.integration.testing.storage;
 
 import io.github.dimkich.integration.testing.execution.StubConfig;
-import io.github.dimkich.integration.testing.execution.TestExecutionPool;
+import io.github.dimkich.integration.testing.execution.TestExecutionPoolConfig;
 import io.github.dimkich.integration.testing.storage.diff.DiffConfig;
 import io.github.dimkich.integration.testing.storage.exclusion.FieldExclusionProcessor;
 import io.github.dimkich.integration.testing.storage.pojo.PojoAccessorService;
@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration
-@Import({TestExecutionPool.class, TestDataStorages.class, DiffConfig.class, StubConfig.class,
+@Import({TestExecutionPoolConfig.class, TestDataStorages.class, DiffConfig.class, StubConfig.class,
         PojoAccessorService.class, FieldExclusionProcessor.class})
 public class StorageConfig {
 }

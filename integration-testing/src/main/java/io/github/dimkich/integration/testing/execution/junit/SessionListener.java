@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.execution.junit;
 
 import io.github.dimkich.integration.testing.container.probe.ContainerProbe;
 import io.github.dimkich.integration.testing.date.time.LibFakeTimeServer;
+import io.github.dimkich.integration.testing.execution.TestExecutionPool;
 import io.github.dimkich.integration.testing.util.ByteBuddyUtils;
 import lombok.Getter;
 import org.junit.platform.launcher.LauncherSession;
@@ -93,5 +94,6 @@ public class SessionListener implements LauncherSessionListener {
         listenerMap.remove(this);
         ContainerProbe.shutdown();
         LibFakeTimeServer.instance().stop();
+        TestExecutionPool.instance().destroy();
     }
 }

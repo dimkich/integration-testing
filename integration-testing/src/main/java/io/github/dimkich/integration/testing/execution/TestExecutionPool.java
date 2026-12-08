@@ -3,7 +3,6 @@ package io.github.dimkich.integration.testing.execution;
 import eu.ciechanowiec.sneakyfun.SneakyFunction;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.DisposableBean;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,19 +17,33 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Thread pool shared by the test phases that run work in parallel.
  * <p>
- * Wait-completion strategies and storage diffs have different widths: the number of strategies
- * and the number of storages are unrelated. The pool is therefore created lazily and grows to the
- * largest parallelism requested by a phase; it never shrinks until the context is closed. Both
- * phases use the same pool on purpose, so a test does not pay for two independent thread pools.
+ * Container startup, wait-completion strategies and storage diffs have different widths: the
+ * number of containers, strategies and storages are unrelated. The pool is therefore created
+ * lazily and grows to the largest parallelism requested by a phase; it never shrinks until the
+ * JUnit session closes. Every phase uses the same instance on purpose, so a test does not pay for
+ * several independent thread pools. The container probe runs before Spring and uses the same
+ * instance that is later exposed as a context bean.
  * <p>
  * Threads are daemons, so a forgotten pool cannot keep the JVM alive.
  */
 @Slf4j
-public class TestExecutionPool implements DisposableBean {
+public class TestExecutionPool {
+
+    private static final TestExecutionPool INSTANCE = new TestExecutionPool();
+
     private final AtomicInteger threadCounter = new AtomicInteger();
 
     private ExecutorService executor;
     private int capacity;
+
+    /**
+     * Returns the pool shared by every test phase.
+     *
+     * @return shared pool
+     */
+    public static TestExecutionPool instance() {
+        return INSTANCE;
+    }
 
     /**
      * Runs the action for every item on the shared pool and waits for all of them.
@@ -127,9 +140,12 @@ public class TestExecutionPool implements DisposableBean {
     }
 
     /**
-     * Stops the shared pool when the Spring context is closed.
+     * Stops the shared pool when the JUnit session closes.
+     * <p>
+     * The pool outlives Spring contexts on purpose: one instance is reused by the container probe
+     * and by every context phase. A context must not close it, otherwise a context cache eviction
+     * could stop tasks of another context.
      */
-    @Override
     public synchronized void destroy() {
         ExecutorService pool = executor;
         executor = null;

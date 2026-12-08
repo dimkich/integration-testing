@@ -5,6 +5,7 @@ import io.github.dimkich.integration.testing.container.NamedContainerProvider;
 import io.github.dimkich.integration.testing.container.NamedContainerProviders;
 import io.github.dimkich.integration.testing.container.lifecycle.ContainerHandle;
 import io.github.dimkich.integration.testing.container.lifecycle.ContainerRegistry;
+import io.github.dimkich.integration.testing.execution.TestExecutionPool;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -12,6 +13,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Pre-Spring container probe.
@@ -60,7 +62,7 @@ public class ContainerProbe {
                 List.copyOf(skipped.getLocations()));
         List<PlannedConnection<?>> planned = PlannedConnection.plan(providers, environment);
         ProbeEndpoints endpoints = new ProbeEndpoints(environment);
-        List<ContainerHandle> started = new ArrayList<>();
+        List<ContainerHandle> started = new CopyOnWriteArrayList<>();
         try {
             startContainers(planned, endpoints, started);
             for (PlannedConnection<?> connection : planned) {
@@ -82,26 +84,64 @@ public class ContainerProbe {
     }
 
     /**
-     * Starts containers in dependency order: a connection whose declaration references an endpoint
-     * that is not published yet is retried after the other connections have started.
+     * Starts containers in dependency waves.
+     * <p>
+     * The connections are bound on the probe thread. Independent containers of one wave start in
+     * parallel on the shared execution pool; a connection whose declaration references an endpoint
+     * that is not published yet is retried after the wave. Endpoints of already started containers
+     * are published immediately, so a dependent connection can bind without starting anything.
+     *
+     * @param connections planned connections
+     * @param endpoints   endpoint properties of the probe
+     * @param started     containers started by this probe invocation
      */
     private static void startContainers(List<PlannedConnection<?>> connections,
                                         ProbeEndpoints endpoints,
                                         List<ContainerHandle> started) {
         List<PlannedConnection<?>> pending = new ArrayList<>(connections);
-        RuntimeException lastFailure;
         while (!pending.isEmpty()) {
+            List<PlannedConnection<?>> wave = new ArrayList<>();
+            RuntimeException lastFailure = null;
             boolean progress = false;
-            lastFailure = null;
             for (Iterator<PlannedConnection<?>> iterator = pending.iterator(); iterator.hasNext();) {
                 PlannedConnection<?> connection = iterator.next();
                 try {
-                    connection.start(endpoints, started);
-                    iterator.remove();
-                    progress = true;
+                    connection.bind();
                 } catch (RuntimeException e) {
                     lastFailure = e;
+                    continue;
                 }
+                iterator.remove();
+                progress = true;
+                if (!connection.isContainerized()) {
+                    continue;
+                }
+                ContainerHandle existing = connection.findExisting();
+                if (null == existing) {
+                    wave.add(connection);
+                } else {
+                    connection.attach(existing);
+                    endpoints.add(existing);
+                    endpoints.publish();
+                }
+            }
+            if (!wave.isEmpty()) {
+                ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
+                TestExecutionPool.instance().invokeAll(wave, connection -> {
+                    Thread thread = Thread.currentThread();
+                    ClassLoader previous = thread.getContextClassLoader();
+                    thread.setContextClassLoader(contextClassLoader);
+                    try {
+                        connection.startContainer(started);
+                        return null;
+                    } finally {
+                        thread.setContextClassLoader(previous);
+                    }
+                });
+                for (PlannedConnection<?> connection : wave) {
+                    endpoints.add(connection.handle());
+                }
+                endpoints.publish();
             }
             if (!progress) {
                 throw new IllegalStateException(
