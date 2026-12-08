@@ -264,7 +264,7 @@ integration:
 образ), контейнер не стартует: в ошибке указано, что нужно задать `mode`. Режим `custom`
 автоматически не выбирается.
 
-Наследуются общие настройки Playtika: `enabled`, `docker-image`, `command`, `env`,
+Наследуются общие настройки контейнера: `enabled`, `docker-image`, `command`, `env`,
 `wait-timeout-in-seconds`, `reuse-container`, `attach-container-log` и другие. Специфичные для Kafka
 переопределения: `mode`, `port`, `zookeeper-port`, `cluster-id`, `wait-log-message`, `wait-log-times`,
 `start-script`.

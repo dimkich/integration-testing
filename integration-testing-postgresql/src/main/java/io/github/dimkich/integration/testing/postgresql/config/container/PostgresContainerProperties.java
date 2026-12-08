@@ -1,6 +1,6 @@
 package io.github.dimkich.integration.testing.postgresql.config.container;
 
-import com.playtika.testcontainer.common.properties.CommonContainerProperties;
+import io.github.dimkich.integration.testing.container.ContainerProperties;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.util.StringUtils;
@@ -9,8 +9,8 @@ import org.springframework.util.StringUtils;
  * Settings of a PostgreSQL container started for one connection.
  * <p>
  * Common container settings (image, command, environment, startup timeout, reuse, pull policy,
- * labels, mounts and capabilities) are inherited from the Playtika
- * {@link CommonContainerProperties}. The connection starts a container by default, so this block
+ * labels, mounts and capabilities) are inherited from the {@link ContainerProperties}.
+ * The connection starts a container by default, so this block
  * is optional: it only overrides the settings or disables the container with {@code enabled=false}
  * to use the external endpoint configured by the connection.
  * <p>
@@ -20,7 +20,7 @@ import org.springframework.util.StringUtils;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class PostgresContainerProperties extends CommonContainerProperties {
+public class PostgresContainerProperties extends ContainerProperties {
 
     /** Default Docker image: the image used by the previous embedded PostgreSQL. */
     public static final String DEFAULT_IMAGE = "postgres:16-alpine";

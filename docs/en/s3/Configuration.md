@@ -83,7 +83,7 @@ image does not start instantly.
 
 ### Common container settings
 
-The `container` block inherits the common Playtika Testcontainers settings:
+The `container` block inherits the common container settings:
 
 | Property                    | Description                                                                                                     |
 |-----------------------------|-----------------------------------------------------------------------------------------------------------------|

@@ -16,7 +16,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <spring-boot.version>3.1.12</spring-boot.version>
-        <playtika.version>3.0.8</playtika.version>
         <redisson.version>3.23.5</redisson.version>
 
         <sugar-cubes-cloner.version>1.2.3</sugar-cubes-cloner.version>
@@ -81,14 +80,6 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <dependency>
-                <groupId>com.playtika.testcontainers</groupId>
-                <artifactId>testcontainers-spring-boot-bom</artifactId>
-                <version>${playtika.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-
             <dependency>
                 <groupId>io.github.dimkich.integration.testing</groupId>
                 <artifactId>integration-testing</artifactId>

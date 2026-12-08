@@ -78,7 +78,7 @@ The default image is `redis:8.0.2-alpine` and the default port is `6379`. Contai
 | `wait-log-message`       | String      | `.*Ready to accept connections.*`   | readiness log regex                                                          |
 | `wait-log-times`         | Integer     | `1`                                 | how many log lines must match the regex                                      |
 
-The common Playtika settings (`command`, `env`, `label`, `wait-timeout-in-seconds`,
+The common container settings (`command`, `env`, `label`, `wait-timeout-in-seconds`,
 `reuse-container`, `use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`,
 `capabilities`) work exactly as in the S3 module.
 
@@ -134,9 +134,8 @@ integration:
 ```
 
 `container.password` adds `--requirepass` only to the default command. When a custom `command` is
-set, add the password to the command yourself. `@EnableTestRedis` no longer enables Playtika
-`embedded-redis` and no longer reads `redis.properties`; declare a connection in the local configuration for a
-container and set `host` for an external server.
+set, add the password to the command yourself. `@EnableTestRedis` starts a container only from a
+connection declared in the local configuration; set `host` for an external server.
 
 Inheritance and Deep Merge Pipeline
 -----------------------------------

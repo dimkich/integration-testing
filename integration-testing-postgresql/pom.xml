@@ -25,8 +25,8 @@
             <artifactId>integration-testing</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.playtika.testcontainers</groupId>
-            <artifactId>testcontainers-common</artifactId>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

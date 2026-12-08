@@ -23,20 +23,10 @@ object storage, Kafka messages, HTTP/SSE/WebSocket endpoints, time and asynchron
 
 ## Compatibility
 
-| Spring Boot | Playtika Testcontainers |
-|-------------|-------------------------|
-| 3.0.X       | 3.0.X                   |
-| 3.1.X       | 3.0.X                   |
-| 3.2.X       | 3.1.X                   |
-| 3.3.X       | 3.1.X                   |
-| 3.4.X       | 3.1.X                   |
-| 3.5.X       | 3.1.X                   |
-| 4.0.X       | 4.0.X                   |
-| 4.1.X       | 4.1.X                   |
-| 4.2.X       | 4.1.X                   |
-
-The artifact is built against Spring Boot 3.1.12 and works on every line above; no dependency
-version pins are required. Spring Cloud is not a dependency.
+Supported Spring Boot lines: 3.0.X, 3.1.X, 3.2.X, 3.3.X, 3.4.X, 3.5.X, 4.0.X, 4.1.X and 4.2.X.
+The artifact is built against Spring Boot 3.1.12 and works on every line above; Testcontainers is
+managed by the Spring Boot line, so no dependency version pins are required. Spring Cloud is not a
+dependency.
 
 Containers are declared in the ordinary local Spring Boot configuration (`application*.yml`,
 local `spring.config.import`, test properties). A pre-Spring probe starts them before the

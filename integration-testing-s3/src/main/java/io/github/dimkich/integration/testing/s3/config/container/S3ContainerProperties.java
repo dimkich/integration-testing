@@ -1,6 +1,6 @@
 package io.github.dimkich.integration.testing.s3.config.container;
 
-import com.playtika.testcontainer.common.properties.CommonContainerProperties;
+import io.github.dimkich.integration.testing.container.ContainerProperties;
 import io.github.dimkich.integration.testing.s3.config.connection.S3ConnectionProperties;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,8 +13,8 @@ import java.util.Map;
  * Settings of an S3 container started for one {@link S3ConnectionProperties}.
  * <p>
  * Common container settings (image, command, environment, startup timeout, reuse, pull policy,
- * labels, mounts and capabilities) are inherited from the Playtika
- * {@link CommonContainerProperties}. The {@link #type} selects a preset with defaults for a known
+ * labels, mounts and capabilities) are inherited from the {@link ContainerProperties}.
+ * The {@link #type} selects a preset with defaults for a known
  * S3 implementation; every common setting and the preset-specific wait and credential settings
  * override those defaults. {@link S3ContainerType#GENERIC} has no defaults and requires an explicit
  * {@code docker-image}.
@@ -25,7 +25,7 @@ import java.util.Map;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class S3ContainerProperties extends CommonContainerProperties {
+public class S3ContainerProperties extends ContainerProperties {
 
     /** Default Docker image used by the MinIO preset. */
     public static final String DEFAULT_IMAGE = "bitnamilegacy/minio:latest";

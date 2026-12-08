@@ -1,7 +1,6 @@
 package io.github.dimkich.integration.testing.container;
 
-import com.playtika.testcontainer.common.properties.CommonContainerProperties;
-import com.playtika.testcontainer.common.utils.ContainerUtils;
+import io.github.dimkich.integration.testing.container.lifecycle.ContainerLauncher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.testcontainers.containers.GenericContainer;
@@ -10,10 +9,10 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Standard Playtika implementation of {@link NamedContainerProvider}.
+ * Standard implementation of {@link NamedContainerProvider}.
  * <p>
  * The core class owns the container lifecycle: it creates a {@link GenericContainer}, applies the
- * common Playtika settings, starts it and stops it when the module fails after the start. A module
+ * common container settings, starts it and stops it when the module fails after the start. A module
  * describes only its container: the common properties type, environment, command, readiness check
  * and the endpoint properties to publish.
  *
@@ -22,7 +21,7 @@ import java.util.function.Supplier;
  */
 @Slf4j
 @RequiredArgsConstructor
-public abstract class AbstractNamedContainerProvider<C, P extends CommonContainerProperties>
+public abstract class AbstractNamedContainerProvider<C, P extends ContainerProperties>
         implements NamedContainerProvider<C> {
 
     private final String label;
@@ -66,7 +65,7 @@ public abstract class AbstractNamedContainerProvider<C, P extends CommonContaine
         GenericContainer<?> container = createContainer(properties);
         configureContainer(container, connection, properties);
         try {
-            ContainerUtils.configureCommonsAndStart(container, properties, log);
+            ContainerLauncher.configureCommonsAndStart(container, properties, log);
         } catch (RuntimeException e) {
             StartedContainer.stopOnFailure(container, e);
             throw new IllegalStateException(label + " container for connection '" + name
@@ -93,7 +92,7 @@ public abstract class AbstractNamedContainerProvider<C, P extends CommonContaine
     protected abstract P getContainerProperties(C connection);
 
     /**
-     * Creates the container instance before the common Playtika settings are applied.
+     * Creates the container instance before the common container settings are applied.
      * <p>
      * The default implementation creates a plain {@link GenericContainer} from the configured
      * image. A module overrides this method only when it needs a specialized Testcontainers type.
@@ -102,12 +101,12 @@ public abstract class AbstractNamedContainerProvider<C, P extends CommonContaine
      * @return not started container
      */
     protected GenericContainer<?> createContainer(P properties) {
-        return new GenericContainer<>(ContainerUtils.getDockerImageName(properties));
+        return new GenericContainer<>(ContainerLauncher.getDockerImageName(properties));
     }
 
     /**
      * Configures the module-specific part of the container: exposed ports, environment, command
-     * and readiness check. Common Playtika settings are applied by the core after this method.
+     * and readiness check. Common container settings are applied by the core after this method.
      *
      * @param container  not started container
      * @param connection bound connection

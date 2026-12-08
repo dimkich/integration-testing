@@ -29,7 +29,6 @@
             have. See README.md for the per-line rationale.
         -->
         <spring-boot.version>3.1.12</spring-boot.version>
-        <playtika.version>3.0.8</playtika.version>
         <redisson.version>3.24.3</redisson.version>
         <bouncycastle.version>1.78.1</bouncycastle.version>
         <dbunit.version>3.0.0</dbunit.version>
@@ -57,22 +56,15 @@
     <dependencyManagement>
         <dependencies>
             <!--
-                Boot and Playtika are imported as BOMs. The library POM is resolved
-                together with its own parent BOM, so its transitive versions stay what
-                the published artifact expects unless a line overrides them explicitly
-                below.
+                Boot is imported as a BOM, including its Testcontainers line. The library
+                POM is resolved together with its own parent BOM, so its transitive
+                versions stay what the published artifact expects unless a line
+                overrides them explicitly below.
             -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
                 <version>${spring-boot.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>com.playtika.testcontainers</groupId>
-                <artifactId>testcontainers-spring-boot-bom</artifactId>
-                <version>${playtika.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

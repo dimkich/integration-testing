@@ -270,7 +270,7 @@ When `mode` is not set and the image does not identify the architecture (`latest
 unknown image), the container does not start: the error asks to set `mode`. The `custom` mode is
 never selected automatically.
 
-Common Playtika container settings are inherited: `enabled`, `docker-image`, `command`, `env`,
+Common container settings are inherited: `enabled`, `docker-image`, `command`, `env`,
 `wait-timeout-in-seconds`, `reuse-container`, `attach-container-log` and so on. Kafka-specific
 overrides are `mode`, `port`, `zookeeper-port`, `cluster-id`, `wait-log-message`, `wait-log-times`
 and `start-script`.

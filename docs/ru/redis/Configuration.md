@@ -78,7 +78,7 @@ integration:
 | `wait-log-message`     | String    | `.*Ready to accept connections.*` | regex готовности по логу                                                   |
 | `wait-log-times`       | Integer   | `1`                               | сколько строк лога должно совпасть с regex                                 |
 
-Общие настройки Playtika (`command`, `env`, `label`, `wait-timeout-in-seconds`, `reuse-container`,
+Общие настройки контейнера (`command`, `env`, `label`, `wait-timeout-in-seconds`, `reuse-container`,
 `use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`, `capabilities`) работают
 так же, как в модуле S3.
 
@@ -134,9 +134,9 @@ integration:
 ```
 
 `container.password` добавляет `--requirepass` только к команде по умолчанию. Если задан
-собственный `command`, пароль нужно добавить в команду самостоятельно. `@EnableTestRedis` больше
-не включает Playtika `embedded-redis` и не читает `redis.properties`; для контейнера объявите
-подключение в локальной конфигурации, для внешнего сервера — `host`.
+собственный `command`, пароль нужно добавить в команду самостоятельно. `@EnableTestRedis`
+запускает контейнер только из подключения, объявленного в локальной конфигурации; для внешнего
+сервера задайте `host`.
 
 Пошаговая схема наследования и глубокого слияния (Deep Merge)
 -------------------------------------------------------------

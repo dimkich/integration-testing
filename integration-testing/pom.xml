@@ -72,8 +72,8 @@
             <version>${janino.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.playtika.testcontainers</groupId>
-            <artifactId>testcontainers-common</artifactId>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
             <scope>provided</scope>
         </dependency>
 

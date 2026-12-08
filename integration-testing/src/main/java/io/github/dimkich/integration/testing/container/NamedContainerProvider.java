@@ -14,8 +14,8 @@ import java.util.function.Supplier;
  * <p>
  * The core probe discovers connection names, binds their settings and starts one
  * {@link GenericContainer} per containerized connection before the application context exists.
- * The provider supplies the module-specific container setup. The standard Playtika implementation
- * is {@link AbstractNamedContainerProvider}.
+ * The provider supplies the module-specific container setup. The standard implementation is
+ * {@link AbstractNamedContainerProvider}.
  *
  * @param <C> connection properties bound from the local configuration
  */

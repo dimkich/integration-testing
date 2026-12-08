@@ -73,7 +73,7 @@ integration:
 | `wait-log-message`     | String  | `.*database system is ready to accept connections.*` | regex готовности по логу                                       |
 | `wait-log-times`       | Integer | `2`                                                  | сколько строк лога должно совпасть с regex                     |
 
-Общие настройки Playtika (`command`, `env`, `label`, `wait-timeout-in-seconds`,
+Общие настройки контейнера (`command`, `env`, `label`, `wait-timeout-in-seconds`,
 `reuse-container`, `use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`,
 `capabilities`) работают так же, как в других контейнерных модулях.
 
@@ -120,17 +120,8 @@ spring:
 ```
 
 Историческое свойство `embedded.postgresql.schema` было именем базы данных. В новой схеме
-используется обычное поле `database`; `@EnableTestPostgreSQL` больше не включает Playtika
-`embedded-postgresql` и не читает `postgresql.properties`. Общий флаг Playtika
-`embedded.containers.enabled` аннотация тоже не включает: если в тестовом стенде используются
-другие embedded-модули Playtika (например, Vault или Elasticsearch), включите его явно в
-`application.yml`:
-
-```yaml
-embedded:
-  containers:
-    enabled: true
-```
+используется обычное поле `database`; `@EnableTestPostgreSQL` запускает контейнер только из
+подключения, объявленного в локальной конфигурации, и не читает `postgresql.properties`.
 
 ### Параметры подключения
 

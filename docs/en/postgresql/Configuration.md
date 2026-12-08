@@ -73,7 +73,7 @@ password is `letmein`, and the database is `test_db`. Container settings:
 | `wait-log-message`     | String  | `.*database system is ready to accept connections.*` | readiness regex matched against the log                           |
 | `wait-log-times`       | Integer | `2`                                                  | how many log lines must match the regex                           |
 
-Common Playtika settings (`command`, `env`, `label`, `wait-timeout-in-seconds`, `reuse-container`,
+Common container settings (`command`, `env`, `label`, `wait-timeout-in-seconds`, `reuse-container`,
 `use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`, `capabilities`) work as in
 the other container modules.
 
@@ -120,16 +120,8 @@ spring:
 ```
 
 The historical `embedded.postgresql.schema` property was the database name. The new scheme uses the
-plain `database` field; `@EnableTestPostgreSQL` no longer enables Playtika `embedded-postgresql`
-and does not read `postgresql.properties`. The annotation also does not enable the global Playtika
-`embedded.containers.enabled` flag: if the test stack uses other Playtika embedded modules (for
-example, Vault or Elasticsearch), enable it explicitly in `application.yml`:
-
-```yaml
-embedded:
-  containers:
-    enabled: true
-```
+plain `database` field; `@EnableTestPostgreSQL` starts a container only from a connection declared
+in the local configuration and does not read `postgresql.properties`.
 
 ### Connection Parameters
 

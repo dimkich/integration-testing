@@ -1,7 +1,7 @@
 package io.github.dimkich.integration.testing.kafka.config.container;
 
-import com.playtika.testcontainer.common.utils.ContainerUtils;
 import io.github.dimkich.integration.testing.container.AbstractNamedContainerProvider;
+import io.github.dimkich.integration.testing.container.lifecycle.ContainerLauncher;
 import io.github.dimkich.integration.testing.kafka.config.KafkaConnectionBaseProperties;
 import io.github.dimkich.integration.testing.kafka.config.KafkaProperties;
 import org.springframework.util.StringUtils;
@@ -46,7 +46,7 @@ class KafkaContainerProvider extends AbstractNamedContainerProvider<KafkaConnect
 
     @Override
     protected GenericContainer<?> createContainer(KafkaContainerProperties properties) {
-        return new KafkaBrokerContainer(ContainerUtils.getDockerImageName(properties), properties);
+        return new KafkaBrokerContainer(ContainerLauncher.getDockerImageName(properties), properties);
     }
 
     @Override

@@ -1,6 +1,6 @@
 package io.github.dimkich.integration.testing.kafka.config.container;
 
-import com.playtika.testcontainer.common.properties.CommonContainerProperties;
+import io.github.dimkich.integration.testing.container.ContainerProperties;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.util.StringUtils;
@@ -12,8 +12,8 @@ import java.util.Map;
  * Settings of a Kafka container started for one connection.
  * <p>
  * Common container settings (image, command, environment, startup timeout, reuse, pull policy,
- * labels, mounts and capabilities) are inherited from the Playtika
- * {@link CommonContainerProperties}. The {@link #mode} selects the Kafka architecture and the
+ * labels, mounts and capabilities) are inherited from the {@link ContainerProperties}.
+ * The {@link #mode} selects the Kafka architecture and the
  * startup preset. When the mode is not set, it is detected from the Docker image: an
  * {@code apache/kafka} image and a {@code confluentinc/cp-kafka} 8.x image start a KRaft broker,
  * a {@code confluentinc/cp-kafka} 7.x image starts an embedded ZooKeeper and the legacy ZooKeeper
@@ -25,7 +25,7 @@ import java.util.Map;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class KafkaContainerProperties extends CommonContainerProperties {
+public class KafkaContainerProperties extends ContainerProperties {
 
     /** Default Docker image: the previous embedded Kafka image with an embedded ZooKeeper. */
     public static final String DEFAULT_IMAGE = "confluentinc/cp-kafka:7.5.2";
