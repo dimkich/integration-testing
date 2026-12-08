@@ -61,8 +61,8 @@ public class UserRedisIntegrationTest {
 Test Container
 --------------
 
-`@EnableTestRedis` also activates the Redis container declared in `bootstrap.yml` (or
-`bootstrap-<profile>.yml`):
+`@EnableTestRedis` also activates the Redis container declared in `application.yml` (or
+`application-<profile>.yml`):
 
 ```yaml
 integration:

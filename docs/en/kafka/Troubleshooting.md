@@ -93,7 +93,7 @@ clients without it.
 
 ### Fix
 
-Declare a container in `bootstrap.yml` and annotate the test with `@EnableTestKafka` — its address
+Declare a container in `application.yml` and annotate the test with `@EnableTestKafka` — its address
 is published automatically:
 
 ```yaml
@@ -121,12 +121,12 @@ Kafka container does not start
 ### Symptoms
 
 `${integration.testing.kafka.connections.kafka1.bootstrap-servers}` is not resolved, and the
-container is missing from `docker ps`, although the connection is declared in `bootstrap-test.yml`.
+container is missing from `docker ps`, although the connection is declared in `application-test.yml`.
 
 ### Cause
 
 Containers are started only for tests annotated with `@EnableTestKafka`. Declaring the connection
-in `bootstrap.yml` is not enough: the configuration alone does not activate a container.
+in `application.yml` is not enough: the configuration alone does not activate a container.
 
 ### Fix
 
@@ -265,8 +265,8 @@ substituted into `spring.kafka.bootstrap-servers` and the framework connections.
 
 ### Fix
 
-Start Docker and make sure the container settings are in `bootstrap.yml` or
-`bootstrap-<profile>.yml`, and the configuration uses the published
+Start Docker and make sure the container settings are in `application.yml` or
+`application-<profile>.yml`, and the configuration uses the published
 `integration.testing.kafka.connections.<name>.bootstrap-servers` instead of a hardcoded address.
 
 ---

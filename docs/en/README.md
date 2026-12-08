@@ -17,6 +17,7 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
 
 ### Basics
 
+* **[Migrating to 0.4.0](Migration.md)** — Move containers out of `bootstrap*.yml` and drop Spring Cloud.
 * **[Quick Start](Quick-Start.md)** — Run your first test in 5 minutes.
 * **[Test Hierarchy](Test-Hierarchy.md)** — Understanding Container, Case, and Part roles (bean/method or inboundMessage
   triggers).

@@ -6,12 +6,12 @@ S3 Module Configuration: Parameter Reference
 All S3 testing settings are declared in Spring Boot configuration files under the
 `integration.testing.s3` prefix.
 
-S3 connections are read during the Spring Cloud bootstrap phase: that is where the module decides
-whether to start a container and where to connect. Put the whole `integration.testing.s3` block in
-`bootstrap-test.yml` (or `bootstrap.yml`); `application-test.yml` alone is not enough. When using
-the `test` profile, enable it with `@ActiveProfiles("test")`. Containers are started only for tests
-annotated with `@EnableTestS3` (including through a meta-annotation); the bootstrap configuration
-alone does not activate them.
+S3 connections are read by the pre-Spring probe: that is where the module decides whether to start
+a container and where to connect. Put the whole `integration.testing.s3` block in the local
+configuration: `application.yml`, `application-<profile>.yml`, `@SpringBootTest(properties)` or
+`@TestPropertySource`. When using the `test` profile, enable it with `@ActiveProfiles("test")`.
+Containers are started only for tests annotated with `@EnableTestS3` (including through a
+meta-annotation); the configuration alone does not activate them.
 
 Connections
 -----------
@@ -317,7 +317,7 @@ unavailable listener only means that the regular diff downloads the body.
 
 Prefetch is supported by MinIO only. Other S3-compatible implementations do not enable it.
 
-Full `bootstrap-test.yml` Example
+Full `application-test.yml` Example
 ---------------------------------
 
 The example assumes the test class is annotated with `@EnableTestS3`; without it the containers

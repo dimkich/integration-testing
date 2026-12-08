@@ -6,17 +6,18 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.testcontainers.containers.GenericContainer;
 
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Module-specific part of the named container bootstrap.
+ * Module-specific part of named container support.
  * <p>
- * The core registrar discovers connection names, binds their settings and registers one
- * {@link GenericContainer} bean per containerized connection. The provider supplies the
- * module-specific container setup. The standard Playtika implementation is
- * {@link AbstractNamedContainerProvider}.
+ * The core probe discovers connection names, binds their settings and starts one
+ * {@link GenericContainer} per containerized connection before the application context exists.
+ * The provider supplies the module-specific container setup. The standard Playtika implementation
+ * is {@link AbstractNamedContainerProvider}.
  *
- * @param <C> connection properties bound during the bootstrap phase
+ * @param <C> connection properties bound from the local configuration
  */
 @SuppressWarnings("SameReturnValue")
 public interface NamedContainerProvider<C> {
@@ -76,6 +77,23 @@ public interface NamedContainerProvider<C> {
      * @return {@code true} when the connection uses a container
      */
     boolean isContainerized(C connection);
+
+    /**
+     * Returns connection properties that define the container specification.
+     * <p>
+     * The probe fingerprints these properties to reuse an already started container and the
+     * reconciliation compares the fingerprint with the fully resolved application environment.
+     * A module must list every connection property that affects the container or the choice
+     * between a container and an external endpoint, for example {@code container}, {@code host}
+     * and credentials published into the container.
+     * <p>
+     * The default covers the container block itself.
+     *
+     * @return property names relative to the connection prefix
+     */
+    default Set<String> getSpecificationProperties() {
+        return Set.of("container");
+    }
 
     /**
      * Starts the container of one connection.

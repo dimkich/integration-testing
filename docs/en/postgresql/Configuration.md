@@ -4,9 +4,9 @@ PostgreSQL Module Configuration
 [Russian version](../../ru/postgresql/Configuration.md)
 
 Storage settings are configured in standard Spring Boot files (`application.yml`,
-`application-test.yml`, etc.) under the `integration.testing.postgresql` prefix. Container
-declarations and their settings are read from `bootstrap.yml` (or `bootstrap-<profile>.yml`):
-Spring Cloud creates the bootstrap environment before `application.yml` is loaded.
+`application-test.yml`, etc.) under the `integration.testing.postgresql` prefix. Containers are
+started by the pre-Spring probe from the local configuration: `application*.yml`, local
+`spring.config.import`, test properties. Remote sources are not read during that pass.
 
 The framework opens its own JDBC connections using these settings. It does not need the application
 `DataSource` bean, but the application and the test must use the same database; otherwise the diff
@@ -45,10 +45,9 @@ explicitly, either globally or per connection.
 ### PostgreSQL Container
 
 A connection starts its own PostgreSQL container unless an external `host` is configured.
-Containers are started only for tests annotated with `@EnableTestPostgreSQL`: the annotation is
-checked by `NamedContainerRegistrar` through `JunitExtension`.
+Containers are started only for tests annotated with `@EnableTestPostgreSQL`.
 
-Declare the connection in `bootstrap.yml` (or `bootstrap-<profile>.yml`):
+Declare the connection in `application.yml` (or `application-<profile>.yml`):
 
 ```yaml
 integration:
@@ -79,10 +78,9 @@ Common Playtika settings (`command`, `env`, `label`, `wait-timeout-in-seconds`, 
 the other container modules.
 
 To use an external database instead of a container, set `host` in the connection (or globally), or
-disable the container explicitly. The bootstrap phase does not read `application.yml`: when the
-external `host` is configured only there, bootstrap does not see it and declares a container. In
-this case, add `container.enabled: false` and `host` to bootstrap, or do not declare the
-connection in bootstrap at all.
+disable the container explicitly. The probe sees the whole local configuration, so an external
+`host` in `application.yml` or a profile-specific file is enough. If you need a container with a
+non-standard endpoint, set `container.enabled: false` and `host` in the same place.
 
 ```yaml
 integration:
@@ -125,7 +123,7 @@ The historical `embedded.postgresql.schema` property was the database name. The 
 plain `database` field; `@EnableTestPostgreSQL` no longer enables Playtika `embedded-postgresql`
 and does not read `postgresql.properties`. The annotation also does not enable the global Playtika
 `embedded.containers.enabled` flag: if the test stack uses other Playtika embedded modules (for
-example, Vault or Elasticsearch), enable it explicitly in `bootstrap.yml`:
+example, Vault or Elasticsearch), enable it explicitly in `application.yml`:
 
 ```yaml
 embedded:
@@ -157,7 +155,7 @@ The same value controls the table prefix in `<diff>` row keys: tables from
 `defaultSchema` use a bare name (`users/1`), while tables from other schemas keep the schema
 (`billing.users/1`).
 
-Two connections. The container is declared in `bootstrap-test.yml`:
+Two connections. The container is declared in `application-test.yml`:
 
 ```yaml
 integration:
@@ -310,13 +308,13 @@ Service journal tables (the legacy audit log and `_it_postgres_journal_` tables)
 metadata. DBUnit fixtures are not filtered: do not add these tables to a dataset. Do not clear or
 modify them manually.
 
-`@EnableTestPostgreSQL` activates the PostgreSQL containers declared in `bootstrap.yml`. For an
-external database, declare the connection with `container.enabled: false` and `host` in bootstrap,
-or do not declare it in bootstrap at all and set `host` in `application.yml`.
+`@EnableTestPostgreSQL` activates the PostgreSQL containers declared in `application.yml`. For an
+external database, declare the connection with `container.enabled: false` and `host` in the local configuration,
+or do not declare it in the local configuration at all and set `host` in `application.yml`.
 
 ## Complete Example
 
-`bootstrap-test.yml` — the container:
+`application-test.yml` — the container:
 
 ```yaml
 integration:

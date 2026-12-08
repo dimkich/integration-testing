@@ -1,0 +1,82 @@
+# Migrating to 0.4.0
+
+Version 0.4.0 removes Spring Cloud bootstrap support. Containers are now started by a pre-Spring
+probe from the ordinary local configuration.
+
+## Removed
+
+* The `spring-cloud-starter-bootstrap` dependency and the Spring Cloud BOM.
+* Reading `bootstrap.yml`, `bootstrap-<profile>.yml` and `bootstrap-test.yml`.
+* Module bootstrap configurations (`*ContainerBootstrapConfig`).
+* The second Spring context created for bootstrap.
+
+## What to Move
+
+Move container declarations from `bootstrap*.yml` to the ordinary local configuration:
+
+* `bootstrap.yml` → `application.yml`;
+* `bootstrap-<profile>.yml` → `application-<profile>.yml`;
+* `bootstrap-test.yml` → `application-test.yml`.
+
+The content of the `integration.testing.<module>.connections.*` blocks does not change. For
+example, this:
+
+```yaml
+# bootstrap-test.yml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
+```
+
+becomes this:
+
+```yaml
+# application-test.yml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
+```
+
+`@EnableTestPostgreSQL`, `@EnableTestRedis`, `@EnableTestKafka` and `@EnableTestS3` still enable
+the containers. Without the annotation, containers do not start.
+
+## Where Containers May Be Declared
+
+The probe reads only the local part of the configuration:
+
+* `application*.yml`, `application*.properties` and profile-specific files;
+* local `spring.config.import` (`classpath:`, `file:`, `configtree:`);
+* `@SpringBootTest(properties)`, `@TestPropertySource`, `@ActiveProfiles`;
+* system properties and environment variables.
+
+Remote sources (Vault, Config Server, Consul) are not read by the probe: their locations are
+treated as empty and no network call is made. Container declarations must therefore be available
+locally. If the fully resolved configuration changes the container specification, the application
+fails with a clear error instead of using the wrong container.
+
+The following are not supported as container declaration sources:
+
+* `@PropertySource` and `@DynamicPropertySource` on application configuration classes;
+* `PropertySourceLocator` and property sources added by code;
+* environment post-processors that need a container;
+* the application under test bringing its own Spring Cloud bootstrap.
+
+## Lifecycle
+
+A container is started once per specification and reused by contexts. It is stopped when the last
+context using it closes. If a test never creates a context, the container is stopped after the test
+class. When the JUnit session ends, every remaining container is stopped.
+
+## Troubleshooting
+
+* `Connection '...' is not visible in the local configuration used by the probe` — the container
+  declaration came from a remote source or from a source the probe does not read. Move it to
+  `application*.yml`.
+* `container specification changed after the probe` — the full configuration changed container
+  settings. Keep container settings in the local configuration.
+* The container does not start — check that the test is annotated with the module annotation and
+  that the required profile is active through `@ActiveProfiles`.

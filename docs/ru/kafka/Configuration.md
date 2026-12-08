@@ -4,9 +4,9 @@
 [English version](../../en/kafka/Configuration.md)
 
 Настройки Kafka живут под префиксом `integration.testing.kafka`. Настройки подключений и топиков
-обычно лежат в `application-test.yml`; настройки контейнера читаются на фазе Spring Cloud bootstrap,
-поэтому их нужно размещать в `bootstrap.yml` или `bootstrap-<profile>.yml`. Контейнеры поднимаются
-только у тестов, помеченных `@EnableTestKafka`. Настройки трёхуровневые и наследуются сверху вниз:
+обычно лежат в `application*.yml`. Контейнер запускается probe-ом до старта Spring по локальной
+конфигурации; удалённые источники на этом проходе не читаются. Контейнеры поднимаются только у
+тестов, помеченных `@EnableTestKafka`. Настройки трёхуровневые и наследуются сверху вниз:
 глобальные → подключение → топик.
 
 Уровни настройки
@@ -69,7 +69,7 @@ producer, sniffer-consumer и admin-клиент. Приложение при э
 
 Подключение без `bootstrap-servers` и без блока `container` поднимает собственный контейнер брокера,
 если тест помечен `@EnableTestKafka` (в том числе через мета-аннотацию). Наличие настроек
-подключения в `bootstrap.yml` само по себе контейнер не запускает. Задайте `bootstrap-servers`,
+подключения в `application.yml` само по себе контейнер не запускает. Задайте `bootstrap-servers`,
 чтобы подключиться к внешнему брокеру, или `container.enabled: false` вместе с явным
 `bootstrap-servers`. Блок `container` имеет приоритет над `bootstrap-servers`.
 
@@ -235,11 +235,11 @@ connections:
 ------------------------
 
 По умолчанию подключение Kafka поднимает собственный контейнер брокера, но только у тестов,
-помеченных `@EnableTestKafka`. Настройки контейнера читаются на фазе Spring Cloud bootstrap,
-поэтому кладите их в `bootstrap.yml` или `bootstrap-<profile>.yml`:
+помеченных `@EnableTestKafka`. Настройки контейнера читаются при probe до старта Spring,
+поэтому кладите их в `application.yml` или `application-<profile>.yml`:
 
 ```yaml
-# bootstrap-test.yml
+# application-test.yml
 integration:
   testing:
     kafka:
@@ -275,7 +275,7 @@ integration:
 ---------------------------------------
 
 ```yaml
-# bootstrap-test.yml
+# application-test.yml
 integration:
   testing:
     kafka:

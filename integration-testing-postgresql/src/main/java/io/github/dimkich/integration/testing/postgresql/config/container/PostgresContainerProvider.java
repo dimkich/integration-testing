@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.postgresql.config.container;
 
+import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.container.AbstractNamedContainerProvider;
 import io.github.dimkich.integration.testing.postgresql.config.PostgresConnectionBaseProperties;
 import io.github.dimkich.integration.testing.postgresql.config.PostgresProperties;
@@ -16,14 +17,14 @@ import org.testcontainers.utility.MountableFile;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * PostgreSQL adapter of the named container bootstrap.
  * <p>
  * The core {@link AbstractNamedContainerProvider} creates and starts the container. This provider
  * applies the database credentials, publishes the endpoint and keeps the external endpoint
- * untouched: its global parts may be configured in {@code application.yml}, which is not visible
- * during the bootstrap phase, so they are validated later by {@link PostgresProperties}.
+ * untouched: its global parts are validated later by {@link PostgresProperties}.
  */
 class PostgresContainerProvider extends AbstractNamedContainerProvider<PostgresConnectionBaseProperties,
         PostgresContainerProperties> {
@@ -43,21 +44,27 @@ class PostgresContainerProvider extends AbstractNamedContainerProvider<PostgresC
         return connection.isContainerized();
     }
 
+    @Override
+    public Set<String> getSpecificationProperties() {
+        return Set.of("container", "host", "database", "user", "password");
+    }
+
     /**
-     * Binds a connection from the connection map.
+     * Binds only the requested connection.
      * <p>
-     * The default helper binds a connection by its property name, which Spring Boot accepts only
-     * in canonical kebab-case form. Connection names are logical storage names and are commonly
-     * camelCase ({@code dataSource}), so the whole map is bound here and the entry is looked up by
-     * its original name.
+     * The whole map must not be bound here: another connection may reference an endpoint that is
+     * published by a container started later, and the failed entry would prevent the whole map
+     * from binding.
      */
     @Override
     public PostgresConnectionBaseProperties bindConnection(ConfigurableEnvironment environment, String name) {
-        Map<String, PostgresConnectionBaseProperties> connections = Binder.get(environment)
-                .bind(getPrefix(), Bindable.mapOf(String.class, getConnectionType()),
-                        CONNECTION_BIND_HANDLER)
-                .orElseGet(Map::of);
-        return connections.getOrDefault(name, getConnectionFactory().get());
+        if (ConnectionNames.hasDescendants(environment, getPrefix(), name)) {
+            return Binder.get(environment)
+                    .bind(getPrefix() + "." + ConnectionNames.canonical(name),
+                            Bindable.of(getConnectionType()), CONNECTION_BIND_HANDLER)
+                    .orElseGet(getConnectionFactory());
+        }
+        return getConnectionFactory().get();
     }
 
     @Override

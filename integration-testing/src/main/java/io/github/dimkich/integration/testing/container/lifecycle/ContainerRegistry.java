@@ -1,0 +1,170 @@
+package io.github.dimkich.integration.testing.container.lifecycle;
+
+import io.github.dimkich.integration.testing.container.NamedContainerProvider;
+import io.github.dimkich.integration.testing.container.StartedContainer;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.testcontainers.containers.GenericContainer;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Supplier;
+
+/**
+ * Registry of containers started by the probe.
+ * <p>
+ * Containers are keyed by provider, connection name and the fingerprint of the container
+ * specification. The same container is reused by every context that needs the same specification.
+ * A context acquires the handles it consumes; the last released handle stops its container.
+ * Containers started but never consumed are stopped after the test class, and everything is
+ * stopped when the JUnit session closes.
+ */
+@Slf4j
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+public final class ContainerRegistry {
+
+    private static final ContainerRegistry INSTANCE = new ContainerRegistry();
+
+    private final Map<ContainerHandle.Key, ContainerHandle> handles = new LinkedHashMap<>();
+
+    private final Map<ConfigurableEnvironment, List<ContainerHandle>> sessions = new WeakHashMap<>();
+
+    public static ContainerRegistry instance() {
+        return INSTANCE;
+    }
+
+    /**
+     * Returns an existing handle for the connection or starts a new container.
+     *
+     * @param provider    container provider
+     * @param name        connection name
+     * @param fingerprint container specification fingerprint
+     * @param starter     container starter
+     * @return started container handle
+     */
+    public synchronized StartedHandle getOrStart(NamedContainerProvider<?> provider, String name,
+                                                 String fingerprint,
+                                                 Supplier<StartedContainer> starter) {
+        ContainerHandle.Key key = new ContainerHandle.Key(provider.getLabel(), name, fingerprint);
+        ContainerHandle existing = handles.get(key);
+        if (existing != null) {
+            log.debug("Reusing {} container for connection '{}'", provider.getLabel(), name);
+            return new StartedHandle(existing, false);
+        }
+        StartedContainer started = starter.get();
+        ContainerHandle handle = new ContainerHandle(key, started,
+                provider.getPrefix() + "." + name);
+        handles.put(key, handle);
+        return new StartedHandle(handle, true);
+    }
+
+    /**
+     * Container handle and whether this call started the container.
+     *
+     * @param handle  container handle
+     * @param created {@code true} when the container was started by this call
+     */
+    public record StartedHandle(ContainerHandle handle, boolean created) {
+    }
+
+    /**
+     * Marks the handles as used by the environment.
+     * <p>
+     * The call is idempotent for the same environment: an environment is post-processed once.
+     *
+     * @param environment  application environment
+     * @param probeHandles probe handles
+     */
+    public synchronized void acquire(ConfigurableEnvironment environment,
+                                     List<ContainerHandle> probeHandles) {
+        if (sessions.containsKey(environment) || probeHandles.isEmpty()) {
+            return;
+        }
+        List<ContainerHandle> acquired = new ArrayList<>(probeHandles.size());
+        for (ContainerHandle handle : probeHandles) {
+            handle.acquire();
+            acquired.add(handle);
+        }
+        sessions.put(environment, acquired);
+        log.debug("Acquired {} container(s) for the application environment", acquired.size());
+    }
+
+    /**
+     * Releases the containers used by the environment. Stops the containers whose last user is
+     * released.
+     *
+     * @param environment application environment
+     */
+    public void release(ConfigurableEnvironment environment) {
+        List<ContainerHandle> released;
+        synchronized (this) {
+            released = sessions.remove(environment);
+        }
+        if (released != null) {
+            releaseHandles(released);
+        }
+    }
+
+    private void releaseHandles(List<ContainerHandle> released) {
+        for (ContainerHandle handle : released) {
+            boolean stop;
+            synchronized (this) {
+                handle.release();
+                stop = handle.isIdle();
+                if (stop) {
+                    handles.remove(handle.getKey());
+                }
+            }
+            if (stop) {
+                stop(handle);
+            }
+        }
+    }
+
+    /**
+     * Stops containers started by the probe that no environment acquired.
+     *
+     * @param probeHandles probe handles
+     */
+    public void stopIdle(List<ContainerHandle> probeHandles) {
+        List<ContainerHandle> idle = new ArrayList<>();
+        synchronized (this) {
+            for (ContainerHandle handle : probeHandles) {
+                if (handle.isIdle() && handles.remove(handle.getKey()) != null) {
+                    idle.add(handle);
+                }
+            }
+        }
+        idle.forEach(this::stop);
+    }
+
+    /**
+     * Stops every container left in the registry.
+     */
+    public void stopAll() {
+        List<ContainerHandle> remaining;
+        synchronized (this) {
+            remaining = new ArrayList<>(handles.values());
+            handles.clear();
+            sessions.clear();
+        }
+        remaining.forEach(this::stop);
+    }
+
+    private void stop(ContainerHandle handle) {
+        GenericContainer<?> container = handle.getContainer();
+        try {
+            log.info("Stopping {} container for connection '{}'",
+                    handle.getProviderLabel(), handle.getConnectionName());
+            container.stop();
+        } catch (RuntimeException e) {
+            log.warn("Failed to stop {} container for connection '{}'",
+                    handle.getProviderLabel(), handle.getConnectionName(), e);
+        }
+    }
+}

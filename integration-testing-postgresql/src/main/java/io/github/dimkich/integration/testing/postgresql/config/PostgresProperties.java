@@ -87,7 +87,7 @@ public class PostgresProperties {
         }
         if (!StringUtils.hasText(connection.getHost())) {
             String hint = connection.isContainerized()
-                    ? "declare the connection in bootstrap.yml so its container can publish the endpoint"
+                    ? "declare the connection in the local configuration so the probe can start its container"
                     : "set " + CONNECTIONS_PREFIX + "." + name + ".host or declare a container";
             throw new IllegalStateException("PostgreSQL connection '" + name + "' has no host: " + hint);
         }

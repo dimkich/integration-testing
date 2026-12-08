@@ -231,7 +231,7 @@ failed`, `Redis command [...] failed`. A `Redis Sync Timeout` is separate: it is
 
 1. For an external Redis, `host`/`port` are set explicitly — in
    `integration.testing.redis.connections.<name>` or at the global `integration.testing.redis.*`
-   level. Without `host`, the connection is containerized: declare it in `bootstrap.yml` and check
+   level. Without `host`, the connection is containerized: declare it in `application.yml` and check
    that the test is annotated with `@EnableTestRedis`. The module does not read
    `embedded.redis.*`/`spring.data.redis.*`.
 2. `user`/`password` are set for a protected Redis.

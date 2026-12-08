@@ -73,9 +73,9 @@ public class DocumentS3IntegrationTest {
 }
 ```
 
-S3 settings are read during the Spring Cloud bootstrap phase and belong in `bootstrap-test.yml`
-(or `bootstrap.yml`), not only in `application-test.yml`. Containers are started only for tests
-annotated with `@EnableTestS3`; the bootstrap configuration alone is not enough:
+S3 settings are read by the pre-Spring probe from the local configuration (`application*.yml`,
+local `spring.config.import`, test properties). Containers are started only for tests annotated with
+`@EnableTestS3`; the configuration alone is not enough:
 
 ```yaml
 integration:

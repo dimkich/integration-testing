@@ -77,8 +77,8 @@ public class UserPostgresTest {
 }
 ```
 
-`@EnableTestPostgreSQL` activates the PostgreSQL containers declared in `bootstrap.yml` (or
-`bootstrap-<profile>.yml`). Containers are started only for tests with this annotation. For an
+`@EnableTestPostgreSQL` activates the PostgreSQL containers declared in `application.yml` (or
+`application-<profile>.yml`). Containers are started only for tests with this annotation. For an
 external database, set `host` in the connection; see [Configuration](Configuration.md) for details.
 
 ## Quick Start
@@ -88,7 +88,7 @@ external database, set `host` in the connection; see [Configuration](Configurati
 `dataSource` in the example is the framework connection name. It does not have to match an application
 `DataSource` bean name, but it must match `name` in `<init>` and the `storage` attribute in `<diff>`.
 
-The container is declared in `bootstrap-test.yml`:
+The container is declared in `application-test.yml`:
 
 ```yaml
 integration:

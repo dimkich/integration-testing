@@ -8,6 +8,8 @@ integration:
           password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
           database: 0
         redissonConnectionFactory:
+          container:
+            password: passw
           schemas:
             "[redisson.TestRedisDto]":
               value:

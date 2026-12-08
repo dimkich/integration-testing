@@ -77,8 +77,8 @@ public class UserPostgresTest {
 }
 ```
 
-`@EnableTestPostgreSQL` активирует контейнеры PostgreSQL, объявленные в `bootstrap.yml` (или
-`bootstrap-<profile>.yml`). Контейнеры поднимаются только у тестов с этой аннотацией. Для внешней
+`@EnableTestPostgreSQL` активирует контейнеры PostgreSQL, объявленные в `application.yml` (или
+`application-<profile>.yml`). Контейнеры поднимаются только у тестов с этой аннотацией. Для внешней
 базы задайте `host` в подключении; подробности — в разделе [Конфигурация](Configuration.md).
 
 ## Быстрый старт
@@ -89,7 +89,7 @@ public class UserPostgresTest {
 бина `DataSource` в приложении, но должно совпадать с `name` в `<init>` и с атрибутом `storage`
 в `<diff>`.
 
-Контейнер объявляется в `bootstrap-test.yml`:
+Контейнер объявляется в `application-test.yml`:
 
 ```yaml
 integration:

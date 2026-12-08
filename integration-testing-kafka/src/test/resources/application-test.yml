@@ -4,7 +4,6 @@ integration:
     kafka:
       connections:
         kafka1:
-          # The broker address is published by the container started in bootstrap.yml.
           expected-groups:
             - text-record-group
           # The test application uses string keys, so the record-level base must not

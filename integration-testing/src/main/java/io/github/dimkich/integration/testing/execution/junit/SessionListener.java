@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.execution.junit;
 
+import io.github.dimkich.integration.testing.container.probe.ContainerProbe;
 import io.github.dimkich.integration.testing.util.ByteBuddyUtils;
 import lombok.Getter;
 import org.junit.platform.launcher.LauncherSession;
@@ -79,5 +80,16 @@ public class SessionListener implements LauncherSessionListener {
             listenerMap.put(this, listener);
         }
         executionListener = listener;
+    }
+
+    /**
+     * Stops every container that is still running when the launcher session ends.
+     *
+     * @param session the current JUnit launcher session
+     */
+    @Override
+    public void launcherSessionClosed(LauncherSession session) {
+        listenerMap.remove(this);
+        ContainerProbe.shutdown();
     }
 }

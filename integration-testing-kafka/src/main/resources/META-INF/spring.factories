@@ -1,2 +1,2 @@
-org.springframework.cloud.bootstrap.BootstrapConfiguration=\
-  io.github.dimkich.integration.testing.kafka.config.container.KafkaContainerBootstrapConfig
+io.github.dimkich.integration.testing.container.NamedContainerProviderFactory=\
+  io.github.dimkich.integration.testing.kafka.config.container.KafkaContainerProviderFactory

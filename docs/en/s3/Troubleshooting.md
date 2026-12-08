@@ -34,7 +34,7 @@ S3 container type 'generic' requires the container.docker-image property
 5. **Readiness checks conflict.** Do not set `wait-log-message` and `wait-http-path` together; the
    module fails with `S3 container cannot use both wait-log-message and wait-http-path`.
 6. **The test is not annotated with `@EnableTestS3`.** Containers are started only for annotated
-   tests; declaring the connection in `bootstrap-test.yml` is not enough.
+   tests; declaring the connection in `application-test.yml` is not enough.
 
 For a custom image without a built-in readiness check, configure `wait-http-path` or
 `wait-log-message`; otherwise the container may be considered ready too early.
@@ -44,15 +44,17 @@ Settings Are Invisible: `S3 connection '...' is not configured`
 
 ### Cause
 
-S3 connections are read during the Spring Cloud bootstrap phase, but the settings are only in
-`application-test.yml`. Such a connection does not exist during bootstrap: no container starts and
-its endpoint is not published.
+S3 connections are read by the pre-Spring probe from the local configuration. A connection is
+missing when its settings exist only in a remote source (Vault, Config Server), in an inactive
+profile file, or in a source the probe does not read (`@PropertySource` and
+`@DynamicPropertySource` on application configuration classes). Then no container starts and its
+endpoint is not published.
 
 ### Solution
 
-Move the `integration.testing.s3` block to `bootstrap-test.yml` (or `bootstrap.yml`) and enable
-the profile with `@ActiveProfiles("test")`. The connection name in YAML, `<init name="...">` and
-the `storage` attribute of `<diff>` must match.
+Move the `integration.testing.s3` block to the local configuration (`application.yml` or
+`application-<profile>.yml`) and enable the profile with `@ActiveProfiles("test")`. The connection
+name in YAML, `<init name="...">` and the `storage` attribute of `<diff>` must match.
 
 If the error says the connection is not configured, also check the case and the name format: it
 must match `[A-Za-z][A-Za-z0-9_-]*`.

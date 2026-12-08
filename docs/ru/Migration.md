@@ -1,0 +1,82 @@
+# Миграция на версию 0.4.0
+
+Версия 0.4.0 удаляет поддержку Spring Cloud bootstrap. Контейнеры теперь запускаются
+probe-ом до старта Spring по обычной локальной конфигурации.
+
+## Что удалено
+
+* Зависимость `spring-cloud-starter-bootstrap` и Spring Cloud BOM.
+* Чтение `bootstrap.yml`, `bootstrap-<profile>.yml` и `bootstrap-test.yml`.
+* Bootstrap-конфигурации модулей (`*ContainerBootstrapConfig`).
+* Второй Spring-контекст, который создавался для bootstrap.
+
+## Что перенести
+
+Перенесите объявления контейнеров из `bootstrap*.yml` в обычную локальную конфигурацию:
+
+* `bootstrap.yml` → `application.yml`;
+* `bootstrap-<profile>.yml` → `application-<profile>.yml`;
+* `bootstrap-test.yml` → `application-test.yml`.
+
+Содержимое блоков `integration.testing.<module>.connections.*` не меняется. Например, было:
+
+```yaml
+# bootstrap-test.yml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
+```
+
+Стало:
+
+```yaml
+# application-test.yml
+integration:
+  testing:
+    postgresql:
+      connections:
+        dataSource:
+```
+
+Аннотации `@EnableTestPostgreSQL`, `@EnableTestRedis`, `@EnableTestKafka` и `@EnableTestS3`
+продолжают включать контейнеры. Без аннотации контейнеры не запускаются.
+
+## Где можно объявлять контейнеры
+
+Probe читает только локальную часть конфигурации:
+
+* `application*.yml`, `application*.properties` и профильные файлы;
+* локальные `spring.config.import` (`classpath:`, `file:`, `configtree:`);
+* `@SpringBootTest(properties)`, `@TestPropertySource`, `@ActiveProfiles`;
+* системные свойства и переменные окружения.
+
+Удалённые источники (Vault, Config Server, Consul) на probe не читаются: их локации считаются
+пустыми, сетевых вызовов нет. Поэтому объявления контейнеров должны быть доступны локально.
+Если после полного разрешения конфигурации спецификация контейнера изменилась, приложение
+падает с понятной ошибкой, а не работает с чужим контейнером.
+
+Не поддерживаются как источник объявлений контейнеров:
+
+* `@PropertySource` и `@DynamicPropertySource` на конфигурациях приложения;
+* `PropertySourceLocator` и property sources, добавленные кодом;
+* environment post-processors, которым нужен контейнер;
+* собственный Spring Cloud bootstrap в приложении под тестом.
+
+## Жизненный цикл
+
+Контейнеры запускаются один раз на спецификацию и переиспользуются контекстами. Контейнер
+останавливается, когда закрывается последний использующий его контекст. Если тест не создал
+контекст, контейнер останавливается после тестового класса. При завершении JUnit-сессии
+останавливаются все оставшиеся контейнеры.
+
+## Если что-то не работает
+
+* `Connection '...' is not visible in the local configuration used by the probe` — объявление
+  контейнера пришло из удалённого источника или из источника, который probe не читает.
+  Перенесите его в `application*.yml`.
+* `container specification changed after the probe` — полная конфигурация изменила параметры
+  контейнера. Оставьте параметры контейнера в локальной конфигурации.
+* Контейнер не стартует — проверьте, что тест помечен аннотацией модуля и что нужный профиль
+  активен через `@ActiveProfiles`.

@@ -60,13 +60,13 @@ public class OrderKafkaIntegrationTest {
 
 `@EnableTestKafka` активирует подсистему ожиданий: фреймворк дождётся завершения отправленных
 через `KafkaProducer.send(...)` сообщений перед проверками. Эта же аннотация запускает
-контейнеры брокеров, объявленные в bootstrap-конфигурации.
+контейнеры брокеров, объявленные в локальной конфигурации.
 
 По умолчанию подключение поднимает собственный контейнер брокера. Настройки контейнера кладутся в
-`bootstrap.yml` (или `bootstrap-<profile>.yml`), потому что читаются на фазе Spring Cloud bootstrap:
+локальную конфигурацию (`application*.yml`), потому что читаются при probe до старта Spring:
 
 ```yaml
-# bootstrap-test.yml
+# application-test.yml
 integration:
   testing:
     kafka:
@@ -75,7 +75,7 @@ integration:
 ```
 
 Голой записи подключения достаточно: контейнер включён по умолчанию и стартует только у теста
-с `@EnableTestKafka`. Один `bootstrap.yml` без аннотации контейнер не поднимает.
+с `@EnableTestKafka`. Один `application.yml` без аннотации контейнер не поднимает.
 
 Контейнер публикует `${integration.testing.kafka.connections.kafka1.bootstrap-servers}`; этот адрес
 используют и приложение, и фреймворк:

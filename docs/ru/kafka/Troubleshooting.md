@@ -94,7 +94,7 @@ Connection [kafka1] must have bootstrap-servers configured or declare a containe
 
 ### Решение
 
-Объявите контейнер в `bootstrap.yml` и пометьте тест `@EnableTestKafka` — адрес опубликуется сам:
+Объявите контейнер в `application.yml` и пометьте тест `@EnableTestKafka` — адрес опубликуется сам:
 
 ```yaml
 integration:
@@ -121,12 +121,12 @@ integration:
 ### Симптомы
 
 `${integration.testing.kafka.connections.kafka1.bootstrap-servers}` не резолвится, контейнера нет
-в `docker ps`, хотя подключение объявлено в `bootstrap-test.yml`.
+в `docker ps`, хотя подключение объявлено в `application-test.yml`.
 
 ### Причина
 
 Контейнеры поднимаются только для тестов, помеченных `@EnableTestKafka`. Наличия настроек
-подключения в `bootstrap.yml` недостаточно: конфигурация сама по себе контейнер не активирует.
+подключения в `application.yml` недостаточно: конфигурация сама по себе контейнер не активирует.
 
 ### Решение
 
@@ -264,8 +264,8 @@ integration:
 
 ### Решение
 
-Запустите Docker и убедитесь, что настройки контейнера лежат в `bootstrap.yml` или
-`bootstrap-<profile>.yml`, а конфигурация использует опубликованный
+Запустите Docker и убедитесь, что настройки контейнера лежат в `application.yml` или
+`application-<profile>.yml`, а конфигурация использует опубликованный
 `integration.testing.kafka.connections.<имя>.bootstrap-servers`, а не «зашитый» адрес.
 
 ---

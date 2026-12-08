@@ -4,7 +4,6 @@ integration:
     kafka:
       connections:
         kafka1:
-          # The broker address is published by the container started in bootstrap.yml.
           expected-groups:
             - no-mapper-group
           serializer:

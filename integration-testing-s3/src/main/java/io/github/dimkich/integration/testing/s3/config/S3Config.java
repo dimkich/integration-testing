@@ -5,7 +5,6 @@ import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import io.github.dimkich.integration.testing.s3.config.connection.S3ConnectionProperties;
 import io.github.dimkich.integration.testing.s3.config.connection.S3Properties;
-import io.github.dimkich.integration.testing.s3.config.container.S3ContainerBootstrapConfig;
 import io.github.dimkich.integration.testing.s3.initialization.S3StorageInit;
 import io.github.dimkich.integration.testing.s3.initialization.S3StorageInitSetup;
 import io.github.dimkich.integration.testing.s3.model.S3BucketEntry;
@@ -56,8 +55,8 @@ import java.util.Set;
  * framework client, codec and key resolvers, repository, bucket policy, prefetcher, object cache,
  * seeder and the {@code <name>TestDataStorage} used by XML tests. The storage name is the logical
  * connection name. A connection with a {@code container} block gets its own S3 container started
- * by {@link S3ContainerBootstrapConfig} during the Spring Cloud bootstrap phase; an external
- * endpoint is configured by {@code host} and credentials.
+ * by the pre-Spring probe through {@link io.github.dimkich.integration.testing.s3.config.container.S3ContainerProviderFactory};
+ * an external endpoint is configured by {@code host} and credentials.
  */
 @Slf4j
 @Configuration

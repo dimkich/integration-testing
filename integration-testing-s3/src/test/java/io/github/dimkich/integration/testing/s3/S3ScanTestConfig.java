@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Test application configuration for the scan profile: the only connection {@code localstack}
  * has no buckets, so the module discovers them, and the container preset starts LocalStack. The
- * application client is built from the endpoint published by the bootstrap configuration.
+ * application client is built from the endpoint published by the pre-Spring probe.
  */
 @Configuration
 public class S3ScanTestConfig {

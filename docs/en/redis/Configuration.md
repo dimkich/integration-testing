@@ -5,9 +5,8 @@ Redis Module Configuration: Parameter Reference
 
 All Redis testing parameters are defined in standard Spring Boot configuration files under the
 `integration.testing.redis` prefix. Ordinary settings (schemas, codecs, timeouts) live in
-`application.yml` / `application-test.yml`. Connections that need a container are declared in
-`bootstrap.yml` / `bootstrap-<profile>.yml`: Spring Cloud creates the bootstrap environment before
-`application.yml` is read.
+`application.yml` / `application-test.yml`. Containers are started by the pre-Spring probe from the
+same local configuration; remote sources are not read during that pass.
 
 The settings allow you to declaratively describe Redis connections, automatically inherit common
 parameters, and resolve serialization rules without conflicts.
@@ -55,10 +54,9 @@ connection is containerized. The module does not read `embedded.redis.*` or `spr
 Redis Container (Testcontainers)
 --------------------------------
 A connection starts its own Redis container when no external `host` is configured. Containers are
-started only for tests annotated with `@EnableTestRedis`: the annotation is checked by
-`NamedContainerRegistrar` through `JunitExtension`.
+started only for tests annotated with `@EnableTestRedis`.
 
-Declare the connection in `bootstrap.yml` (or `bootstrap-<profile>.yml`):
+Declare the connection in `application.yml` (or `application-<profile>.yml`):
 
 ```yaml
 integration:
@@ -85,9 +83,8 @@ The common Playtika settings (`command`, `env`, `label`, `wait-timeout-in-second
 `capabilities`) work exactly as in the S3 module.
 
 To use an external Redis instead of a container, set `host` in the connection (or globally), or
-disable the container explicitly. The bootstrap phase does not read `application.yml`: when the
-external `host` is configured only there, bootstrap does not see it and declares a container. In
-this case, add `container.enabled: false` to bootstrap or duplicate `host` in bootstrap.
+disable the container explicitly. The probe sees the whole local configuration, so an external
+`host` in `application.yml` or a profile-specific file is enough.
 
 ```yaml
 integration:
@@ -138,7 +135,7 @@ integration:
 
 `container.password` adds `--requirepass` only to the default command. When a custom `command` is
 set, add the password to the command yourself. `@EnableTestRedis` no longer enables Playtika
-`embedded-redis` and no longer reads `redis.properties`; declare a connection in bootstrap for a
+`embedded-redis` and no longer reads `redis.properties`; declare a connection in the local configuration for a
 container and set `host` for an external server.
 
 Inheritance and Deep Merge Pipeline
@@ -413,7 +410,7 @@ Complete Configuration Example (application-test.yml)
 ------------------------------------------------------
 
 Below is an example of a test environment setup with two Redis connections and hierarchical
-serialization overrides. The container is declared in `bootstrap-test.yml`:
+serialization overrides. The container is declared in `application-test.yml`:
 
 ```yaml
 integration:

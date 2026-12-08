@@ -5,7 +5,7 @@
 
 Serde отвечает за то, в каком виде данные уходят и приходят: JSON, XML, строка, сырые байты или
 бинарный конверт. Настройки форматов пишутся в конфигурации Spring Boot (обычно
-`application-test.yml`, для S3 — `bootstrap-test.yml`) — для сообщения или значения целиком либо
+`application-test.yml`, для S3 — `application-test.yml`) — для сообщения или значения целиком либо
 для его отдельных частей (в Kafka — `key`/`value`, в Redis — `value`/`hash-key`/`hash-value`). Эта страница — общая часть; специфика платформ — в разделах
 [Kafka](../kafka/Serde.md), [Redis](../redis/Configuration.md) и
 [S3](../s3/Serde-and-Content-Types.md).

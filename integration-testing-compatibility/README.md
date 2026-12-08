@@ -4,8 +4,8 @@
 sources against the installed `0.4.0` artifact on every supported Spring Boot line:
 `boot-3.0` … `boot-4.2`, with six cells per line (`core`, `postgresql`, `redis`, `kafka`, `s3`,
 `web`). The library is never recompiled, so the matrix checks the exact artifact users get.
-Per-line Spring Cloud, Testcontainers and Surefire overrides live in the line POMs; Boot 4 lines
-also need JUnit 6.
+Per-line Testcontainers and Surefire overrides live in the line POMs; Boot 4 lines also need
+JUnit 6. Spring Cloud is not part of the matrix: the library does not use bootstrap.
 
 The S3 cells start real MinIO and LocalStack containers and therefore need Docker. The S3 module tests exercise
 the YAML serde, so the cell declares `jackson-dataformat-yaml` explicitly: the module's own copy

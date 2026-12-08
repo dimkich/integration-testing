@@ -1,1 +1,11 @@
-org.springframework.cloud.bootstrap.BootstrapConfiguration=io.github.dimkich.integration.testing.config.DefaultsPropertiesLoader
+org.springframework.context.ApplicationListener=\
+  io.github.dimkich.integration.testing.config.DefaultsPropertiesLoader,\
+  io.github.dimkich.integration.testing.container.probe.ProbeEndpointsApplicationListener,\
+  io.github.dimkich.integration.testing.container.probe.ProbeReconciliationListener,\
+  io.github.dimkich.integration.testing.container.lifecycle.ProbeReleaseListener
+
+org.springframework.boot.context.config.ConfigDataLocationResolver=\
+  io.github.dimkich.integration.testing.container.probe.ProbeConfigData
+
+org.springframework.boot.context.config.ConfigDataLoader=\
+  io.github.dimkich.integration.testing.container.probe.ProbeConfigData

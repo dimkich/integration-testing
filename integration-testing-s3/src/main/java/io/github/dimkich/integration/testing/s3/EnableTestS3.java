@@ -16,10 +16,10 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * <p>
  * The annotation registers the core integration testing infrastructure and imports
  * {@link S3Config}. It also activates the S3 containers for connections declared under
- * {@code integration.testing.s3.connections}: the containers are started by
- * {@link io.github.dimkich.integration.testing.s3.config.container.S3ContainerBootstrapConfig}
- * during the Spring Cloud bootstrap phase, and the MinIO preset is used by default. Without
- * this annotation the containers are not started even when the connections are configured.
+ * {@code integration.testing.s3.connections}: the containers are started by the pre-Spring probe
+ * through {@link io.github.dimkich.integration.testing.s3.config.container.S3ContainerProviderFactory},
+ * and the MinIO preset is used by default. Without this annotation the containers are not started
+ * even when the connections are configured.
  */
 @Inherited
 @Target(TYPE)

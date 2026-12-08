@@ -12,6 +12,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * S3 adapter of the named container bootstrap.
@@ -31,6 +32,11 @@ class S3ContainerProvider extends AbstractNamedContainerProvider<S3ConnectionBas
     @Override
     public boolean isContainerized(S3ConnectionBaseProperties connection) {
         return connection.isContainerized();
+    }
+
+    @Override
+    public Set<String> getSpecificationProperties() {
+        return Set.of("container", "host", "access-key", "secret-key", "region", "buckets");
     }
 
     @Override

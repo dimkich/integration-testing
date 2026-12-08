@@ -1,20 +1,18 @@
 package io.github.dimkich.integration.testing.execution.junit;
 
+import io.github.dimkich.integration.testing.container.probe.ContainerProbe;
 import io.github.dimkich.integration.testing.execution.StubBean;
 import io.github.dimkich.integration.testing.execution.StubConstruction;
 import io.github.dimkich.integration.testing.execution.StubStaticMethods;
 import io.github.dimkich.integration.testing.expression.PointcutRegistry;
 import io.github.dimkich.integration.testing.instrumentation.InstrumentationManager;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.core.annotation.AnnotatedElementUtils;
 
-import java.lang.annotation.Annotation;
 import java.util.List;
 
 /**
@@ -36,10 +34,9 @@ import java.util.List;
  * instrumentation teardown in {@link #afterAll} runs after the Spring context is
  * closed rather than before it.
  *
- * <p>The extension also records the test class, so module bootstrap configurations can check
+ * <p>The extension also records the test class, so module container providers can check
  * whether the running test uses their enabling annotation before starting containers.
  */
-@Slf4j
 @Order(Integer.MIN_VALUE)
 public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
     @Getter
@@ -51,6 +48,7 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
     @Getter
     private static SpringBootTest springBootTest;
 
+    @Getter
     private static Class<?> currentTestClass;
 
     @Override
@@ -66,22 +64,12 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
         beanStubs = List.of(testClass.getAnnotationsByType(StubBean.class));
         constructionStubs = List.of(testClass.getAnnotationsByType(StubConstruction.class));
         staticMethodStubs = List.of(testClass.getAnnotationsByType(StubStaticMethods.class));
-    }
-
-    /**
-     * Returns whether the running test class is annotated with the given annotation, directly or
-     * through a meta-annotation.
-     *
-     * @param annotationType module enabling annotation
-     * @return {@code true} when the annotation is present
-     */
-    public static boolean isAnnotationPresent(Class<? extends Annotation> annotationType) {
-        Class<?> testClass = currentTestClass;
-        return testClass != null && AnnotatedElementUtils.hasAnnotation(testClass, annotationType);
+        ContainerProbe.prepare(testClass);
     }
 
     @Override
     public void afterAll(ExtensionContext context) {
+        ContainerProbe.afterTestClass(context.getRequiredTestClass());
         InstrumentationManager.clear();
         PointcutRegistry.clear();
         currentTestClass = null;

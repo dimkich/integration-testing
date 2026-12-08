@@ -5,7 +5,7 @@ Serialization and Deserialization (Serde)
 
 Serde defines how your data goes out and comes in: JSON, XML, a string, raw bytes or a binary
 envelope. Format settings live in Spring Boot configuration (usually `application-test.yml`; for S3
-it is `bootstrap-test.yml`) — for a whole message or value, or for its individual parts (in Kafka —
+it is `application-test.yml`) — for a whole message or value, or for its individual parts (in Kafka —
 `key`/`value`, in Redis — `value`/`hash-key`/`hash-value`). This page
 is the shared part; platform specifics live in the [Kafka](../kafka/Serde.md),
 [Redis](../redis/Configuration.md) and [S3](../s3/Serde-and-Content-Types.md) sections.

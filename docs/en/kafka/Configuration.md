@@ -4,10 +4,10 @@ Kafka Module Configuration: Parameter Reference
 [Russian version](../../ru/kafka/Configuration.md)
 
 All Kafka settings live under the `integration.testing.kafka` prefix. Connection and topic settings
-are usually kept in `application-test.yml`; container settings are read during the Spring Cloud
-bootstrap phase and must be placed in `bootstrap.yml` or `bootstrap-<profile>.yml`. Containers start
-only for tests annotated with `@EnableTestKafka`. The settings have three levels and are inherited
-from top to bottom: global → connection → topic.
+are usually kept in `application*.yml`. The container is started by the pre-Spring probe from the
+local configuration; remote sources are not read during that pass. Containers start only for tests
+annotated with `@EnableTestKafka`. The settings have three levels and are inherited from top to
+bottom: global → connection → topic.
 
 Configuration levels
 --------------------
@@ -69,7 +69,7 @@ Complete parameter reference
 
 A connection without `bootstrap-servers` and without a `container` block starts its own broker
 container when the test is annotated with `@EnableTestKafka` (including through a meta-annotation).
-The connection settings in `bootstrap.yml` alone do not start a container. Set `bootstrap-servers`
+The connection settings in `application.yml` alone do not start a container. Set `bootstrap-servers`
 to point the connection to an external broker, or set `container.enabled: false` together with an
 explicit `bootstrap-servers`. A `container` block takes precedence over `bootstrap-servers`.
 
@@ -238,11 +238,11 @@ Real broker in tests
 --------------------
 
 A Kafka connection starts a broker container by default, but only for tests annotated with
-`@EnableTestKafka`. Container settings are read during the Spring Cloud bootstrap phase, so keep
-them in `bootstrap.yml` or `bootstrap-<profile>.yml`:
+`@EnableTestKafka`. Container settings are read by the pre-Spring probe, so keep
+them in `application.yml` or `application-<profile>.yml`:
 
 ```yaml
-# bootstrap-test.yml
+# application-test.yml
 integration:
   testing:
     kafka:
@@ -282,7 +282,7 @@ Complete configuration example
 ------------------------------
 
 ```yaml
-# bootstrap-test.yml
+# application-test.yml
 integration:
   testing:
     kafka:

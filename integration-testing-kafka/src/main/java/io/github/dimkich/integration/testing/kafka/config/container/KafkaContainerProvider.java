@@ -11,6 +11,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Kafka adapter of the named container bootstrap.
@@ -31,6 +32,11 @@ class KafkaContainerProvider extends AbstractNamedContainerProvider<KafkaConnect
     @Override
     public boolean isContainerized(KafkaConnectionBaseProperties connection) {
         return connection.isContainerized();
+    }
+
+    @Override
+    public Set<String> getSpecificationProperties() {
+        return Set.of("container", "bootstrap-servers");
     }
 
     @Override

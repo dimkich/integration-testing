@@ -16,7 +16,6 @@
 
     <properties>
         <spring-boot.version>3.2.12</spring-boot.version>
-        <spring-cloud.version>2023.0.6</spring-cloud.version>
         <playtika.version>3.1.6</playtika.version>
         <redisson.version>3.30.0</redisson.version>
         <bouncycastle.version>1.79</bouncycastle.version>

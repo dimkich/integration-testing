@@ -23,10 +23,11 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  *         configuration, which sets up the Redis testing infrastructure (codecs, data schemas,
  *         replication, and in-memory storage).</li>
  *     <li>Activates the Redis containers declared under
- *         {@code integration.testing.redis.connections}: the containers are started by
- *         {@link io.github.dimkich.integration.testing.redis.config.container.RedisContainerBootstrapConfig}
- *         during the Spring Cloud bootstrap phase. Without this annotation the containers are not
- *         started even when the connections are configured.</li>
+ *         {@code integration.testing.redis.connections}: the containers are started by the
+ *         pre-Spring probe through
+ *         {@link io.github.dimkich.integration.testing.redis.config.container.RedisContainerProviderFactory}.
+ *         Without this annotation the containers are not started even when the connections are
+ *         configured.</li>
  *     <li>Awaits replication after initialization and after each test action through the
  *         wait-completion subsystem, so snapshots and diffs are read from a caught-up replica.</li>
  * </ul>

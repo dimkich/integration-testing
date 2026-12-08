@@ -1,2 +1,2 @@
-org.springframework.cloud.bootstrap.BootstrapConfiguration=\
-  io.github.dimkich.integration.testing.postgresql.config.container.PostgresContainerBootstrapConfig
+io.github.dimkich.integration.testing.container.NamedContainerProviderFactory=\
+  io.github.dimkich.integration.testing.postgresql.config.container.PostgresContainerProviderFactory

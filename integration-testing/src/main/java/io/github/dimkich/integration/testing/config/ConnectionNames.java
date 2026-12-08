@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.config;
 
 import lombok.experimental.UtilityClass;
+import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.PropertySource;
@@ -68,6 +69,20 @@ public class ConnectionNames {
             }
         }
         return false;
+    }
+
+    /**
+     * Converts a logical connection name into a Spring Boot property name.
+     * <p>
+     * Connection names are commonly camelCase ({@code dataSource}), while
+     * {@link org.springframework.boot.context.properties.bind.Binder} accepts only canonical
+     * names. The conversion lowercases the name and replaces unsupported characters with dots.
+     *
+     * @param name logical connection name
+     * @return canonical property name
+     */
+    public static String canonical(String name) {
+        return ConfigurationPropertyName.adapt(name, '.').toString();
     }
 
     /**

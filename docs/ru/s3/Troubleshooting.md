@@ -35,7 +35,7 @@ S3 container type 'generic' requires the container.docker-image property
    `wait-http-path`; модуль завершит запуск ошибкой
    `S3 container cannot use both wait-log-message and wait-http-path`.
 6. **Тест не помечен `@EnableTestS3`.** Контейнеры поднимаются только у аннотированных тестов;
-   наличия настроек подключения в `bootstrap-test.yml` недостаточно.
+   наличия настроек подключения в `application-test.yml` недостаточно.
 
 Для нестандартного образа без встроенной проверки готовности задайте `wait-http-path` или
 `wait-log-message` — иначе контейнер может считаться запущенным раньше времени.
@@ -45,15 +45,16 @@ S3 container type 'generic' requires the container.docker-image property
 
 ### Причина
 
-S3-подключения читаются на фазе Spring Cloud bootstrap, а настройки лежат только в
-`application-test.yml`. На bootstrap-фазе такое подключение не существует: контейнер не
-поднимается, а его endpoint не публикуется.
+S3-подключения читаются при probe до старта Spring из локальной конфигурации. Подключения нет,
+если настройки лежат только в удалённом источнике (Vault, Config Server), в файле неактивного
+профиля или в источнике, который probe не читает (`@PropertySource` и `@DynamicPropertySource`
+на конфигурациях приложения). Тогда контейнер не поднимается, а его endpoint не публикуется.
 
 ### Решение
 
-Перенесите блок `integration.testing.s3` в `bootstrap-test.yml` (или `bootstrap.yml`) и включите
-профиль через `@ActiveProfiles("test")`. Имя подключения в YAML, в `<init name="...">` и в
-`storage` элемента `<diff>` должно совпадать.
+Перенесите блок `integration.testing.s3` в локальную конфигурацию (`application.yml` или
+`application-<profile>.yml`) и включите профиль через `@ActiveProfiles("test")`. Имя подключения в
+YAML, в `<init name="...">` и в `storage` элемента `<diff>` должно совпадать.
 
 Если ошибка говорит, что подключение не настроено, проверьте также регистр и допустимость имени:
 имя должно соответствовать `[A-Za-z][A-Za-z0-9_-]*`.

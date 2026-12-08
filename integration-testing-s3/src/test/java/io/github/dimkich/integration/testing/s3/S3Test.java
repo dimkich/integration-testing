@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * XML driven S3 integration tests against two MinIO containers.
  * <p>
  * {@link EnableTestS3} starts one container per connection declared in
- * {@code bootstrap-test.yml} and publishes their real endpoints. The primary {@code s3}
+ * {@code application-test.yml} and publishes their real endpoints. The primary {@code s3}
  * connection is used by the existing cases; {@code replica} demonstrates a second MinIO instance.
  */
 @EnableTestS3

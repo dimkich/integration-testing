@@ -21,11 +21,11 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * {@code integration.testing.postgresql.connections}.
  * <p>
  * The annotation also activates the PostgreSQL containers declared under
- * {@code integration.testing.postgresql.connections}: they are started by
- * {@link io.github.dimkich.integration.testing.postgresql.config.container.PostgresContainerBootstrapConfig}
- * during the Spring Cloud bootstrap phase. Without this annotation the containers are not started
- * even when the connections are configured. Configure at least one connection in
- * {@code bootstrap.yml} (or {@code bootstrap-<profile>.yml}) before using the annotation.
+ * {@code integration.testing.postgresql.connections}. They are started by the pre-Spring probe
+ * through {@link io.github.dimkich.integration.testing.postgresql.config.container.PostgresContainerProviderFactory}.
+ * Without this annotation the containers are not started even when the connections are configured.
+ * Configure at least one connection in the local configuration, for example
+ * {@code application.yml} or {@code application-<profile>.yml}, before using the annotation.
  *
  * @see PostgresConfig
  */

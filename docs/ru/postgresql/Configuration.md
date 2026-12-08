@@ -4,9 +4,9 @@
 [English version](../../en/postgresql/Configuration.md)
 
 Настройки хранилища задаются в стандартных файлах Spring Boot (`application.yml`,
-`application-test.yml` и т.п.) под префиксом `integration.testing.postgresql`. Объявление
-контейнера и его настройки читаются из `bootstrap.yml` (или `bootstrap-<profile>.yml`): Spring
-Cloud создаёт bootstrap-окружение раньше, чем загружается `application.yml`.
+`application-test.yml` и т.п.) под префиксом `integration.testing.postgresql`. Контейнеры
+запускаются probe-ом до старта Spring по локальной конфигурации: `application*.yml`, локальным
+`spring.config.import`, тестовым properties. Удалённые источники на этом проходе не читаются.
 
 Фреймворк открывает собственные JDBC-подключения по этим параметрам. Ему не нужен бин `DataSource`
 из приложения, но приложение и тест должны смотреть в одну и ту же базу, иначе diff не увидит
@@ -45,10 +45,9 @@ Cloud создаёт bootstrap-окружение раньше, чем загр�
 ### Контейнер PostgreSQL
 
 Подключение запускает собственный контейнер PostgreSQL, если у него не задан внешний `host`.
-Контейнеры поднимаются только у тестов с `@EnableTestPostgreSQL`: аннотация проверяется в
-`NamedContainerRegistrar` через `JunitExtension`.
+Контейнеры поднимаются только у тестов с `@EnableTestPostgreSQL`.
 
-Объявите подключение в `bootstrap.yml` (или `bootstrap-<profile>.yml`):
+Объявите подключение в `application.yml` (или `application-<profile>.yml`):
 
 ```yaml
 integration:
@@ -79,10 +78,9 @@ integration:
 `capabilities`) работают так же, как в других контейнерных модулях.
 
 Чтобы подключиться к внешней базе вместо контейнера, задайте `host` в подключении (или на
-глобальном уровне) либо отключите контейнер явно. Bootstrap-фаза не читает `application.yml`:
-если внешний `host` задан только там, bootstrap его не увидит и объявит контейнер. В этом случае
-добавьте в bootstrap `container.enabled: false` и `host` или не объявляйте подключение в
-bootstrap вовсе.
+глобальном уровне) либо отключите контейнер явно. Probe видит всю локальную конфигурацию, поэтому
+внешний `host` достаточно задать в `application.yml` или профильном файле. Если нужен именно
+контейнер с нестандартным endpoint-ом, задайте `container.enabled: false` и `host` в одном месте.
 
 ```yaml
 integration:
@@ -126,7 +124,7 @@ spring:
 `embedded-postgresql` и не читает `postgresql.properties`. Общий флаг Playtika
 `embedded.containers.enabled` аннотация тоже не включает: если в тестовом стенде используются
 другие embedded-модули Playtika (например, Vault или Elasticsearch), включите его явно в
-`bootstrap.yml`:
+`application.yml`:
 
 ```yaml
 embedded:
@@ -158,7 +156,7 @@ embedded:
 `defaultSchema` используют короткое имя (`users/1`), таблицы из других схем сохраняют схему
 (`billing.users/1`).
 
-Пример с двумя подключениями. Контейнер объявляется в `bootstrap-test.yml`:
+Пример с двумя подключениями. Контейнер объявляется в `application-test.yml`:
 
 ```yaml
 integration:
@@ -311,13 +309,13 @@ CREATE EXTENSION IF NOT EXISTS hstore;
 исключаются из метаданных. DBUnit-фикстуры при этом не фильтруются: не добавляйте эти таблицы в
 датасет. Не очищайте и не изменяйте их вручную.
 
-`@EnableTestPostgreSQL` активирует контейнеры PostgreSQL, объявленные в `bootstrap.yml`. Для
-внешней базы объявите подключение с `container.enabled: false` и `host` в bootstrap либо не
-объявляйте его в bootstrap вовсе и задайте `host` в `application.yml`.
+`@EnableTestPostgreSQL` активирует контейнеры PostgreSQL, объявленные в `application.yml`. Для
+внешней базы объявите подключение с `container.enabled: false` и `host` в локальной конфигурации либо не
+объявляйте его в локальной конфигурации вовсе и задайте `host` в `application.yml`.
 
 ## Полный пример
 
-`bootstrap-test.yml` — контейнер:
+`application-test.yml` — контейнер:
 
 ```yaml
 integration:

@@ -17,7 +17,7 @@ import java.util.function.Supplier;
  * describes only its container: the common properties type, environment, command, readiness check
  * and the endpoint properties to publish.
  *
- * @param <C> connection properties bound during the bootstrap phase
+ * @param <C> connection properties bound during the probe
  * @param <P> container properties of the module
  */
 @Slf4j

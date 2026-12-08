@@ -17,6 +17,7 @@
 
 ### Основы
 
+* **[Миграция на 0.4.0](Migration.md)** — Перенос контейнеров из `bootstrap*.yml`, отказ от Spring Cloud.
 * **[Быстрый старт](Quick-Start.md)** — Запуск первого теста за 5 минут.
 * **[Иерархия тестов](Test-Hierarchy.md)** — Структура Container, Case, Part и правила выполнения (bean/method или
   inboundMessage).
