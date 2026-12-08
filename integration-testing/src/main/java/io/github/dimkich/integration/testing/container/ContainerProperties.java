@@ -67,6 +67,13 @@ public abstract class ContainerProperties {
     private boolean attachContainerLog = false;
 
     /**
+     * Applies libfaketime to the container so its system clock follows the time mocked by
+     * {@code @MockJavaTime}. Disabled by default: the container receives a native library, shares
+     * the IPC namespace with a helper container and cannot be reused between test runs.
+     */
+    private boolean faketime = false;
+
+    /**
      * Environment variables of the container.
      */
     private Map<String, String> env = new HashMap<>();

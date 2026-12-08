@@ -9,6 +9,7 @@ probe from the ordinary local configuration.
 * Reading `bootstrap.yml`, `bootstrap-<profile>.yml` and `bootstrap-test.yml`.
 * Module bootstrap configurations (`*ContainerBootstrapConfig`).
 * The second Spring context created for bootstrap.
+* The `@MockJavaTime#dockerImages` attribute: libfaketime is now enabled per container.
 
 ## What to Move
 
@@ -43,6 +44,24 @@ integration:
 
 `@EnableTestPostgreSQL`, `@EnableTestRedis`, `@EnableTestKafka` and `@EnableTestS3` still enable
 the containers. Without the annotation, containers do not start.
+
+### Time in Containers
+
+The `@MockJavaTime(dockerImages = ...)` attribute has been removed. Enable libfaketime in the
+container block of the connection:
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          container:
+            faketime: true
+```
+
+The flag is incompatible with `reuse-container`: a reused container cannot share the IPC
+namespace of a newly started `libfaketime-server`.
 
 ## Where Containers May Be Declared
 

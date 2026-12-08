@@ -74,8 +74,8 @@ integration:
 | `wait-log-times`       | Integer | `2`                                                  | сколько строк лога должно совпасть с regex                     |
 
 Общие настройки контейнера (`command`, `env`, `label`, `wait-timeout-in-seconds`,
-`reuse-container`, `use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`,
-`capabilities`) работают так же, как в других контейнерных модулях.
+`reuse-container`, `use-pull-always-policy`, `attach-container-log`, `faketime`, `mount-volumes`,
+`files-to-include`, `tmp-fs`, `capabilities`) работают так же, как в других контейнерных модулях.
 
 Чтобы подключиться к внешней базе вместо контейнера, задайте `host` в подключении (или на
 глобальном уровне) либо отключите контейнер явно. Probe видит всю локальную конфигурацию, поэтому

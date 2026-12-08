@@ -9,6 +9,7 @@ probe-ом до старта Spring по обычной локальной ко�
 * Чтение `bootstrap.yml`, `bootstrap-<profile>.yml` и `bootstrap-test.yml`.
 * Bootstrap-конфигурации модулей (`*ContainerBootstrapConfig`).
 * Второй Spring-контекст, который создавался для bootstrap.
+* Атрибут `@MockJavaTime#dockerImages`: libfaketime теперь включается у конкретного контейнера.
 
 ## Что перенести
 
@@ -42,6 +43,24 @@ integration:
 
 Аннотации `@EnableTestPostgreSQL`, `@EnableTestRedis`, `@EnableTestKafka` и `@EnableTestS3`
 продолжают включать контейнеры. Без аннотации контейнеры не запускаются.
+
+### Время в контейнерах
+
+Атрибут `@MockJavaTime(dockerImages = ...)` удалён. Включите libfaketime у конкретного
+контейнера:
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          container:
+            faketime: true
+```
+
+Флаг несовместим с `reuse-container`: переиспользованный контейнер не может разделять IPC
+с новым `libfaketime-server`.
 
 ## Где можно объявлять контейнеры
 

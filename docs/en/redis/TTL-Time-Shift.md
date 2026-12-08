@@ -21,6 +21,22 @@ However, the real Redis server (running in a Docker container or as an embedded 
 lives outside the JVM and continues to run according to its container's real system time.
 It has no knowledge that time has moved forward in your test.
 
+To make the Docker container clock follow the virtual time, enable libfaketime in the Redis
+container configuration:
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          container:
+            faketime: true
+```
+
+The flag works only with a Docker container: an external Redis (`container.enabled: false`)
+receives no instrumentation.
+
 ### How the Framework Solves This
 
 On every time shift in your XML test (e.g., via `addDuration="PT10S"`):

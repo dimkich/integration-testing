@@ -71,6 +71,7 @@ The default image is `redis:8.0.2-alpine` and the default port is `6379`. Contai
 | Parameter                | Type        | Default                             | Description                                                                  |
 |--------------------------|-------------|-------------------------------------|------------------------------------------------------------------------------|
 | `enabled`                | Boolean     | `true`                              | whether the container is enabled; `false` uses an external `host`            |
+| `faketime`               | Boolean     | `false`                             | mock the container system clock (libfaketime) for `@MockJavaTime`            |
 | `docker-image`           | String      | `redis:8.0.2-alpine`                | container image; overrides the default image                                 |
 | `docker-image-version`   | String      | not set                             | image version when it is configured separately                               |
 | `port`                   | Integer     | `6379`                              | Redis port inside the container                                              |
@@ -79,8 +80,8 @@ The default image is `redis:8.0.2-alpine` and the default port is `6379`. Contai
 | `wait-log-times`         | Integer     | `1`                                 | how many log lines must match the regex                                      |
 
 The common container settings (`command`, `env`, `label`, `wait-timeout-in-seconds`,
-`reuse-container`, `use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`,
-`capabilities`) work exactly as in the S3 module.
+`reuse-container`, `use-pull-always-policy`, `attach-container-log`, `faketime`, `mount-volumes`,
+`files-to-include`, `tmp-fs`, `capabilities`) work exactly as in the S3 module.
 
 To use an external Redis instead of a container, set `host` in the connection (or globally), or
 disable the container explicitly. The probe sees the whole local configuration, so an external

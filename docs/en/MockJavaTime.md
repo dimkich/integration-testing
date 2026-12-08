@@ -40,7 +40,6 @@ Annotation Attributes
 | Attribute        | Type       | Description                                                                                   | Default Value      |
 |------------------|------------|-----------------------------------------------------------------------------------------------|--------------------|
 | `value()`        | `String[]` | Prefixes of class/package names for which `System.currentTimeMillis()` calls should be mocked | `{}` (empty array) |
-| `dockerImages()` | `String[]` | Regex patterns for Testcontainers Docker image names that should have libfaketime applied.    | `{}` (empty array) |
 
 ### Details of the `value()` Attribute
 
@@ -75,39 +74,33 @@ public class MyTimeSensitiveTest {
 code or third-party libraries. For standard Java Time API mocking (`Clock`, `Instant`, `LocalDateTime`, etc.), it is
 sufficient to use `@MockJavaTime` without parameters.
 
-### Details of the `dockerImages()` Attribute
+### Time in Docker Containers
 
-This attribute enables deterministic time control inside Testcontainers Docker containers using libfaketime.
+`@MockJavaTime` moves the clock inside the JVM. To make a Docker container system clock follow the
+test's virtual time, enable `faketime` in the `container` block of the connection:
 
-When non-empty, the framework starts a shared `libfaketime-server` container, mounts libfaketime
-into the matching Testcontainers and synchronizes their system time with the test's virtual time.
-The server acknowledges an update only after the shared timestamp file has been replaced, so once
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          container:
+            faketime: true
+```
+
+The framework starts a shared `libfaketime-server` container, mounts libfaketime into containers
+with `faketime: true` and synchronizes their system time with the test's virtual time. The server
+acknowledges an update only after the shared timestamp file has been replaced, so once
 `DateTimeInit` returns the containers already observe the new time.
 
 Time setters are applied before storage setters: a Redis TTL purge runs with the container already
 at the new time and publishes `expired`/`hexpired`. See
 [TTL & Time Shift](redis/TTL-Time-Shift.md) for details.
 
-Each entry is a regular expression matched against the full Docker image name.
-
-Examples:
-
-    "redis.*" — applies libfaketime to all Redis containers.
-    "postgres.*|mysql.*" — applies to Postgres and MySQL images.
-
-**Usage Example:**
-
-```java  
-
-@MockJavaTime(
-        value = {"com.example.service"},
-        dockerImages = {"postgres.*", "redis.*"}
-)
-public class MyDatabaseTimeTest {
-  // Both Java Time and Database containers run with synchronized mocked time
-}
-
-```
+`faketime` is enabled per container and works only with Docker containers: an external service
+(`container.enabled: false`) receives no instrumentation. The flag is incompatible with
+`reuse-container`.
 
 Standard Usage Scenario
 -----------------------
@@ -282,6 +275,6 @@ Recommendations
 2. **Set time in the root Container** --- this is the standard scenario that covers most use cases.
 3. **Use `value()` only when necessary** for mocking `System.currentTimeMillis()` in your code or third-party libraries.
 4. **Use `addDuration` for time progression** inside multistep tests (`TestPart`).
-5. **Use `dockerImages()` for container-dependent tests** — synchronizes container system clocks with JVM test clocks.
+5. **Enable `container.faketime` for container-dependent tests** — synchronizes container system clocks with the JVM virtual time.
 6. **Check package name uniqueness** in `value()` --- use fully qualified names.
 7. **Do not use `<stubCall>` for time** --- use `@MockJavaTime` and `DateTimeInit` for time management.

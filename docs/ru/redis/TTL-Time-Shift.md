@@ -21,6 +21,22 @@
 JVM и продолжает жить по реальному системному времени своего контейнера. Он ничего не знает о том, что
 в вашем тесте время сдвинулось вперёд.
 
+Чтобы часы Docker-контейнера следовали за виртуальным временем, включите libfaketime в конфигурации
+контейнера Redis:
+
+```yaml
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          container:
+            faketime: true
+```
+
+Флаг действует только на Docker-контейнер: для внешнего Redis (`container.enabled: false`)
+instrumentation недоступна.
+
 ### Как фреймворк решает эту проблему?
 
 При каждом сдвиге времени в XML-тесте (например, через `addDuration="PT10S"`):

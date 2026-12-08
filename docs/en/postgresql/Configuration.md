@@ -74,8 +74,8 @@ password is `letmein`, and the database is `test_db`. Container settings:
 | `wait-log-times`       | Integer | `2`                                                  | how many log lines must match the regex                           |
 
 Common container settings (`command`, `env`, `label`, `wait-timeout-in-seconds`, `reuse-container`,
-`use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`, `capabilities`) work as in
-the other container modules.
+`use-pull-always-policy`, `attach-container-log`, `faketime`, `mount-volumes`, `files-to-include`,
+`tmp-fs`, `capabilities`) work as in the other container modules.
 
 To use an external database instead of a container, set `host` in the connection (or globally), or
 disable the container explicitly. The probe sees the whole local configuration, so an external

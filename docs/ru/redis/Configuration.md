@@ -71,6 +71,7 @@ integration:
 | Параметр               | Тип       | По умолчанию                      | Описание                                                                   |
 |------------------------|-----------|-----------------------------------|----------------------------------------------------------------------------|
 | `enabled`              | Boolean   | `true`                            | включён ли контейнер; `false` — использовать внешний `host`                |
+| `faketime`             | Boolean   | `false`                           | подменять системное время контейнера (libfaketime) под `@MockJavaTime`     |
 | `docker-image`         | String    | `redis:8.0.2-alpine`              | образ контейнера; переопределяет образ по умолчанию                        |
 | `docker-image-version` | String    | не задана                         | версия образа, если она задаётся отдельно                                  |
 | `port`                 | Integer   | `6379`                            | порт Redis внутри контейнера                                               |
@@ -79,8 +80,8 @@ integration:
 | `wait-log-times`       | Integer   | `1`                               | сколько строк лога должно совпасть с regex                                 |
 
 Общие настройки контейнера (`command`, `env`, `label`, `wait-timeout-in-seconds`, `reuse-container`,
-`use-pull-always-policy`, `mount-volumes`, `files-to-include`, `tmp-fs`, `capabilities`) работают
-так же, как в модуле S3.
+`use-pull-always-policy`, `attach-container-log`, `faketime`, `mount-volumes`, `files-to-include`,
+`tmp-fs`, `capabilities`) работают так же, как в модуле S3.
 
 Чтобы подключиться к внешнему Redis вместо контейнера, задайте `host` в подключении (или на
 глобальном уровне) либо отключите контейнер явно. Probe видит всю локальную конфигурацию, поэтому

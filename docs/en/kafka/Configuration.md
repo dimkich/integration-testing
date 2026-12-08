@@ -271,7 +271,7 @@ unknown image), the container does not start: the error asks to set `mode`. The 
 never selected automatically.
 
 Common container settings are inherited: `enabled`, `docker-image`, `command`, `env`,
-`wait-timeout-in-seconds`, `reuse-container`, `attach-container-log` and so on. Kafka-specific
+`wait-timeout-in-seconds`, `reuse-container`, `attach-container-log`, `faketime` and so on. Kafka-specific
 overrides are `mode`, `port`, `zookeeper-port`, `cluster-id`, `wait-log-message`, `wait-log-times`
 and `start-script`.
 

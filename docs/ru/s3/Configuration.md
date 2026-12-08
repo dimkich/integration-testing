@@ -97,6 +97,7 @@ integration:
 | `env`                       | Переменные окружения; переопределяют переменные пресета                                           |
 | `label`                     | Docker-метки контейнера                                                                           |
 | `attach-container-log`      | Прикреплять лог контейнера к логу теста                                                           |
+| `faketime`                  | Подменять системное время контейнера (libfaketime) под `@MockJavaTime`                            |
 | `additional-ports`          | Дополнительные открытые порты                                                                     |
 | `mount-volumes`             | Монтируемые тома                                                                                  |
 | `files-to-include`          | Файлы, копируемые в контейнер                                                                     |

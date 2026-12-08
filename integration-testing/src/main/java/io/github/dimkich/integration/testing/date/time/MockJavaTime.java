@@ -38,9 +38,9 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * }</pre>
  *
  * <p>
- * For tests that use Testcontainers, you can apply deterministic time to Docker containers
- * via {@link #dockerImages()}: specify regex patterns for image names that should receive
- * libfaketime instrumentation so that in-container time matches the mocked Java time.
+ * Docker containers that must follow the mocked time are enabled per container with
+ * {@code container.faketime: true} in the connection configuration. The framework applies
+ * libfaketime to such containers, so the OS-level time inside them matches the mocked Java time.
  * </p>
  *
  * <p>
@@ -66,25 +66,4 @@ public @interface MockJavaTime {
      * </ul>
      */
     String[] value() default {};
-
-    /**
-     * Regex patterns for Testcontainers Docker image names that should have libfaketime
-     * instrumentation applied, enabling deterministic time inside those containers.
-     * <p>
-     * When non-empty, integration-testing configures matching containers (via
-     * {@link LibFakeTimePlugin}) so that the OS-level "current time" inside the container
-     * is controlled by the test framework, aligning with the mocked Java Time API.
-     * </p>
-     * <p>
-     * Each value is a regex pattern matched against the full image name. For example:
-     * </p>
-     * <ul>
-     *     <li>{@code "redis.*"} – applies libfaketime to Redis containers;</li>
-     *     <li>{@code "postgres.*|mysql.*"} – applies to both Postgres and MySQL images.</li>
-     * </ul>
-     *
-     * @see LibFakeTimePlugin
-     * @see LibFakeTimeTracker
-     */
-    String[] dockerImages() default {};
 }

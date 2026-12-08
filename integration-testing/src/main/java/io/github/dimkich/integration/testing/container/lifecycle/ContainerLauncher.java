@@ -6,6 +6,7 @@ import io.github.dimkich.integration.testing.container.ContainerProperties;
 import io.github.dimkich.integration.testing.container.ContainerProperties.CopyFileProperties;
 import io.github.dimkich.integration.testing.container.ContainerProperties.MountVolume;
 import io.github.dimkich.integration.testing.container.ContainerProperties.TmpFs.TmpFsMount;
+import io.github.dimkich.integration.testing.date.time.LibFakeTimeContainerConfigurer;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -77,6 +78,11 @@ public class ContainerLauncher {
     public static void configureCommonsAndStart(GenericContainer<?> container,
                                                 ContainerProperties properties,
                                                 Logger logger) {
+        if (properties.isFaketime() && properties.isReuseContainer()) {
+            throw new IllegalStateException("container.faketime cannot be combined with "
+                    + "container.reuse-container: a reused container cannot share the IPC namespace "
+                    + "of a newly started libfaketime-server");
+        }
         logger.info("Starting container with Docker image: {}", container.getDockerImageName());
         GenericContainer<?> updatedContainer = container
                 .withStartupTimeout(properties.getTimeoutDuration())
@@ -121,6 +127,10 @@ public class ContainerLauncher {
         if (properties.isAttachContainerLog()) {
             updatedContainer = updatedContainer.withLogConsumer(
                     new Slf4jLogConsumer(log, true).withPrefix(container.getDockerImageName()));
+        }
+
+        if (properties.isFaketime()) {
+            LibFakeTimeContainerConfigurer.applyTo(updatedContainer);
         }
 
         startAndLogTime(updatedContainer, logger);

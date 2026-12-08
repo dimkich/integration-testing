@@ -28,7 +28,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@MockJavaTime(dockerImages = "redis.*")
+@MockJavaTime
 @RedisKeyspaceEventsAwait(events = {"expired"}, connection = "redissonConnectionFactory",
         pointcut = "t.name('io.github.dimkich.integration.testing.redis.RedisTestConfig$ExpiredKeyspaceListener')"
                 + " && m.name('onMessage')")

@@ -97,6 +97,7 @@ The `container` block inherits the common container settings:
 | `env`                       | Environment variables; override preset variables                                                                |
 | `label`                     | Docker labels for the container                                                                                 |
 | `attach-container-log`      | Attach the container log to the test log                                                                        |
+| `faketime`                  | Mock the container system clock (libfaketime) for `@MockJavaTime`                                               |
 | `additional-ports`          | Additional exposed ports                                                                                        |
 | `mount-volumes`             | Mounted volumes                                                                                                 |
 | `files-to-include`          | Files copied into the container                                                                                 |
