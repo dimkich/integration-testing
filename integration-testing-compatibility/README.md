@@ -1,7 +1,7 @@
 # Compatibility tests
 
 `integration-testing-compatibility` is a standalone Maven reactor that runs the library test
-sources against the installed `0.4.0` artifact on every supported Spring Boot line:
+sources against the installed library artifact on every supported Spring Boot line:
 `boot-3.0` … `boot-4.2`, with six cells per line (`core`, `postgresql`, `redis`, `kafka`, `s3`,
 `web`). The library is never recompiled, so the matrix checks the exact artifact users get.
 Per-line Testcontainers and Surefire overrides live in the line POMs; Boot 4 lines also need
@@ -35,6 +35,14 @@ Boot release would use:
   and `XmlWriter(Writer, Charset)`, which 2.x lacks.
 - `bcprov`, `bcutil` and `bcpkix` are always pinned to the same version.
 
+## Version
+
+The harness version and the library artifact under test share the `revision` property:
+`integration-testing.version` defaults to `${revision}`. When the library version changes,
+update `<revision>` in this POM together with the one in the library root; the 63 parent
+references in the line and cell POMs stay as `${revision}`. To run the matrix against another
+published artifact, pass `-Dintegration-testing.version=...`.
+
 ## Running
 
 ```cmd
@@ -45,7 +53,10 @@ mvn -f integration-testing-compatibility/pom.xml -T 6 -fae test
 A full run takes about 25 minutes on a 20-CPU Docker Desktop and must end with 0 failures.
 With six cells per line, `-T 6` runs a whole line at once; if a container cell flakes under load,
 rerun that cell individually. A single cell:
-`mvn -f integration-testing-compatibility/boot-3.0/boot-3.0-core/pom.xml test`.
+
+```cmd
+mvn -f integration-testing-compatibility/pom.xml -pl boot-3.0/boot-3.0-core test
+```
 
 ## Docker
 

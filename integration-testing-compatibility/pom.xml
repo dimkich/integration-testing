@@ -6,7 +6,7 @@
 
     <groupId>io.github.dimkich.integration.testing</groupId>
     <artifactId>integration-testing-compatibility</artifactId>
-    <version>0.4.0</version>
+    <version>${revision}</version>
     <packaging>pom</packaging>
 
     <name>${project.artifactId}</name>
@@ -20,7 +20,12 @@
         <maven.compiler.release>17</maven.compiler.release>
         <maven.compiler.parameters>true</maven.compiler.parameters>
 
-        <integration-testing.version>0.4.0</integration-testing.version>
+        <!--
+            CI-friendly version shared by the harness and the library artifact under
+            test; children reference it as ${revision} in their parent blocks.
+        -->
+        <revision>0.4.0</revision>
+        <integration-testing.version>${revision}</integration-testing.version>
 
         <!--
             Default Boot line; every boot-* parent overrides these. Versions that

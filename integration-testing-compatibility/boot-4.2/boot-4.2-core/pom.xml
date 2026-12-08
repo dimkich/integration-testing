@@ -7,7 +7,7 @@
     <parent>
         <groupId>io.github.dimkich.integration.testing</groupId>
         <artifactId>boot-4.2</artifactId>
-        <version>0.4.0</version>
+        <version>${revision}</version>
     </parent>
 
     <artifactId>boot-4.2-core</artifactId>
