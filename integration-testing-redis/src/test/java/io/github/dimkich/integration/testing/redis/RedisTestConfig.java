@@ -63,25 +63,31 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @Configuration
-@Import({RedisReplicationMockFacade.class, RedisReplicatorSpyProcessor.class})
+@Import({RedisReplicationMockFacade.class, RedisReplicatorSpyProcessor.class, RedisPipelineCounterProcessor.class})
 @SuppressWarnings("deprecation")
 public class RedisTestConfig {
     /** Envelope written by {@link #binaryValueSerializer} and decoded by the test schema. */
     public static final String BINARY_VALUE_ENVELOPE = "{VER(1)}{LEN(INT, BE)}{CONTENT}";
-    @Value("${integration.testing.redis.connections.redissonConnectionFactory.host}")
-    private String redisHost;
-    @Value("${integration.testing.redis.connections.redissonConnectionFactory.port}")
-    private int redisPort;
-    @Value("${integration.testing.redis.connections.redissonConnectionFactory.password:}")
-    private String redisPassword;
+    @Value("${integration.testing.redis.connections.redisson.host}")
+    private String redissonHost;
+    @Value("${integration.testing.redis.connections.redisson.port}")
+    private int redissonPort;
+    @Value("${integration.testing.redis.connections.redisson.password:}")
+    private String redissonPassword;
+    @Value("${integration.testing.redis.connections.jedis.host}")
+    private String jedisHost;
+    @Value("${integration.testing.redis.connections.jedis.port}")
+    private int jedisPort;
+    @Value("${integration.testing.redis.connections.jedis.password:}")
+    private String jedisPassword;
 
     @Bean(destroyMethod = "shutdown")
     public RedissonClient redissonClient() {
         org.redisson.config.Config config = new org.redisson.config.Config();
-        String address = String.format("redis://%s:%d", redisHost, redisPort);
+        String address = String.format("redis://%s:%d", redissonHost, redissonPort);
         config.useSingleServer()
                 .setAddress(address)
-                .setPassword(redisPassword.isEmpty() ? null : redisPassword);
+                .setPassword(redissonPassword.isEmpty() ? null : redissonPassword);
         return Redisson.create(config);
     }
 
@@ -101,9 +107,18 @@ public class RedisTestConfig {
 
     @Bean(destroyMethod = "close")
     public Jedis redisTestJedis() {
-        Jedis jedis = new Jedis(redisHost, redisPort);
-        if (!redisPassword.isEmpty()) {
-            jedis.auth(redisPassword);
+        Jedis jedis = new Jedis(redissonHost, redissonPort);
+        if (!redissonPassword.isEmpty()) {
+            jedis.auth(redissonPassword);
+        }
+        return jedis;
+    }
+
+    @Bean(destroyMethod = "close")
+    public Jedis jedisTestJedis() {
+        Jedis jedis = new Jedis(jedisHost, jedisPort);
+        if (!jedisPassword.isEmpty()) {
+            jedis.auth(jedisPassword);
         }
         return jedis;
     }
@@ -120,9 +135,9 @@ public class RedisTestConfig {
     public RedisMessageListenerContainer keyspaceListenerContainer(
             RedisConnectionFactory redissonConnectionFactory,
             StringRedisTemplate keyspaceStringRedisTemplate) {
-        try (Jedis jedis = new Jedis(redisHost, redisPort)) {
-            if (!redisPassword.isEmpty()) {
-                jedis.auth(redisPassword);
+        try (Jedis jedis = new Jedis(redissonHost, redissonPort)) {
+            if (!redissonPassword.isEmpty()) {
+                jedis.auth(redissonPassword);
             }
             jedis.configSet("notify-keyspace-events", "KEA");
         }
@@ -173,12 +188,12 @@ public class RedisTestConfig {
     @Bean
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     public RedisClientTestFacade redisClientTestFacade(
-            @Qualifier("redissonConnectionFactoryRedisClient") RedisClient redissonClient,
-            @Qualifier("jedisConnectionFactoryRedisClient") RedisClient jedisClient,
+            @Qualifier("redissonRedisClient") RedisClient redissonClient,
+            @Qualifier("jedisRedisClient") RedisClient jedisClient,
             RedisProperties redisProperties) {
         Map<String, RedisClient> clients = new LinkedHashMap<>();
-        clients.put("redissonConnectionFactory", redissonClient);
-        clients.put("jedisConnectionFactory", jedisClient);
+        clients.put("redisson", redissonClient);
+        clients.put("jedis", jedisClient);
         return new RedisClientTestFacade(clients, redisProperties);
     }
 
@@ -223,16 +238,16 @@ public class RedisTestConfig {
 
     @Bean
     public RedisConnectionFactory jedisConnectionFactory() {
-        RedisStandaloneConfiguration config = new RedisStandaloneConfiguration(redisHost, redisPort);
-        if (!redisPassword.isEmpty()) {
-            config.setPassword(redisPassword);
+        RedisStandaloneConfiguration config = new RedisStandaloneConfiguration(redissonHost, redissonPort);
+        if (!redissonPassword.isEmpty()) {
+            config.setPassword(redissonPassword);
         }
         return new JedisConnectionFactory(config);
     }
 
     @Bean
-    public RedisTestFacade<String, String> jedisFacade(Jedis redisTestJedis) {
-        return new RedisTestFacade<>(redisTestJedis, new StringRedisSerializer(), new StringRedisSerializer(),
+    public RedisTestFacade<String, String> jedisFacade(Jedis jedisTestJedis) {
+        return new RedisTestFacade<>(jedisTestJedis, new StringRedisSerializer(), new StringRedisSerializer(),
                 new StringRedisSerializer(), new StringRedisSerializer());
     }
 
@@ -335,7 +350,7 @@ public class RedisTestConfig {
     }
 
     @Bean
-    public RedisClient snapshotTestFactoryRedisClient() {
+    public RedisClient snapshotRedisClient() {
         RedisClient client = mock(RedisClient.class);
         RedisPipeline pipeline = mock(RedisPipeline.class);
         when(client.pipeline()).thenReturn(pipeline);

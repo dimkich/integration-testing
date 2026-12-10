@@ -163,6 +163,13 @@ public class Resp2RedisClient implements RedisClient {
         lock.unlock();
     }
 
+    /**
+     * @return logical database currently selected on the underlying connection
+     */
+    int getCurrentDatabase() {
+        return database;
+    }
+
     void setDatabase(int database) {
         this.database = database;
     }

@@ -7,19 +7,21 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * Represents a key-value storage initialization configuration for integration tests.
+ * Declares the content of a key-value storage for integration tests.
  * This class extends {@link io.github.dimkich.integration.testing.initialization.TestInit}
  * and provides a mechanism to initialize key-value storage systems (such as Redis, in-memory caches, etc.)
- * by clearing existing data and/or loading initial key-value pairs.
+ * with a declared set of key-value pairs.
  *
- * <p>Key-value storage initialization is useful when you need to set up test data in
- * key-value stores before running tests. The storage can be cleared and populated
- * with initial data as part of the test initialization phase.
+ * <p>A declaration is the complete content of the storage. At a container or case boundary the
+ * framework removes entries absent from the declaration and loads the declared map, so keys left
+ * by a previous test no longer exist. A declaration inside a test part only adds or updates its
+ * own keys and never deletes anything, because the framework applies parts on top of the current
+ * state. An empty declaration declares the storage empty.
  *
  * <p>Example XML configurations:
  * <pre>{@code
- * <!-- Clear storage and load initial data -->
- * <init type="keyValueStorageInit" name="redisCache" clear="true">
+ * <!-- Declare the complete storage content -->
+ * <init type="keyValueStorageInit" name="redisCache">
  *     <map>
  *         <key1 type="string">value1</key1>
  *         <key2 type="integer">42</key2>
@@ -27,19 +29,11 @@ import lombok.ToString;
  *     </map>
  * </init>
  *
- * <!-- Only load data without clearing -->
- * <init type="keyValueStorageInit" name="redisCache">
- *     <map>
- *         <user:123 type="string">John Doe</user:123>
- *         <session:abc type="string">active</session:abc>
- *     </map>
- * </init>
- *
- * <!-- Only clear storage without loading data -->
- * <init type="keyValueStorageInit" name="redisCache" clear="true"/>
+ * <!-- Declare the storage empty -->
+ * <init type="keyValueStorageInit" name="redisCache"/>
  *
  * <!-- Apply to specific test type -->
- * <init type="keyValueStorageInit" name="redisCache" applyTo="TestCase" clear="true">
+ * <init type="keyValueStorageInit" name="redisCache" applyTo="TestCase">
  *     <map>
  *         <config:timeout type="integer">5000</config:timeout>
  *     </map>
@@ -70,28 +64,17 @@ public class KeyValueStorageInit extends TestInit {
     private String name;
 
     /**
-     * Whether to clear all existing data from the storage before loading new data.
-     * If set to {@code true}, all existing key-value pairs in the storage will be removed
-     * before the data from {@code map} is loaded. If set to {@code false} or {@code null},
-     * existing data will be preserved and new data will be merged with existing entries.
-     * <p>
-     * This is serialized as an XML attribute when using Jackson XML serialization.
-     * <p>
-     * XML Example:
-     * <pre>{@code
-     * <init type="keyValueStorageInit" name="redisCache" clear="true"/>
-     * }</pre>
-     */
-    @JacksonXmlProperty(isAttribute = true)
-    private Boolean clear;
-
-    /**
-     * Map of key-value pairs to load into the storage during initialization.
+     * Map of key-value pairs that make up the declared content of the storage.
      * The keys are strings and values can be any object type (strings, numbers, booleans, etc.).
      * <p>
-     * In XML, the map is serialized as child elements where each map entry becomes an element
-     * with the key as the element name and the value as the element content. The value type
-     * is specified using the {@code type} attribute.
+     * At a container or case boundary the map replaces the storage content: the framework removes
+     * entries absent from the map and loads these entries. Inside a test part it writes only
+     * entries added or changed since the previous state. A missing or empty map declares the
+     * storage empty.
+     * <p>
+     * In XML, the map becomes child elements where each entry becomes an element with the key as
+     * the element name and the value as the element content. The {@code type} attribute specifies
+     * the value type.
      * <p>
      * XML Example:
      * <pre>{@code

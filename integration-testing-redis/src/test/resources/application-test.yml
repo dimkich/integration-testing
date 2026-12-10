@@ -2,12 +2,12 @@ integration:
   testing:
     redis:
       connections:
-        snapshotTestFactory:
-          host: ${integration.testing.redis.connections.redissonConnectionFactory.host}
-          port: ${integration.testing.redis.connections.redissonConnectionFactory.port}
-          password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
+        snapshot:
+          host: ${integration.testing.redis.connections.redisson.host}
+          port: ${integration.testing.redis.connections.redisson.port}
+          password: ${integration.testing.redis.connections.redisson.password}
           database: 0
-        redissonConnectionFactory:
+        redisson:
           container:
             password: passw
             faketime: true
@@ -64,8 +64,6 @@ integration:
                 bean-ref: redissonClient
               hash-value:
                 bean-ref: redissonClient
-            jedis:
-              ignore: true
             "[redisson.bit]":
               value:
                 type: bytes
@@ -111,11 +109,8 @@ integration:
               ignore: true
             "[redisson.await.keyspace.rename.to.count]":
               ignore: true
-        jedisConnectionFactory:
-          host: ${integration.testing.redis.connections.redissonConnectionFactory.host}
-          port: ${integration.testing.redis.connections.redissonConnectionFactory.port}
-          password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
+        jedis:
+          container:
+            password: passw
+            faketime: true
           multipleDatabases: true
-          schemas:
-            redisson:
-              ignore: true

@@ -134,6 +134,10 @@ integration:
           password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
 ```
 
+> Декларативная инициализация key-value (`KeyValueStorageInit`) рассчитана на одно
+> framework-подключение на сервер: если два хранилища смотрят в один Redis, пустая декларация
+> одного удалит ключи другого.
+
 `container.password` добавляет `--requirepass` только к команде по умолчанию. Если задан
 собственный `command`, пароль нужно добавить в команду самостоятельно. `@EnableTestRedis`
 запускает контейнер только из подключения, объявленного в локальной конфигурации; для внешнего

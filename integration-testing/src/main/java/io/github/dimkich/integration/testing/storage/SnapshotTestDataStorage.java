@@ -37,6 +37,13 @@ public abstract class SnapshotTestDataStorage implements TestDataStorage {
     protected abstract Map<String, Object> doGetCurrentValue() throws Exception;
 
     /**
+     * Called when a test starts, before the baseline is refreshed. A subclass may use it to mark
+     * the beginning of a test even when {@link #prepareForTest()} takes no new snapshot.
+     */
+    protected void beforePrepareForTest() {
+    }
+
+    /**
      * Marks this storage as changed so that the next {@link #prepareForTest()} refreshes the baseline.
      * Subclasses must call this from every operation that mutates their data. Code that mutates the
      * storage state without going through its API must call it explicitly.
@@ -47,6 +54,7 @@ public abstract class SnapshotTestDataStorage implements TestDataStorage {
 
     @Override
     public final void prepareForTest() throws Exception {
+        beforePrepareForTest();
         if (!affected) {
             return;
         }

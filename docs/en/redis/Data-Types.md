@@ -38,18 +38,27 @@ the `KeyValueStorageInit` initializer type is used:
 
 ```xml
 
-<init type="KeyValueStorageInit" name="connection_name" clear="true/false">
+<init type="KeyValueStorageInit" name="connection_name">
     <map type="LinkedHashMapStringObject">
         <!-- Your data -->
     </map>
 </init>
 ```
 
+The declaration describes the **complete content** of the connection: at a container or test case
+boundary the framework removes keys absent from the declaration and loads the declared `map`, so
+changes made by the system under test do not leak into the next case. The database is not fully
+cleared: only the extra keys are deleted. Inside a `Part` only new or changed entries of that part
+are added, so changes made by earlier parts survive. An empty declaration
+`<init type="KeyValueStorageInit" name="connection_name"/>` declares the database empty.
+
+On a repeated full declaration (for example, for every case inside a container), only new or changed
+declared keys and keys changed by the application since the previous full apply are sent over the
+network. Other declared keys are not rewritten. Keys with a TTL are always rewritten so the TTL is
+reset on every full apply.
+
 * `name` — the connection name from `integration.testing.redis.connections` (for example,
   `redissonConnectionFactory`).
-* `clear="true"` — completely clear the database before the test. When the in-memory mirror is
-  empty, the `FLUSHALL` command is not sent.
-* `clear="false"` — do not clear the database (new keys will be added or existing ones updated).
 
 The initializer supports two data formats: **Abbreviated** and **Full**.
 
@@ -61,7 +70,7 @@ In this format, the key value is written as text directly inside the `<entry>` t
 
 ```xml
 
-<init type="KeyValueStorageInit" name="redissonConnectionFactory" clear="true">
+<init type="KeyValueStorageInit" name="redissonConnectionFactory">
     <map type="LinkedHashMapStringObject">
         <!-- Will be saved as a String -->
         <entry key="global:app:status">ACTIVE</entry>
@@ -88,7 +97,7 @@ itself) and `<ttl>` (the lifetime duration) tags are placed inside:
 
 ```xml
 
-<init type="KeyValueStorageInit" name="redissonConnectionFactory" clear="true">
+<init type="KeyValueStorageInit" name="redissonConnectionFactory">
     <map type="LinkedHashMapStringObject">
 
         <!-- Example string with a 5-minute TTL -->

@@ -19,6 +19,7 @@ import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.BiConsumer;
 
@@ -66,10 +67,24 @@ public class RedisInMemoryStore {
     private final AtomicBoolean activity = new AtomicBoolean();
 
     /**
+     * Monotonic version of the mirror content. It is incremented on every mutation, so a storage
+     * can skip a full snapshot and diff when the version did not change since the baseline.
+     */
+    private final AtomicLong version = new AtomicLong();
+
+    /**
      * Marks that at least one live application command was observed since the last reset.
      */
     public void markActivity() {
         activity.set(true);
+        version.incrementAndGet();
+    }
+
+    /**
+     * @return monotonic version of the mirror content
+     */
+    public long getVersion() {
+        return version.get();
     }
 
     /**
@@ -299,6 +314,24 @@ public class RedisInMemoryStore {
     }
 
     /**
+     * Removes all given keys under one write lock.
+     *
+     * @param keys resolved key identities
+     */
+    public void removeKeys(Collection<RedisKey> keys) {
+        if (keys.isEmpty()) {
+            return;
+        }
+        markActivity();
+        lock.writeLock().lock();
+        try {
+            currentValue.keySet().removeAll(keys);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    /**
      * @param key   resolved key identity
      * @param entry entry to store (not cloned)
      */
@@ -320,6 +353,33 @@ public class RedisInMemoryStore {
         lock.readLock().lock();
         try {
             return Collections.unmodifiableMap(new LinkedHashMap<>(currentValue));
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    /**
+     * Returns the keys that are not part of {@code declaredKeys}.
+     * <p>
+     * Only the extra keys are materialized, so a storage with a large declared map does not copy
+     * the whole mirror to reconcile it.
+     *
+     * @param declaredKeys keys that the declared state contains
+     * @return keys that should be removed, empty when the mirror has no other keys
+     */
+    public List<RedisKey> findUndeclared(Set<RedisKey> declaredKeys) {
+        lock.readLock().lock();
+        try {
+            if (currentValue.isEmpty()) {
+                return List.of();
+            }
+            List<RedisKey> extra = new ArrayList<>();
+            for (RedisKey key : currentValue.keySet()) {
+                if (!declaredKeys.contains(key)) {
+                    extra.add(key);
+                }
+            }
+            return extra;
         } finally {
             lock.readLock().unlock();
         }

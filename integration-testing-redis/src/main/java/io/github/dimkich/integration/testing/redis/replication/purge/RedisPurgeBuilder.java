@@ -9,6 +9,8 @@ import io.github.dimkich.integration.testing.serde.TestSerdeContext;
 import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
 
 import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Scans in-memory Redis entries at a virtual clock and collects keys and hash fields whose TTL has expired.
@@ -46,17 +48,22 @@ public class RedisPurgeBuilder {
      */
     public void addCandidate(RedisKey redisKey, RedisEntry rootEntry) {
         int db = (redisKey.getDb() != null) ? redisKey.getDb() : defaultDb;
-        RedisDbPurgeTask dbTask = globalTask.getOrCreateDbTask(db);
         if (rootEntry.isExpired(now)) {
             // The whole key expires: per-field deletions would only repeat the same DELETE.
-            dbTask.addKey(keyCodec.serialize(redisKey.getKey()));
+            globalTask.getOrCreateDbTask(db).addKey(keyCodec.serialize(redisKey.getKey()));
             return;
         }
         if (rootEntry.getData() instanceof RedisValue structuralValue) {
             int totalSize = (structuralValue instanceof RedisHash hash) ? hash.size() : 0;
-            structuralValue.nestedEntries()
+            List<Object> expiredFields = structuralValue.nestedEntries()
                     .filter(entry -> entry.getValue().isExpired(now))
-                    .forEach(entry -> dbTask.addHashField(redisKey, entry.getKey(), totalSize));
+                    .map(Map.Entry::getKey)
+                    .toList();
+            if (expiredFields.isEmpty()) {
+                return;
+            }
+            RedisDbPurgeTask dbTask = globalTask.getOrCreateDbTask(db);
+            expiredFields.forEach(field -> dbTask.addHashField(redisKey, field, totalSize));
         }
     }
 

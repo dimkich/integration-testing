@@ -34,7 +34,8 @@ public class RedisPurgeTask {
     }
 
     /**
-     * Runs all per-database purge tasks through the framework client, one pipeline per database.
+     * Runs all per-database purge tasks through one pipeline, selecting the database before each
+     * group and returning to the connection default afterward.
      *
      * @param client framework client for the target instance
      */
@@ -43,10 +44,11 @@ public class RedisPurgeTask {
             return;
         }
 
+        @Cleanup RedisPipeline pipeline = client.pipeline();
         dbTasks.forEach((db, task) -> {
-            @Cleanup RedisPipeline pipeline = client.pipeline();
             pipeline.select(db);
             task.execute(pipeline, storageName, registry, keyCodec);
         });
+        pipeline.select(client.getDefaultDatabase());
     }
 }

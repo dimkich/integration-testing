@@ -4,25 +4,22 @@ import io.github.dimkich.integration.testing.initialization.TestInitState;
 import io.github.dimkich.integration.testing.storage.keyvalue.KeyValueDataStorage;
 import lombok.Getter;
 import lombok.ToString;
+import lombok.extern.slf4j.Slf4j;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Represents the state of key-value storage initialization for integration tests.
  * This class maintains a mapping of {@link KeyValueDataStorage} instances to their
- * corresponding {@link StorageState}, which includes the data to be loaded and
- * whether the storage should be cleared before initialization.
+ * corresponding {@link StorageState}, which holds the declared content of the storage and
+ * provides merging and difference operations for the state stack.
  * <p>
- * This state object is used during test initialization to track and merge
- * initialization configurations from multiple sources, allowing for composition
- * of initialization states across different test configurations.
- * <p>
- * The state supports merging multiple initialization configurations, where
- * later configurations can override or extend earlier ones. When merging,
- * if a storage has a clear flag set, it will clear existing data before
- * applying new data.
+ * A declaration is the complete content of the storage. Merging an empty declaration resets
+ * the accumulated content of its storage; a non-empty declaration adds or overrides entries.
+ * The difference between two states yields the entries declared since the previous state,
+ * which is how a test part applies only its own declarations.
  *
  * @author dimkich
  * @see TestInitState
@@ -31,22 +28,19 @@ import java.util.Map;
  */
 @Getter
 @ToString
+@Slf4j
 public class KeyValueStorageInitState implements TestInitState<KeyValueStorageInitState> {
     /**
-     * Map of key-value storage instances to their initialization states.
-     * Each entry associates a {@link KeyValueDataStorage} with its
-     * {@link StorageState}, which contains the data to load and whether
-     * to clear the storage before initialization.
+     * Declared content by storage. An empty entry declares the storage empty.
      */
-    private final Map<KeyValueDataStorage, StorageState> storageStates = new HashMap<>();
+    private final Map<KeyValueDataStorage, StorageState> storageStates = new LinkedHashMap<>();
 
     /**
-     * Creates a new {@code KeyValueStorageInitState} instance from a storage
-     * and initialization configuration.
+     * Creates a new state from a storage and a declaration.
      *
-     * @param storage the key-value storage instance to initialize
-     * @param init    the initialization configuration containing data and clear flag
-     * @return a new state instance containing the storage and its initialization state
+     * @param storage  the key-value storage to initialize
+     * @param init     the initialization configuration
+     * @return a state instance containing the storage and its declared content
      */
     static KeyValueStorageInitState of(KeyValueDataStorage storage, KeyValueStorageInit init) {
         KeyValueStorageInitState state = new KeyValueStorageInitState();
@@ -55,17 +49,25 @@ public class KeyValueStorageInitState implements TestInitState<KeyValueStorageIn
     }
 
     /**
+     * Creates a state that declares the storage empty.
+     *
+     * @param storage the key-value storage to declare empty
+     * @return a state instance containing an empty declaration for the storage
+     */
+    static KeyValueStorageInitState empty(KeyValueDataStorage storage) {
+        KeyValueStorageInitState state = new KeyValueStorageInitState();
+        state.storageStates.put(storage, new StorageState());
+        return state;
+    }
+
+    /**
      * Merges this state with another state instance.
      * <p>
      * For each storage in the provided state:
      * <ul>
-     *   <li>If the storage doesn't exist in this state, it is added with its state</li>
+     *   <li>If the storage does not exist in this state, its state is copied</li>
      *   <li>If the storage already exists, its state is merged with the existing state</li>
      * </ul>
-     * <p>
-     * The merge operation allows combining initialization configurations from
-     * multiple sources, with later configurations potentially overriding or
-     * extending earlier ones.
      *
      * @param state the state to merge with this state
      * @return this state instance after merging (for method chaining)
@@ -73,17 +75,14 @@ public class KeyValueStorageInitState implements TestInitState<KeyValueStorageIn
     @Override
     public KeyValueStorageInitState merge(KeyValueStorageInitState state) {
         for (Map.Entry<KeyValueDataStorage, StorageState> entry : state.storageStates.entrySet()) {
-            storageStates.compute(entry.getKey(), (k, v) -> v == null ? entry.getValue() : v.merge(entry.getValue()));
+            storageStates.compute(entry.getKey(),
+                    (k, v) -> v == null ? entry.getValue().copy() : v.merge(entry.getValue()));
         }
         return this;
     }
 
     /**
      * Creates a deep copy of this state instance.
-     * <p>
-     * The copy includes all storage states, and each storage state is also
-     * deeply copied, ensuring that modifications to the copy do not affect
-     * the original state.
      *
      * @return a new state instance that is a deep copy of this state
      */
@@ -95,93 +94,99 @@ public class KeyValueStorageInitState implements TestInitState<KeyValueStorageIn
     }
 
     /**
-     * Represents the initialization state for a single key-value storage.
-     * This includes the data to be loaded (as a map of key-value pairs) and
-     * a flag indicating whether the storage should be cleared before loading data.
+     * Applies the accumulated declarations to their storages.
      * <p>
-     * The state supports merging operations where:
-     * <ul>
-     *   <li>If the merged state has {@code clear} set to {@code true}, the current
-     *       state's clear flag is set and any existing map data is cleared</li>
-     *   <li>If the merged state has map data, it is merged into the current map,
-     *       with entries from the merged state potentially overriding existing entries</li>
-     * </ul>
+     * A full apply makes the declaration authoritative: the storage removes entries absent from it
+     * and restores the declared entries. An additive apply, used by test parts, writes only the
+     * entries declared since the previous state.
+     *
+     * @param previous         previously applied state, used by an additive apply
+     * @param removeUnexpected whether entries absent from the declaration are removed
+     * @throws Exception if applying a declaration fails
+     */
+    public void apply(KeyValueStorageInitState previous, boolean removeUnexpected) throws Exception {
+        for (Map.Entry<KeyValueDataStorage, StorageState> entry : storageStates.entrySet()) {
+            StorageState state = entry.getValue();
+            StorageState previousState = previous == null ? null : previous.storageStates.get(entry.getKey());
+            Map<Object, Object> changed = previousState == null
+                    ? state.getMap() : state.difference(previousState);
+            log.debug("Storage {} is applied: removeUnexpected={}, declared={}, changed={}",
+                    entry.getKey().getName(), removeUnexpected, state.getMap().size(), changed.size());
+            entry.getKey().applyInit(state.getMap(), changed, removeUnexpected);
+        }
+    }
+
+    /**
+     * Declared content of a single key-value storage.
+     * <p>
+     * The map is the complete content declared by the accumulated inits. An empty map is an
+     * authoritative declaration of emptiness, not an absent declaration.
      */
     @Getter
     static class StorageState {
         /**
-         * Map of key-value pairs to load into the storage.
-         * Keys are strings and values can be any object type.
-         * If {@code null}, no data will be loaded.
+         * Declared key-value pairs; never {@code null}.
          */
-        private Map<Object, Object> map;
+        private Map<Object, Object> map = new LinkedHashMap<>();
 
         /**
-         * Whether to clear all existing data from the storage before loading new data.
-         * If {@code true}, the storage will be cleared before the data from {@code map}
-         * is loaded.
-         */
-        private boolean clear;
-
-        /**
-         * Creates a new {@code StorageState} instance from an initialization configuration.
+         * Creates a storage state from an initialization configuration.
          *
-         * @param init the initialization configuration containing data and clear flag
-         * @return a new storage state instance initialized with the configuration data
+         * @param init the initialization configuration
+         * @return a storage state with a copy of the declared map
          */
         @SuppressWarnings("unchecked")
         static StorageState of(KeyValueStorageInit init) {
             StorageState storageState = new StorageState();
-            storageState.map = (Map<Object, Object>) init.getMap();
-            storageState.clear = init.getClear() != null && init.getClear();
+            if (init.getMap() != null) {
+                storageState.map = new LinkedHashMap<>((Map<Object, Object>) init.getMap());
+            }
             return storageState;
         }
 
         /**
-         * Merges this storage state with another storage state.
+         * Merges another declaration into this state.
          * <p>
-         * The merge operation:
-         * <ul>
-         *   <li>If the provided state has {@code clear} set to {@code true}, sets this
-         *       state's clear flag to {@code true} and clears any existing map data</li>
-         *   <li>If the provided state has map data, merges it into this state's map.
-         *       If this state's map is {@code null}, creates a new {@link LinkedHashMap}.
-         *       Entries from the provided state will override existing entries with
-         *       the same keys</li>
-         * </ul>
+         * An empty declaration replaces the accumulated content, because it declares the storage
+         * empty; a non-empty declaration overrides entries with the same keys.
          *
-         * @param state the storage state to merge with this state
-         * @return this storage state instance after merging (for method chaining)
+         * @param state the storage state to merge
+         * @return this storage state after merging (for method chaining)
          */
         StorageState merge(StorageState state) {
-            if (state.clear) {
-                clear = true;
-                if (map != null) {
-                    map.clear();
-                }
-            }
-            if (state.map != null) {
-                map = map == null ? new LinkedHashMap<>() : map;
+            if (state.map.isEmpty()) {
+                map.clear();
+            } else {
                 map.putAll(state.map);
             }
             return this;
         }
 
         /**
-         * Creates a deep copy of this storage state instance.
-         * <p>
-         * The copy includes a deep copy of the map (if present) and copies the clear flag.
-         * Modifications to the copy's map will not affect the original map.
+         * Returns the entries declared since the previous state.
          *
-         * @return a new storage state instance that is a deep copy of this state
+         * @param previous previous declared state
+         * @return new or changed entries
+         */
+        Map<Object, Object> difference(StorageState previous) {
+            Map<Object, Object> difference = new LinkedHashMap<>();
+            map.forEach((key, value) -> {
+                Object previousValue = previous.map.get(key);
+                if (previousValue != value && !Objects.equals(value, previousValue)) {
+                    difference.put(key, value);
+                }
+            });
+            return difference;
+        }
+
+        /**
+         * Creates a copy of this storage state.
+         *
+         * @return a copy with the same declared entries
          */
         StorageState copy() {
             StorageState copy = new StorageState();
-            if (map != null) {
-                copy.map = new LinkedHashMap<>();
-                copy.map.putAll(map);
-            }
-            copy.clear = clear;
+            copy.map.putAll(map);
             return copy;
         }
     }

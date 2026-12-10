@@ -142,7 +142,7 @@ instrumentation недоступна.
 <test type="Container">
     <!-- Устанавливаем фиксированное стартовое время для всего файла -->
     <init type="DateTimeInit" dateTime="2026-05-24T12:00:00.000Z" />
-    <init type="KeyValueStorageInit" name="redissonConnectionFactory" clear="true" />
+    <init type="KeyValueStorageInit" name="redissonConnectionFactory" />
 
     <test type="Case" name="Тестирование вытеснения сессии по истечении времени">
         <!-- Настраиваем сдвиг времени на 10 секунд на каждом шаге (Part) -->

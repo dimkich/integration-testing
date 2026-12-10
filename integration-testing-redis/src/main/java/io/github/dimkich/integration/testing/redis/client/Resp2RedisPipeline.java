@@ -47,7 +47,8 @@ final class Resp2RedisPipeline implements RedisPipeline {
     private final List<byte[]> hashTtl = new ArrayList<>();
 
     private int pending;
-    private int queuedDatabase = Integer.MIN_VALUE;
+    /** Database the pipeline has selected; starts from the connection's current database. */
+    private int database;
     /** First Redis error reply of the batch; reported on flush once every reply has been drained. */
     private String firstError;
     /** Set when the transport fails: the batch is unusable and {@link #close()} must not flush. */
@@ -58,14 +59,18 @@ final class Resp2RedisPipeline implements RedisPipeline {
         this.owner = owner;
         this.batch = batch;
         this.batchSize = batchSize;
+        this.database = owner.getCurrentDatabase();
     }
 
     @Override
     public void select(int database) {
+        if (this.database == database) {
+            return;
+        }
         // Pending field TTLs belong to the database that was active when they were queued,
         // so send them before switching; otherwise the final EVAL runs in the wrong database.
         postHashTtl();
-        queuedDatabase = database;
+        this.database = database;
         post(Resp2RedisClient.command(SELECT, Resp2RedisClient.ascii(database)));
     }
 
@@ -180,9 +185,8 @@ final class Resp2RedisPipeline implements RedisPipeline {
             postHashTtl();
         }
         drain();
-        if (queuedDatabase != Integer.MIN_VALUE) {
-            owner.setDatabase(queuedDatabase);
-            queuedDatabase = Integer.MIN_VALUE;
+        if (owner.getCurrentDatabase() != database) {
+            owner.setDatabase(database);
         }
         throwIfFailed();
     }

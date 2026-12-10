@@ -134,6 +134,10 @@ integration:
           password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
 ```
 
+> Declarative key-value initialization (`KeyValueStorageInit`) assumes one framework connection per
+> server: when two storages point to the same Redis, an empty declaration of one deletes the keys of
+> the other.
+
 `container.password` adds `--requirepass` only to the default command. When a custom `command` is
 set, add the password to the command yourself. `@EnableTestRedis` starts a container only from a
 connection declared in the local configuration; set `host` for an external server.

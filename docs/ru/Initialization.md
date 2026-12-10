@@ -530,14 +530,24 @@ xml
 
 ### 8. KeyValueStorageInit --- Инициализация key-value хранилища
 
-**Назначение:** Очистка и загрузка данных в key-value хранилища (Redis, in-memory cache).
+**Назначение:** Декларативная инициализация key-value хранилищ (Redis, in-memory cache).
+
+Объявление описывает **полное содержимое** хранилища, так же как `S3StorageInit` и `SqlStorageInit`:
+
+* контейнер или `Case` --- удаляются записи, отсутствующие в объявлении, и загружается объявленный `map`;
+* `Part` --- в хранилище добавляются только новые или изменённые записи части, прежние изменения сохраняются;
+* пустое объявление (`<init .../>` без `map`) объявляет хранилище пустым.
+
+При повторном полном применении пересылаются только новые или изменённые declared-записи и
+записи, которые меняло приложение с прошлого применения; неизменённые declared-ключи не
+перезаписываются. Ключи с TTL перезаписываются всегда, чтобы TTL сбрасывался.
 
 #### Примеры
 
 ```
 xml
-<!-- Очистить и загрузить данные -->
-<init type="KeyValueStorageInit" name="redisCache" clear="true">
+<!-- Объявить полное содержимое хранилища -->
+<init type="KeyValueStorageInit" name="redisCache">
     <map type="LinkedHashMapStringObject">
         <entry key="user_123">John Doe</entry>
         <entry key="config_timeout" type="Integer">5000</entry>
@@ -549,19 +559,21 @@ xml
 
 ```
 xml
-<!-- Только загрузить данные без очистки -->
-<init type="KeyValueStorageInit" name="localCache">
-    <map type="LinkedHashMapStringObject">
-        <entry key="feature_enabled" type="Boolean">true</entry>
-    </map>
-</init>
+<!-- Объявить хранилище пустым -->
+<init type="KeyValueStorageInit" name="redisCache"/>
 
 ```
 
 ```
 xml
-<!-- Только очистить хранилище -->
-<init type="KeyValueStorageInit" name="redisCache" clear="true"/>
+<!-- В Part добавить или изменить только свои записи -->
+<test type="Part" name="Добавить настройку">
+    <init type="KeyValueStorageInit" name="redisCache">
+        <map type="LinkedHashMapStringObject">
+            <entry key="feature_enabled" type="Boolean">true</entry>
+        </map>
+    </init>
+</test>
 
 ```
 
@@ -570,8 +582,8 @@ xml
 | Атрибут | Описание                                                |
 |---------|---------------------------------------------------------|
 | `name`  | Имя хранилища (совпадает с бином `KeyValueDataStorage`) |
-| `clear` | Очистить все данные перед загрузкой                     |
-| `map`   | Ключ-значение пары для загрузки                         |
+| `map`   | Полное содержимое хранилища                             |
+
 
 #### Формат ключей в map
 
@@ -581,7 +593,7 @@ xml
 ```
 xml
 <!-- ✅ Правильно: через LinkedHashMapStringObject с атрибутом key -->
-<init type="KeyValueStorageInit" name="redisCache" clear="true">
+<init type="KeyValueStorageInit" name="redisCache">
     <map type="LinkedHashMapStringObject">
         <entry key="user:123">John Doe</entry>
         <entry key="user:456">Jane Doe</entry>
@@ -591,7 +603,7 @@ xml
 </init>
 
 <!-- ❌ Ошибка: двоеточие в имени тега -->
-<init type="KeyValueStorageInit" name="redisCache" clear="true">
+<init type="KeyValueStorageInit" name="redisCache">
     <map>
         <user:123>John Doe</user:123>
     </map>
@@ -834,7 +846,7 @@ currentState = currentState.merge(newState);
 | `BeanInit`            | Все бины добавляются в набор                      |
 | `StubInit`            | Последнее значение `resetAll` побеждает           |
 | `SqlStorageInit`      | Таблицы объединяются, состояние сравнивается      |
-| `KeyValueStorageInit` | `clear=true` очищает, `map` объединяется          |
+| `KeyValueStorageInit` | Пустая декларация удаляет всё, `map` — слияние    |
 
 `addDuration` суммируется с текущей базой `dateTime`.
 

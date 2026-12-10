@@ -38,18 +38,27 @@
 
 ```xml
 
-<init type="KeyValueStorageInit" name="имя_подключения" clear="true/false">
+<init type="KeyValueStorageInit" name="имя_подключения">
     <map type="LinkedHashMapStringObject">
         <!-- Ваши данные -->
     </map>
 </init>
 ```
 
+Объявление описывает **полное содержимое** подключения: на границе контейнера или тест-кейса
+из базы удаляются ключи, отсутствующие в объявлении, и загружается объявленный `map`; изменения,
+сделанные системой под тестом, не переходят в следующий кейс. Полная очистка базы при этом не
+выполняется --- удаляются только лишние ключи. Внутри `Part` в базу добавляются только новые или
+изменённые записи этой части, поэтому изменения предыдущих частей сохраняются. Пустое объявление
+`<init type="KeyValueStorageInit" name="имя_подключения"/>` объявляет базу пустой.
+
+При повторном полном объявлении (например, для каждого кейса внутри контейнера) по сети
+пересылаются только новые или изменённые declared-ключи и ключи, которые приложение меняло с
+прошлого полного применения. Остальные declared-ключи не перезаписываются. Ключи с TTL
+перезаписываются всегда, чтобы TTL сбрасывался на каждом полном применении.
+
 * `name` — имя подключения из `integration.testing.redis.connections` (например,
   `redissonConnectionFactory`).
-* `clear="true"` — очистить базу перед тестом. Если in-memory mirror пуст, команда `FLUSHALL` не
-  отправляется.
-* `clear="false"` — не очищать базу (новые ключи допишутся или обновят существующие).
 
 Инициализатор поддерживает два формата записи данных: **Сокращённый** и **Полный**.
 
@@ -61,7 +70,7 @@
 
 ```xml
 
-<init type="KeyValueStorageInit" name="redissonConnectionFactory" clear="true">
+<init type="KeyValueStorageInit" name="redissonConnectionFactory">
     <map type="LinkedHashMapStringObject">
         <!-- Будет сохранено как строка (String) -->
         <entry key="global:app:status">ACTIVE</entry>
@@ -88,7 +97,7 @@
 
 ```xml
 
-<init type="KeyValueStorageInit" name="redissonConnectionFactory" clear="true">
+<init type="KeyValueStorageInit" name="redissonConnectionFactory">
     <map type="LinkedHashMapStringObject">
 
         <!-- Пример строки с временем жизни 5 минут -->

@@ -17,7 +17,10 @@ import java.util.Map;
 public interface RedisPipeline extends Closeable {
 
     /**
-     * Queues {@code SELECT}.
+     * Selects the database used by the commands that follow.
+     * <p>
+     * The command is skipped when the pipeline already targets the database, so callers may
+     * select the same database before every group without adding a round trip.
      *
      * @param database zero-based database index
      */

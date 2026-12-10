@@ -4,6 +4,9 @@ import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.message.TestMessages;
 import io.github.dimkich.integration.testing.redis.RedisKeyspaceEventsAwait;
+import io.github.dimkich.integration.testing.redis.RedisKeyValueRemover;
+import io.github.dimkich.integration.testing.redis.RedisKeyValueSeeder;
+import io.github.dimkich.integration.testing.redis.RedisKeyValueWriter;
 import io.github.dimkich.integration.testing.redis.RedisTestDataStorage;
 import io.github.dimkich.integration.testing.redis.RedisWaitCompletion;
 import io.github.dimkich.integration.testing.redis.accessor.*;
@@ -185,6 +188,9 @@ public class RedisConfig {
                 register(registry, beans.syncState, createSyncStateDef(beans));
                 register(registry, beans.barrier, createBarrierDef(beans));
                 register(registry, beans.memStore, createMemStoreDef(beans));
+                register(registry, beans.keyValueWriter, createKeyValueWriterDef(beans));
+                register(registry, beans.keyValueRemover, createKeyValueRemoverDef(beans));
+                register(registry, beans.keyValueSeeder, createKeyValueSeederDef(beans));
                 register(registry, beans.storage, createStorageDef(beans));
                 register(registry, beans.delegator, createDelegatorDef(beans));
                 register(registry, beans.replicator, createReplicatorDef(beans));
@@ -263,8 +269,47 @@ public class RedisConfig {
                     .getBeanDefinition();
             def.setAutowireMode(AbstractBeanDefinition.AUTOWIRE_CONSTRUCTOR);
             def.getConstructorArgumentValues().addIndexedArgumentValue(0, beans.name);
+            def.getConstructorArgumentValues().addIndexedArgumentValue(1, new RuntimeBeanReference(beans.memStore));
+            def.getConstructorArgumentValues().addIndexedArgumentValue(2,
+                    new RuntimeBeanReference(beans.keyValueSeeder));
+            return def;
+        }
+
+        private BeanDefinition createKeyValueWriterDef(BeanNames beans) {
+            AbstractBeanDefinition def = BeanDefinitionBuilder
+                    .genericBeanDefinition(RedisKeyValueWriter.class)
+                    .getBeanDefinition();
+            def.setAutowireMode(AbstractBeanDefinition.AUTOWIRE_CONSTRUCTOR);
+            def.getConstructorArgumentValues().addIndexedArgumentValue(0, beans.name);
+            def.getConstructorArgumentValues().addIndexedArgumentValue(1, new RuntimeBeanReference(beans.client));
+            return def;
+        }
+
+        private BeanDefinition createKeyValueRemoverDef(BeanNames beans) {
+            AbstractBeanDefinition def = BeanDefinitionBuilder
+                    .genericBeanDefinition(RedisKeyValueRemover.class)
+                    .getBeanDefinition();
+            def.setAutowireMode(AbstractBeanDefinition.AUTOWIRE_CONSTRUCTOR);
+            def.getConstructorArgumentValues().addIndexedArgumentValue(0, beans.name);
             def.getConstructorArgumentValues().addIndexedArgumentValue(1, new RuntimeBeanReference(beans.client));
             def.getConstructorArgumentValues().addIndexedArgumentValue(2, new RuntimeBeanReference(beans.memStore));
+            return def;
+        }
+
+        private BeanDefinition createKeyValueSeederDef(BeanNames beans) {
+            AbstractBeanDefinition def = BeanDefinitionBuilder
+                    .genericBeanDefinition(RedisKeyValueSeeder.class)
+                    .getBeanDefinition();
+            def.setAutowireMode(AbstractBeanDefinition.AUTOWIRE_CONSTRUCTOR);
+            def.getConstructorArgumentValues().addIndexedArgumentValue(0, beans.name);
+            def.getConstructorArgumentValues().addIndexedArgumentValue(1, new RuntimeBeanReference(beans.client));
+            def.getConstructorArgumentValues().addIndexedArgumentValue(2, new RuntimeBeanReference(beans.memStore));
+            def.getConstructorArgumentValues().addIndexedArgumentValue(3,
+                    new RuntimeBeanReference(RedisDataSchemaRegistry.class));
+            def.getConstructorArgumentValues().addIndexedArgumentValue(4,
+                    new RuntimeBeanReference(beans.keyValueWriter));
+            def.getConstructorArgumentValues().addIndexedArgumentValue(5,
+                    new RuntimeBeanReference(beans.keyValueRemover));
             return def;
         }
 
@@ -353,6 +398,12 @@ public class RedisConfig {
         final String barrier;
         /** In-memory store bean name ({@code name + "InMemoryStore"}). */
         final String memStore;
+        /** Key-value seeder bean name ({@code name + "KeyValueSeeder"}). */
+        final String keyValueSeeder;
+        /** Key-value writer bean name ({@code name + "KeyValueWriter"}). */
+        final String keyValueWriter;
+        /** Key-value remover bean name ({@code name + "KeyValueRemover"}). */
+        final String keyValueRemover;
         /** Test data storage bean name ({@code name + "TestDataStorage"}). */
         final String storage;
         /** Replicator bean name ({@code name + "Replicator"}). */
@@ -384,6 +435,9 @@ public class RedisConfig {
             this.syncState = name + "SyncState";
             this.barrier = name + "SyncBarrier";
             this.memStore = name + "InMemoryStore";
+            this.keyValueSeeder = name + "KeyValueSeeder";
+            this.keyValueWriter = name + "KeyValueWriter";
+            this.keyValueRemover = name + "KeyValueRemover";
             this.storage = name + "TestDataStorage";
             this.replicator = name + "Replicator";
             this.delegator = name + "SyncStateDelegator";

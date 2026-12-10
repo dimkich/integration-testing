@@ -29,14 +29,14 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @MockJavaTime
-@RedisKeyspaceEventsAwait(events = {"expired"}, connection = "redissonConnectionFactory",
+@RedisKeyspaceEventsAwait(events = {"expired"}, connection = "redisson",
         pointcut = "t.name('io.github.dimkich.integration.testing.redis.RedisTestConfig$ExpiredKeyspaceListener')"
                 + " && m.name('onMessage')")
-@RedisKeyspaceEventsAwait(events = {"del"}, connection = "redissonConnectionFactory",
+@RedisKeyspaceEventsAwait(events = {"del"}, connection = "redisson",
         pointcut = "t.name('io.github.dimkich.integration.testing.redis.RedisTestConfig$DeletedKeyspaceListener')"
                 + " && m.name('onMessage')")
 @RedisKeyspaceEventsAwait(events = {"set", "hset", "lpush", "sadd", "zadd", "expire", "persist",
-        "rename_from", "rename_to"}, connection = "redissonConnectionFactory",
+        "rename_from", "rename_to"}, connection = "redisson",
         pointcut = "t.name('io.github.dimkich.integration.testing.redis.RedisTestConfig$EventKeyspaceListener')"
                 + " && m.name('onMessage')")
 @EnableTestRedis

@@ -145,7 +145,7 @@ Below is a ready-to-use XML scenario demonstrating key expiration testing.
 <test type="Container">
     <!-- Set a fixed starting time for the entire file -->
     <init type="DateTimeInit" dateTime="2026-05-24T12:00:00.000Z" />
-    <init type="KeyValueStorageInit" name="redissonConnectionFactory" clear="true" />
+    <init type="KeyValueStorageInit" name="redissonConnectionFactory" />
 
     <test type="Case" name="Testing session expiration by TTL">
         <!-- Configure a 10-second time shift on each step (Part) -->

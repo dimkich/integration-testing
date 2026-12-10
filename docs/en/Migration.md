@@ -63,6 +63,19 @@ integration:
 The flag is incompatible with `reuse-container`: a reused container cannot share the IPC
 namespace of a newly started `libfaketime-server`.
 
+### Key-Value Initialization
+
+The `clear` attribute of `KeyValueStorageInit` has been removed. A declaration now describes the
+complete content of the storage, like `S3StorageInit` and `SqlStorageInit`:
+
+* a container or `Case` removes entries absent from the declaration and loads the declared `map`;
+* a `Part` only adds new or changed entries of that part;
+* an empty `<init type="KeyValueStorageInit" name="..."/>` declaration declares the storage empty.
+
+Remove `clear="true"` from test XML: the behavior does not change. The former `clear="false"`
+mode (load data without clearing) is gone: at a case boundary the storage is always restored to
+the declared state.
+
 ## Where Containers May Be Declared
 
 The probe reads only the local part of the configuration:

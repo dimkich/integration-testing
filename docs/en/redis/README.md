@@ -103,7 +103,7 @@ Create the file `src/test/resources/tests/redis-user.xml`. In this example we wi
 <!-- @formatter:off -->
 <test type="Container">
     <!-- Clear the Redis database before running the test -->
-    <init type="KeyValueStorageInit" name="redissonConnectionFactory" clear="true" />
+    <init type="KeyValueStorageInit" name="redissonConnectionFactory" />
 
     <test type="Case" name="Testing sessions in Redis">
         

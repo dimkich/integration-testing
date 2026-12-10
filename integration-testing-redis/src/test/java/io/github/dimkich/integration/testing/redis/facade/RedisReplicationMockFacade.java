@@ -22,11 +22,11 @@ import static org.mockito.Mockito.mock;
 public class RedisReplicationMockFacade {
     private final TestDataStorages testDataStorages;
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    private final RedisSyncStateDelegator snapshotTestFactorySyncStateDelegator;
+    private final RedisSyncStateDelegator snapshotSyncStateDelegator;
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    private final RedisSyncState snapshotTestFactorySyncState;
+    private final RedisSyncState snapshotSyncState;
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    private final RedisSyncBarrier snapshotTestFactorySyncBarrier;
+    private final RedisSyncBarrier snapshotSyncBarrier;
     private final RedisProperties redisProperties;
     private final Replicator replicatorMock = mock(Replicator.class);
 
@@ -34,9 +34,9 @@ public class RedisReplicationMockFacade {
 
     @PostConstruct
     public void init() {
-        snapshotTestFactorySyncStateDelegator.switchToSnapshot();
+        snapshotSyncStateDelegator.switchToSnapshot();
         isStreamMode = false;
-        testDataStorages.getTestDataStorage("snapshotTestFactory", RedisTestDataStorage.class).markAffected();
+        testDataStorages.getTestDataStorage("snapshot", RedisTestDataStorage.class).markAffected();
     }
 
     @SneakyThrows
@@ -49,15 +49,15 @@ public class RedisReplicationMockFacade {
             return;
         }
         if (event instanceof Command && !isStreamMode) {
-            snapshotTestFactorySyncStateDelegator.switchToStream();
+            snapshotSyncStateDelegator.switchToStream();
             isStreamMode = true;
         } else if (!(event instanceof Command) && isStreamMode) {
-            snapshotTestFactorySyncStateDelegator.switchToSnapshot();
+            snapshotSyncStateDelegator.switchToSnapshot();
             isStreamMode = false;
         }
 
-        snapshotTestFactorySyncStateDelegator.onEvent(replicatorMock, event);
-        snapshotTestFactorySyncState.throwFatalError();
-        snapshotTestFactorySyncBarrier.triggerAndAwait(redisProperties.getSyncBarrierTimeoutMs());
+        snapshotSyncStateDelegator.onEvent(replicatorMock, event);
+        snapshotSyncState.throwFatalError();
+        snapshotSyncBarrier.triggerAndAwait(redisProperties.getSyncBarrierTimeoutMs());
     }
 }

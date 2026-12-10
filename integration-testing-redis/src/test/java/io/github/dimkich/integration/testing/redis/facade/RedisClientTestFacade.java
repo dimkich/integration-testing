@@ -53,6 +53,26 @@ public class RedisClientTestFacade {
         return client(connection).getDefaultDatabase();
     }
 
+    /**
+     * @return number of pipelines opened by the framework client since the last reset
+     */
+    public long pipelineCount(String connection) {
+        return pipelineCounter(connection).pipelineCount();
+    }
+
+    /** Resets the pipeline counter of the framework client. */
+    public void resetPipelineCount(String connection) {
+        pipelineCounter(connection).resetPipelineCount();
+    }
+
+    private RedisPipelineCounter pipelineCounter(String connection) {
+        RedisClient client = client(connection);
+        if (client instanceof RedisPipelineCounter counter) {
+            return counter;
+        }
+        throw new IllegalStateException("Redis client [" + connection + "] is not counted");
+    }
+
     public String execute(String connection, String command, String... args) {
         byte[][] rawArgs = new byte[args.length][];
         for (int i = 0; i < args.length; i++) {

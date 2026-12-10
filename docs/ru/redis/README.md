@@ -104,7 +104,7 @@ spring:
 <!-- @formatter:off -->
 <test type="Container">
     <!-- Очищаем базу данных Redis перед запуском теста -->
-    <init type="KeyValueStorageInit" name="redissonConnectionFactory" clear="true" />
+    <init type="KeyValueStorageInit" name="redissonConnectionFactory" />
 
     <test type="Case" name="Тестирование сессий в Redis">
         
