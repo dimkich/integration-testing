@@ -1,6 +1,5 @@
 package io.github.dimkich.integration.testing.zookeeper.config;
 
-import io.github.dimkich.integration.testing.container.lifecycle.ContainerShutdownParticipant;
 import io.github.dimkich.integration.testing.zookeeper.client.ZookeeperClient;
 import io.github.dimkich.integration.testing.zookeeper.storage.ZookeeperChangeTracker;
 import lombok.extern.slf4j.Slf4j;
@@ -20,12 +19,12 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
- * Closes ZooKeeper clients before the container probe stops their container.
+ * Closes ZooKeeper clients before the context releases their container.
  * <p>
- * The probe releases containers in its own {@link ContextClosedEvent} listener. That listener has
- * the lowest precedence, so this listener runs first and closes the session while the server is
- * still available. Otherwise, an open client would reconnect to the stopped container and delay
- * the Spring context shutdown.
+ * The container registry releases the containers of a context when the context is destroyed,
+ * after all ordinary beans. This listener runs on {@link ContextClosedEvent} with the highest
+ * precedence, so the session is closed while the server is still available. Otherwise, an open
+ * client would reconnect to the stopped container and delay the Spring context shutdown.
  * <p>
  * Change trackers are closed first: their {@code @PreDestroy} removes the framework barrier znode
  * while the client can still write it. Raw {@link ZooKeeper} beans of the application or the test
@@ -34,12 +33,10 @@ import java.util.function.Consumer;
  * no framework request deadline and can otherwise hold the context close for the session timeout.
  * A bean that has not been created yet is not instantiated just to close it.
  * <p>
- * The same cleanup is invoked by {@link ContainerShutdownParticipant} when the JUnit session
- * closes its containers, so an unreachable context shutdown hook cannot leave an open client
- * behind. Both paths are idempotent.
+ * The cleanup is idempotent: bean destruction closes the clients again.
  */
 @Slf4j
-public class ZookeeperShutdownListener implements SmartApplicationListener, ContainerShutdownParticipant {
+public class ZookeeperShutdownListener implements SmartApplicationListener {
 
     /**
      * Raw application clients have no framework request timeout. Closing a disconnected raw
@@ -80,7 +77,9 @@ public class ZookeeperShutdownListener implements SmartApplicationListener, Cont
         beforeContainerStop();
     }
 
-    @Override
+    /**
+     * Closes the change trackers and the clients of the context being closed.
+     */
     public void beforeContainerStop() {
         closeChangeTrackers();
         closeClients();

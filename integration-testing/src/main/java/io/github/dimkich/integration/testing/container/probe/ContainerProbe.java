@@ -3,7 +3,6 @@ package io.github.dimkich.integration.testing.container.probe;
 import io.github.dimkich.integration.testing.config.DefaultsPropertiesLoader;
 import io.github.dimkich.integration.testing.container.NamedContainerProvider;
 import io.github.dimkich.integration.testing.container.NamedContainerProviders;
-import io.github.dimkich.integration.testing.container.lifecycle.ContainerContexts;
 import io.github.dimkich.integration.testing.container.lifecycle.ContainerHandle;
 import io.github.dimkich.integration.testing.container.lifecycle.ContainerRegistry;
 import io.github.dimkich.integration.testing.execution.TestExecutionPool;
@@ -167,15 +166,15 @@ public class ContainerProbe {
     }
 
     /**
-     * Closes the clients of the live application contexts and stops every container left in the
-     * registry. Called when the JUnit session closes.
+     * Stops the containers that no application context acquired. Called when the JUnit session
+     * closes.
      * <p>
-     * The contexts are notified before the containers stop, so an open client never tries to
-     * reconnect to a stopped server during the JVM shutdown.
+     * Spring Test caches application contexts and closes them later, at JVM shutdown. A container
+     * acquired by such a context stays alive until the context destruction hook releases it, so
+     * the clients of the context are closed while the server is still available.
      */
     public static void shutdown() {
-        ContainerContexts.beforeContainerStop();
-        ContainerRegistry.instance().stopAll();
+        ContainerRegistry.instance().stopIdle();
         ProbeContext.clearAll();
     }
 }

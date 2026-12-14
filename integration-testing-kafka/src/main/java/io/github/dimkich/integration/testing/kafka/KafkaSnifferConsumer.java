@@ -14,6 +14,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.errors.InterruptException;
 import org.apache.kafka.common.errors.WakeupException;
 import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.header.internals.RecordHeaders;
@@ -94,43 +95,61 @@ public class KafkaSnifferConsumer {
     /**
      * Runs the poll loop until the thread is interrupted: polls records, processes
      * them and commits the offsets asynchronously (only when a poll returned records).
+     * <p>
+     * Interruption and wakeups are normal stop signals and are not reported as errors.
+     * The consumer is closed in the {@code finally} block, while the broker is still
+     * available during a normal context shutdown.
      */
     public void run() {
-        while (!Thread.interrupted()) {
-            if (metadataNeedsRefresh) {
-                log.debug("Sniffer [{}]: Enforcing rebalance due to new topic detection", connectionNames);
-                consumer.enforceRebalance();
+        try {
+            while (!Thread.interrupted()) {
+                if (metadataNeedsRefresh) {
+                    log.debug("Sniffer [{}]: Enforcing rebalance due to new topic detection", connectionNames);
+                    consumer.enforceRebalance();
+                }
+                try {
+                    ConsumerRecords<ByteBuffer, ByteBuffer> records = consumer.poll(Duration.ofMillis(100));
+                    metadataNeedsRefresh = false;
+                    assignment = consumer.assignment();
+                    if (!records.isEmpty()) {
+                        log.debug("Sniffer [{}] received {} records", connectionNames, records.count());
+
+                        for (ConsumerRecord<ByteBuffer, ByteBuffer> record : records) {
+                            try {
+                                processRecord(record);
+                            } catch (Exception e) {
+                                // A single bad record must not abort the batch. If it did, the loop
+                                // would exit before commitSync(), leaving the committed offset behind
+                                // and the unprocessed tail of the batch to be re-read after a restart
+                                // or rebalance — producing duplicates in TestMessages. The failure
+                                // is still surfaced through lastException so KafkaWaitCompletion fails
+                                // the test.
+                                log.error("Sniffer [{}] failed to process record [{}@{}]",
+                                        connectionNames, record.topic(), record.offset(), e);
+                                lastException = e;
+                            }
+                        }
+                        consumer.commitAsync();
+                    }
+                    updateReadPositions();
+                } catch (InterruptException e) {
+                    Thread.currentThread().interrupt();
+                    log.trace("Sniffer [{}]: interrupted", connectionNames);
+                } catch (WakeupException e) {
+                    log.trace("Sniffer [{}]: Poll interrupted by wakeup", connectionNames);
+                } catch (Exception e) {
+                    log.error("Sniffer [{}] error", connectionNames, e);
+                    lastException = e;
+                }
+            }
+        } finally {
+            if (Thread.interrupted()) {
+                log.trace("Sniffer [{}]: cleared interrupt before close", connectionNames);
             }
             try {
-                ConsumerRecords<ByteBuffer, ByteBuffer> records = consumer.poll(Duration.ofMillis(100));
-                metadataNeedsRefresh = false;
-                assignment = consumer.assignment();
-                if (!records.isEmpty()) {
-                    log.debug("Sniffer [{}] received {} records", connectionNames, records.count());
-
-                    for (ConsumerRecord<ByteBuffer, ByteBuffer> record : records) {
-                        try {
-                            processRecord(record);
-                        } catch (Exception e) {
-                            // A single bad record must not abort the batch. If it did, the loop
-                            // would exit before commitSync(), leaving the committed offset behind
-                            // and the unprocessed tail of the batch to be re-read after a restart
-                            // or rebalance — producing duplicates in TestMessages. The failure
-                            // is still surfaced through lastException so KafkaWaitCompletion fails
-                            // the test.
-                            log.error("Sniffer [{}] failed to process record [{}@{}]",
-                                    connectionNames, record.topic(), record.offset(), e);
-                            lastException = e;
-                        }
-                    }
-                    consumer.commitAsync();
-                }
-                updateReadPositions();
-            } catch (WakeupException e) {
-                log.trace("Sniffer [{}]: Poll interrupted by wakeup", connectionNames);
+                consumer.close(Duration.ofSeconds(1));
             } catch (Exception e) {
-                log.error("Sniffer [{}] error", connectionNames, e);
-                lastException = e;
+                log.trace("Sniffer [{}]: failed to close consumer", connectionNames, e);
             }
         }
     }

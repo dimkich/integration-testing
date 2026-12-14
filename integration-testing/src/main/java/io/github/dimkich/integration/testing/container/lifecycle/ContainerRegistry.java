@@ -9,10 +9,14 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.testcontainers.containers.GenericContainer;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Registry of containers started by the probe.
@@ -20,13 +24,20 @@ import java.util.WeakHashMap;
  * Containers are keyed by provider, connection name and the fingerprint of the container
  * specification. The same container is reused by every context that needs the same specification.
  * A context acquires the handles it consumes; the last released handle stops its container.
- * Containers started but never consumed are stopped after the test class. Everything left is
- * stopped when the JUnit session closes; before that, the probe notifies the live application
- * contexts so their clients are closed before the server disappears.
+ * Containers started but never consumed are stopped after the test class. A container acquired by
+ * an application context stays alive until the context is destroyed, so the context closes its
+ * clients while the server is still available; the registrar releases the container after the
+ * other beans. Containers that no context acquired are stopped when the JUnit session closes.
  */
 @Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ContainerRegistry {
+
+    /** Upper bound of the threads that stop containers in parallel. */
+    private static final int MAX_STOP_THREADS = 8;
+
+    /** How long {@link #stop(List)} waits for the batch before giving up. */
+    private static final int STOP_TIMEOUT_SECONDS = 30;
 
     private static final ContainerRegistry INSTANCE = new ContainerRegistry();
 
@@ -149,6 +160,7 @@ public final class ContainerRegistry {
     }
 
     private void releaseHandles(List<ContainerHandle> released) {
+        List<ContainerHandle> idle = new ArrayList<>();
         for (ContainerHandle handle : released) {
             boolean stop;
             synchronized (this) {
@@ -159,9 +171,10 @@ public final class ContainerRegistry {
                 }
             }
             if (stop) {
-                stop(handle);
+                idle.add(handle);
             }
         }
+        stop(idle);
     }
 
     /**
@@ -178,23 +191,63 @@ public final class ContainerRegistry {
                 }
             }
         }
-        idle.forEach(this::stop);
+        stop(idle);
     }
 
     /**
-     * Stops every container left in the registry.
+     * Stops every container that is not acquired by any application context.
      * <p>
-     * {@link ContainerContexts#beforeContainerStop()} must be called before this method, so the
-     * clients of the live application contexts are already closed when the server disappears.
+     * Used when the JUnit launcher session closes: Spring Test caches application contexts and
+     * closes them later, at JVM shutdown. Containers acquired by such a context must stay alive
+     * until the context destruction hook releases them; otherwise clients would be closed
+     * against a stopped container.
      */
-    public void stopAll() {
-        List<ContainerHandle> remaining;
+    public void stopIdle() {
+        List<ContainerHandle> idle = new ArrayList<>();
         synchronized (this) {
-            remaining = new ArrayList<>(handles.values());
-            handles.clear();
-            sessions.clear();
+            Iterator<Map.Entry<ContainerHandle.Key, ContainerHandle>> iterator = handles.entrySet().iterator();
+            while (iterator.hasNext()) {
+                ContainerHandle handle = iterator.next().getValue();
+                if (handle.isIdle()) {
+                    iterator.remove();
+                    idle.add(handle);
+                }
+            }
         }
-        remaining.forEach(this::stop);
+        stop(idle);
+    }
+
+    /**
+     * Stops a batch of containers in parallel, so the shutdown time does not grow with the number
+     * of containers.
+     *
+     * @param batch containers to stop
+     */
+    private void stop(List<ContainerHandle> batch) {
+        if (batch.size() <= 1) {
+            batch.forEach(this::stop);
+            return;
+        }
+        int threads = Math.min(batch.size(), MAX_STOP_THREADS);
+        ExecutorService executor = Executors.newFixedThreadPool(threads, runnable -> {
+            Thread thread = new Thread(runnable, "container-stop");
+            thread.setDaemon(true);
+            return thread;
+        });
+        try {
+            for (ContainerHandle handle : batch) {
+                executor.execute(() -> stop(handle));
+            }
+            executor.shutdown();
+            if (!executor.awaitTermination(STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                log.warn("Container stop did not finish within {} seconds", STOP_TIMEOUT_SECONDS);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("Interrupted while stopping containers");
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     private void stop(ContainerHandle handle) {
