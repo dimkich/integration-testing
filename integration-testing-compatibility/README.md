@@ -2,10 +2,11 @@
 
 `integration-testing-compatibility` is a standalone Maven reactor that runs the library test
 sources against the installed library artifact on every supported Spring Boot line:
-`boot-3.0` … `boot-4.2`, with six cells per line (`core`, `postgresql`, `redis`, `kafka`, `s3`,
-`web`). The library is never recompiled, so the matrix checks the exact artifact users get.
-Per-line Testcontainers and Surefire overrides live in the line POMs; Boot 4 lines also need
-JUnit 6. Spring Cloud is not part of the matrix: the library does not use bootstrap.
+`boot-3.0` … `boot-4.2`, with seven cells per line (`core`, `postgresql`, `redis`, `kafka`,
+`s3`, `zookeeper`, `web`). The library is never recompiled, so the matrix checks the exact
+artifact users get. Per-line ZooKeeper, Testcontainers and Surefire overrides live in the line
+POMs; Boot 4 lines also need JUnit 6. Spring Cloud is not part of the matrix: the library does
+not use bootstrap.
 
 The S3 cells start real MinIO and LocalStack containers and therefore need Docker. The S3 module tests exercise
 the YAML serde, so the cell declares `jackson-dataformat-yaml` explicitly: the module's own copy
@@ -17,23 +18,30 @@ through its Jackson 2 BOM, so the same cell POM works on every line.
 Spring Boot does not manage these libraries, so each line pins the version a project on that
 Boot release would use:
 
-| Line       | Spring Boot | Redisson      | BouncyCastle | DBUnit |
-|------------|-------------|---------------|--------------|--------|
-| `boot-3.0` | 3.0.13      | 3.21.3 / sd30 | 1.77         | 3.0.0  |
-| `boot-3.1` | 3.1.12      | 3.24.3 / sd31 | 1.78.1       | 3.0.0  |
-| `boot-3.2` | 3.2.12      | 3.30.0 / sd32 | 1.79         | 3.0.0  |
-| `boot-3.3` | 3.3.13      | 3.39.0 / sd33 | 1.81         | 3.0.0  |
-| `boot-3.4` | 3.4.13      | 3.47.0 / sd34 | 1.83         | 3.0.0  |
-| `boot-3.5` | 3.5.16      | 3.52.0 / sd35 | 1.84         | 3.2.0  |
-| `boot-4.0` | 4.0.10      | 4.5.0 / sd40  | 1.87         | 3.5.3  |
-| `boot-4.1` | 4.1.3       | 4.8.0 / sd41  | 1.87         | 3.5.3  |
-| `boot-4.2` | 4.2.0       | 4.8.0 / sd41  | 1.87         | 3.5.3  |
+| Line       | Spring Boot | ZooKeeper | Redisson      | BouncyCastle | DBUnit |
+|------------|-------------|-----------|---------------|--------------|--------|
+| `boot-3.0` | 3.0.13      | 3.6.4     | 3.21.3 / sd30 | 1.77         | 3.0.0  |
+| `boot-3.1` | 3.1.12      | 3.7.2     | 3.24.3 / sd31 | 1.78.1       | 3.0.0  |
+| `boot-3.2` | 3.2.12      | 3.8.4     | 3.30.0 / sd32 | 1.79         | 3.0.0  |
+| `boot-3.3` | 3.3.13      | 3.9.2     | 3.39.0 / sd33 | 1.81         | 3.0.0  |
+| `boot-3.4` | 3.4.13      | 3.9.3     | 3.47.0 / sd34 | 1.83         | 3.0.0  |
+| `boot-3.5` | 3.5.16      | 3.9.3     | 3.52.0 / sd35 | 1.84         | 3.2.0  |
+| `boot-4.0` | 4.0.10      | 3.9.4     | 4.5.0 / sd40  | 1.87         | 3.5.3  |
+| `boot-4.1` | 4.1.3       | 3.9.5     | 4.8.0 / sd41  | 1.87         | 3.5.3  |
+| `boot-4.2` | 4.2.0       | 3.9.7     | 4.8.0 / sd41  | 1.87         | 3.5.3  |
 
 - Redisson follows the line's Spring Data generation (`redisson-spring-data-XX`); `boot-4.2`
   uses the 4.1 generation because `redisson-spring-data-42` does not exist yet.
 - DBUnit cannot go below 3.0.0: the installed artifact uses `XmlWriter(OutputStream, Charset)`
   and `XmlWriter(Writer, Charset)`, which 2.x lacks.
 - `bcprov`, `bcutil` and `bcpkix` are always pinned to the same version.
+- ZooKeeper is not managed by Spring Boot either. The library POM declares 3.9.7, so without
+  an override every line would resolve the same client. The first three lines pin the last
+  patch of the 3.6/3.7/3.8 branches (3.6.4, 3.7.2, 3.8.4), so the matrix covers the minimum
+  supported 3.6 branch as well as 3.7 and 3.8. The remaining lines follow the 3.9 patch
+  chronology and finish at the library's own 3.9.7. Batched reads and persistent watches
+  require ZooKeeper 3.6+. The container image stays 3.9.7 in every cell, so older clients are
+  tested against a newer server. All 290 tests pass on each pinned version.
 
 ## Version
 
@@ -47,12 +55,12 @@ published artifact, pass `-Dintegration-testing.version=...`.
 
 ```cmd
 mvn -DskipTests install
-mvn -f integration-testing-compatibility/pom.xml -T 6 -fae test
+mvn -f integration-testing-compatibility/pom.xml -T 7 -fae test
 ```
 
 A full run takes about 25 minutes on a 20-CPU Docker Desktop and must end with 0 failures.
-With six cells per line, `-T 6` runs a whole line at once; if a container cell flakes under load,
-rerun that cell individually. A single cell:
+With seven cells per line, `-T 7` runs a whole line at once; if a container cell flakes under
+load, rerun that cell individually. A single cell:
 
 ```cmd
 mvn -f integration-testing-compatibility/pom.xml -pl boot-3.0/boot-3.0-core test

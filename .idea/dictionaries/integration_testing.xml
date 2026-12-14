@@ -5,10 +5,12 @@
       <w>AAFF</w>
       <w>ABCDEF</w>
       <w>ABSTTL</w>
+      <w>ADMINSERVER</w>
       <w>AFFFF</w>
       <w>AKIAIOSFODNN</w>
       <w>AQID</w>
       <w>Asynchrony</w>
+      <w>BADARGUMENTS</w>
       <w>BAUG</w>
       <w>BIGSERIAL</w>
       <w>BITOP</w>
@@ -19,10 +21,13 @@
       <w>BYBOX</w>
       <w>BYLEX</w>
       <w>BYSCORE</w>
+      <w>Batcher</w>
       <w>Bhcn</w>
       <w>CDPATH</w>
+      <w>CONNECTIONLOSS</w>
       <w>CYEXAMPLEKEY</w>
       <w>Canonicalizes</w>
+      <w>Collapser</w>
       <w>DFAKE</w>
       <w>Delegatee</w>
       <w>Demin</w>
@@ -31,6 +36,7 @@
       <w>ERRORLEVEL</w>
       <w>EXAT</w>
       <w>EXPIREAT</w>
+      <w>Ephemerals</w>
       <w>Etags</w>
       <w>FAKETIME</w>
       <w>FFFF</w>
@@ -90,10 +96,13 @@
       <w>MYCUSTOMCMD</w>
       <w>Markable</w>
       <w>Monitorable</w>
+      <w>NOAUTH</w>
       <w>NODELAY</w>
       <w>NOMKSTREAM</w>
+      <w>NONODE</w>
       <w>Nlcl</w>
       <w>Nvbi</w>
+      <w>OPERATIONTIMEOUT</w>
       <w>ORDINALITY</w>
       <w>OXXX</w>
       <w>PEXPIRE</w>
@@ -109,6 +118,7 @@
       <w>Postgre</w>
       <w>Prefetcher</w>
       <w>REPLCONF</w>
+      <w>REQUESTTIMEOUT</w>
       <w>RPOP</w>
       <w>RPOPLPUSH</w>
       <w>RPUSH</w>
@@ -122,6 +132,7 @@
       <w>SCARD</w>
       <w>SDIFFSTORE</w>
       <w>SEAWEEDFS</w>
+      <w>SESSIONMOVED</w>
       <w>SETBIT</w>
       <w>SETEX</w>
       <w>SETNX</w>
@@ -135,10 +146,12 @@
       <w>SUNIONSTORE</w>
       <w>SWAPDB</w>
       <w>Sqls</w>
+      <w>THROTTLEDOP</w>
       <w>TQBR</w>
       <w>TQCB</w>
       <w>Timestamptz</w>
       <w>Timetz</w>
+      <w>UNKNOWNSESSION</w>
       <w>UTIME</w>
       <w>UZXN</w>
       <w>Unconfigured</w>
@@ -187,6 +200,7 @@
       <w>attnum</w>
       <w>attrelid</w>
       <w>atttypid</w>
+      <w>batcher</w>
       <w>bbpojo</w>
       <w>bbser</w>
       <w>bigserial</w>
@@ -201,6 +215,7 @@
       <w>cbuf</w>
       <w>chrislusf</w>
       <w>cmlu</w>
+      <w>collapser</w>
       <w>configdata</w>
       <w>confluentinc</w>
       <w>ctxt</w>
@@ -211,6 +226,7 @@
       <w>delegatee</w>
       <w>delex</w>
       <w>demin</w>
+      <w>deregistration</w>
       <w>deser</w>
       <w>desynchronize</w>
       <w>diff'ы</w>
@@ -281,6 +297,7 @@
       <w>nokey</w>
       <w>nomkstream</w>
       <w>noncompliant</w>
+      <w>notempty</w>
       <w>novalue</w>
       <w>nspname</w>
       <w>numrange</w>
@@ -309,11 +326,13 @@
       <w>rebalances</w>
       <w>rebalancing</w>
       <w>reconciler</w>
+      <w>redrains</w>
       <w>refobjid</w>
       <w>relkind</w>
       <w>relname</w>
       <w>relnamespace</w>
       <w>renamenx</w>
+      <w>replan</w>
       <w>replicator's</w>
       <w>requirepass</w>
       <w>rneg</w>
@@ -321,6 +340,7 @@
       <w>rpop</w>
       <w>rpush</w>
       <w>rpushx</w>
+      <w>ruok</w>
       <w>sadd</w>
       <w>sdiff</w>
       <w>seaweedfs</w>
@@ -368,6 +388,8 @@
       <w>xmlr</w>
       <w>zadd</w>
       <w>zdiff</w>
+      <w>znode</w>
+      <w>znodes</w>
       <w>zrange</w>
       <w>zset</w>
       <w>zunion</w>

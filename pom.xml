@@ -60,6 +60,7 @@
         <module>integration-testing-redis</module>
         <module>integration-testing-kafka</module>
         <module>integration-testing-s3</module>
+        <module>integration-testing-zookeeper</module>
         <module>integration-testing-web</module>
     </modules>
 
@@ -103,6 +104,11 @@
             <dependency>
                 <groupId>io.github.dimkich.integration.testing.s3</groupId>
                 <artifactId>integration-testing-s3</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.dimkich.integration.testing.zookeeper</groupId>
+                <artifactId>integration-testing-zookeeper</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

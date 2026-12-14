@@ -78,6 +78,15 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
   `TestSetupModule`.
 * **[Troubleshooting](s3/Troubleshooting.md)** — Docker, buckets, empty diff, charset and prefetch.
 
+### ZooKeeper
+
+* **[ZooKeeper Overview](zookeeper/README.md)** — `@EnableTestZookeeper` setup, container,
+  declarative initialization and ephemeral nodes.
+* **[Configuration](zookeeper/Configuration.md)** — Connections, container, `root-path`,
+  path schemas and published properties.
+* **[Data and Diff](zookeeper/Data-and-Diff.md)** — `ZookeeperNode`, full and additive apply,
+  diff, serde, watches and lease scenarios.
+
 ### Kafka
 
 * **[Kafka Overview](kafka/README.md)** — `@EnableTestKafka` setup, XML examples, sending and asserting messages.

@@ -20,8 +20,9 @@ import java.util.WeakHashMap;
  * Containers are keyed by provider, connection name and the fingerprint of the container
  * specification. The same container is reused by every context that needs the same specification.
  * A context acquires the handles it consumes; the last released handle stops its container.
- * Containers started but never consumed are stopped after the test class, and everything is
- * stopped when the JUnit session closes.
+ * Containers started but never consumed are stopped after the test class. Everything left is
+ * stopped when the JUnit session closes; before that, the probe notifies the live application
+ * contexts so their clients are closed before the server disappears.
  */
 @Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -182,6 +183,9 @@ public final class ContainerRegistry {
 
     /**
      * Stops every container left in the registry.
+     * <p>
+     * {@link ContainerContexts#beforeContainerStop()} must be called before this method, so the
+     * clients of the live application contexts are already closed when the server disappears.
      */
     public void stopAll() {
         List<ContainerHandle> remaining;

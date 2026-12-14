@@ -2,6 +2,7 @@ org.springframework.context.ApplicationListener=\
   io.github.dimkich.integration.testing.config.DefaultsPropertiesLoader,\
   io.github.dimkich.integration.testing.container.probe.ProbeEndpointsApplicationListener,\
   io.github.dimkich.integration.testing.container.probe.ProbeReconciliationListener,\
+  io.github.dimkich.integration.testing.container.lifecycle.ContainerContexts,\
   io.github.dimkich.integration.testing.container.lifecycle.ProbeReleaseListener
 
 org.springframework.boot.context.config.ConfigDataLocationResolver=\

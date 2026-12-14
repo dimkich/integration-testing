@@ -4,6 +4,7 @@ import lombok.Data;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -56,8 +57,12 @@ public class StubConstructionAnswer implements Answer<Object> {
 
             @Override
             public Object callRealMethod() throws Throwable {
-                return invocation.getMethod().invoke(mockToObject.get(invocation.getMock()),
-                        invocation.getRawArguments());
+                try {
+                    return invocation.getMethod().invoke(mockToObject.get(invocation.getMock()),
+                            invocation.getRawArguments());
+                } catch (InvocationTargetException e) {
+                    throw e.getTargetException();
+                }
             }
         });
     }

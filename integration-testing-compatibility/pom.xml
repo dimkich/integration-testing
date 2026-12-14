@@ -34,6 +34,7 @@
             have. See README.md for the per-line rationale.
         -->
         <spring-boot.version>3.1.12</spring-boot.version>
+        <zookeeper.version>3.9.7</zookeeper.version>
         <redisson.version>3.24.3</redisson.version>
         <bouncycastle.version>1.78.1</bouncycastle.version>
         <dbunit.version>3.0.0</dbunit.version>
@@ -78,6 +79,11 @@
                 frozen in the installed library POM, so every line overrides them
                 explicitly to keep the test stack close to the line's release date.
             -->
+            <dependency>
+                <groupId>org.apache.zookeeper</groupId>
+                <artifactId>zookeeper</artifactId>
+                <version>${zookeeper.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.redisson</groupId>
                 <artifactId>redisson-spring-boot-starter</artifactId>

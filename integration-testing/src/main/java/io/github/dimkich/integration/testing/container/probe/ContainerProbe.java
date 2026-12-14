@@ -3,6 +3,7 @@ package io.github.dimkich.integration.testing.container.probe;
 import io.github.dimkich.integration.testing.config.DefaultsPropertiesLoader;
 import io.github.dimkich.integration.testing.container.NamedContainerProvider;
 import io.github.dimkich.integration.testing.container.NamedContainerProviders;
+import io.github.dimkich.integration.testing.container.lifecycle.ContainerContexts;
 import io.github.dimkich.integration.testing.container.lifecycle.ContainerHandle;
 import io.github.dimkich.integration.testing.container.lifecycle.ContainerRegistry;
 import io.github.dimkich.integration.testing.execution.TestExecutionPool;
@@ -166,9 +167,14 @@ public class ContainerProbe {
     }
 
     /**
-     * Stops every container left in the registry. Called when the JUnit session closes.
+     * Closes the clients of the live application contexts and stops every container left in the
+     * registry. Called when the JUnit session closes.
+     * <p>
+     * The contexts are notified before the containers stop, so an open client never tries to
+     * reconnect to a stopped server during the JVM shutdown.
      */
     public static void shutdown() {
+        ContainerContexts.beforeContainerStop();
         ContainerRegistry.instance().stopAll();
         ProbeContext.clearAll();
     }

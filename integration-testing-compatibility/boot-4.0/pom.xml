@@ -16,6 +16,7 @@
 
     <properties>
         <spring-boot.version>4.0.10</spring-boot.version>
+        <zookeeper.version>3.9.4</zookeeper.version>
 
         <!-- Boot 4 ships JUnit 6, which needs a newer provider than 3.5.3. -->
         <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
@@ -30,6 +31,7 @@
         <module>boot-4.0-redis</module>
         <module>boot-4.0-kafka</module>
         <module>boot-4.0-s3</module>
+        <module>boot-4.0-zookeeper</module>
         <module>boot-4.0-web</module>
     </modules>
 </project>

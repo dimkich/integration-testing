@@ -68,4 +68,20 @@ public class ExceptionMessageNormalizers {
             return index >= 0 ? message.substring(0, index) : message;
         };
     }
+
+    /**
+     * Normalizes the ZooKeeper {@code NoChildrenForEphemerals} message.
+     * <p>
+     * The client sometimes stores the full message in the path field, so the code prefix and the
+     * path can be repeated. The exact text depends on the code path that built the exception, not
+     * on the behaviour under test. The canonical form is the error code without a path.
+     *
+     * @return ZooKeeper message rule
+     */
+    public static ExceptionMessageNormalizer zookeeper() {
+        String marker = "NoChildrenForEphemerals";
+        return message -> message.contains(marker)
+                ? "KeeperErrorCode = " + marker
+                : message;
+    }
 }

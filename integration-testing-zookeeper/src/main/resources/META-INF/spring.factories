@@ -1,0 +1,2 @@
+io.github.dimkich.integration.testing.container.NamedContainerProviderFactory=\
+  io.github.dimkich.integration.testing.zookeeper.config.container.ZookeeperContainerProviderFactory

@@ -79,6 +79,15 @@
 * **[Устранение неполадок](s3/Troubleshooting.md)** — Docker, бакеты, пустой diff, charset и
   prefetch.
 
+### ZooKeeper
+
+* **[Обзор ZooKeeper](zookeeper/README.md)** — Настройка `@EnableTestZookeeper`, контейнер,
+  декларативная инициализация и ephemeral-узлы.
+* **[Конфигурация](zookeeper/Configuration.md)** — Подключения, контейнер, `root-path`,
+  схемы путей и публикуемые свойства.
+* **[Данные и diff](zookeeper/Data-and-Diff.md)** — `ZookeeperNode`, полное и аддитивное
+  применение, diff, serde, watch и lease-сценарии.
+
 ### Kafka
 
 * **[Обзор Kafka](kafka/README.md)** — Настройка `@EnableTestKafka`, XML-примеры, отправка и проверка сообщений.

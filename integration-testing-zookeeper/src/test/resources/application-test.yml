@@ -1,0 +1,21 @@
+integration:
+  testing:
+    zookeeper:
+      connections:
+        zk:
+          root-path: /test
+          default-schema:
+            type: string
+          schemas:
+            "[/test/json-config]":
+              type: json
+              target-class: io.github.dimkich.integration.testing.zookeeper.ZookeeperTestDto
+            "[/test/technical]":
+              ignore: true
+            "[/test/a/keep]":
+              ignore: true
+        zkExternal:
+          container:
+            enabled: false
+          connect-string: ${integration.testing.zookeeper.connections.zk.connect-string}
+          root-path: /external

@@ -1,0 +1,1906 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<!-- @formatter:off -->
+<test type="Container" name="ZooKeeper">
+    <init type="KeyValueStorageInit" name="zk"/>
+    <test type="Case" name="Create node">
+        <bean>zookeeperTestFacade</bean>
+        <method>create</method>
+        <arg>/test/config</arg>
+        <arg>ACTIVE</arg>
+        <diff storage="zk">
+            <insert key="/test/config">ACTIVE</insert>
+        </diff>
+    </test>
+    <test type="Case" name="Update node">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/config">ACTIVE</entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>setData</method>
+        <arg>/test/config</arg>
+        <arg>DONE</arg>
+        <diff storage="zk">
+            <update key="/test/config">DONE</update>
+        </diff>
+    </test>
+    <test type="Case" name="Delete node">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/config">ACTIVE</entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>delete</method>
+        <arg>/test/config</arg>
+        <diff storage="zk">
+            <delete key="/test/config"/>
+        </diff>
+    </test>
+    <test type="Case" name="Create ephemeral node">
+        <bean>zookeeperTestFacade</bean>
+        <method>createEphemeral</method>
+        <arg>/test/leader</arg>
+        <arg>node-1</arg>
+        <diff storage="zk">
+            <insert key="/test/leader" ephemeral="true">node-1</insert>
+        </diff>
+    </test>
+    <test type="Case" name="Create node without data">
+        <bean>zookeeperTestFacade</bean>
+        <method>createNoData</method>
+        <arg>/test/lock</arg>
+        <diff storage="zk">
+            <insert key="/test/lock" noData="true"/>
+        </diff>
+    </test>
+    <test type="Case" name="Create node with empty data">
+        <bean>zookeeperTestFacade</bean>
+        <method>create</method>
+        <arg>/test/empty</arg>
+        <arg></arg>
+        <diff storage="zk">
+            <insert key="/test/empty"></insert>
+        </diff>
+    </test>
+    <test type="Case" name="Update node with empty data">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/config">ACTIVE</entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>setData</method>
+        <arg>/test/config</arg>
+        <arg></arg>
+        <diff storage="zk">
+            <update key="/test/config"></update>
+        </diff>
+    </test>
+    <test type="Case" name="Full node format in init">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/config" type="ZookeeperNode">
+                    <data>ACTIVE</data>
+                    <ephemeral>false</ephemeral>
+                </entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>getData</method>
+        <arg>/test/config</arg>
+        <result>ACTIVE</result>
+    </test>
+    <test type="Case" name="Declared node without data">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/declared-no-data"/>
+                <entry key="/test/declared-typed-no-data"/>
+            </map>
+        </init>
+        <test type="Part" name="Raw null entry is created">
+            <bean>zookeeperTestFacade</bean>
+            <method>setData</method>
+            <arg>/test/declared-no-data</arg>
+            <arg>RAW</arg>
+            <diff storage="zk">
+                <update key="/test/declared-no-data">RAW</update>
+            </diff>
+        </test>
+        <test type="Part" name="Typed node without data is created">
+            <bean>zookeeperTestFacade</bean>
+            <method>setData</method>
+            <arg>/test/declared-typed-no-data</arg>
+            <arg>TYPED</arg>
+            <diff storage="zk">
+                <update key="/test/declared-typed-no-data">TYPED</update>
+            </diff>
+        </test>
+    </test>
+    <test type="Case" name="Part init is additive">
+        <test type="Part" name="Part adds a node">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/part">ONE</entry>
+                </map>
+            </init>
+            <bean>zookeeperTestFacade</bean>
+            <method>getData</method>
+            <arg>/test/part</arg>
+            <result>ONE</result>
+        </test>
+        <test type="Part" name="Part node is kept">
+            <bean>zookeeperTestFacade</bean>
+            <method>getData</method>
+            <arg>/test/part</arg>
+            <result>ONE</result>
+        </test>
+    </test>
+    <test type="Case" name="Additive part keeps implicit parent">
+        <test type="Part" name="Declare a tree">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/tree">ROOT</entry>
+                    <entry key="/test/tree/a">A</entry>
+                </map>
+            </init>
+            <bean>zookeeperTestFacade</bean>
+            <method>getData</method>
+            <arg>/test/tree/a</arg>
+            <result>A</result>
+        </test>
+        <test type="Part" name="Change only a child">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/tree/a">B</entry>
+                </map>
+            </init>
+            <bean>zookeeperTestFacade</bean>
+            <method>getData</method>
+            <arg>/test/tree</arg>
+            <result>ROOT</result>
+        </test>
+        <test type="Part" name="Child is changed">
+            <bean>zookeeperTestFacade</bean>
+            <method>getData</method>
+            <arg>/test/tree/a</arg>
+            <result>B</result>
+        </test>
+    </test>
+    <test type="Case" name="JSON node">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/json-config" type="ZookeeperNode">
+                    <data type="ZookeeperTestDto">
+                        <name>first</name>
+                        <value>1</value>
+                    </data>
+                    <ephemeral>false</ephemeral>
+                </entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>setData</method>
+        <arg>/test/json-config</arg>
+        <arg>{"name":"second","value":"2"}</arg>
+        <diff storage="zk">
+            <update key="/test/json-config" type="ZookeeperTestDto">
+                <name>second</name>
+                <value>2</value>
+            </update>
+        </diff>
+    </test>
+    <test type="Case" name="JSON diff contains changed fields only">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/json-config" type="ZookeeperNode">
+                    <data type="ZookeeperTestDto">
+                        <name>first</name>
+                        <value>1</value>
+                    </data>
+                    <ephemeral>false</ephemeral>
+                </entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>setData</method>
+        <arg>/test/json-config</arg>
+        <arg>{"name":"first","value":"2"}</arg>
+        <diff storage="zk">
+            <update key="/test/json-config" type="ZookeeperTestDto">
+                <value>2</value>
+            </update>
+        </diff>
+    </test>
+    <test type="Case" name="Ignored subtree is created">
+        <bean>zookeeperTestFacade</bean>
+        <method>createWithParents</method>
+        <arg>/test/technical/ignored</arg>
+        <arg>HIDDEN</arg>
+    </test>
+    <test type="Case" name="Ignored subtree is not managed">
+        <bean>zookeeperTestFacade</bean>
+        <method>getData</method>
+        <arg>/test/technical/ignored</arg>
+        <result>HIDDEN</result>
+        <test type="Part" name="Remove ignored subtree">
+            <bean>zookeeperTestFacade</bean>
+            <method>deleteTree</method>
+            <arg>/test/technical</arg>
+        </test>
+    </test>
+    <test type="Case" name="Data outside the root is not managed">
+        <bean>zookeeperTestFacade</bean>
+        <method>createWithParents</method>
+        <arg>/outside/state</arg>
+        <arg>OUT</arg>
+    </test>
+    <test type="Case" name="Data outside the root is kept">
+        <bean>zookeeperTestFacade</bean>
+        <method>getData</method>
+        <arg>/outside/state</arg>
+        <result>OUT</result>
+        <test type="Part" name="Clean up the outside tree">
+            <bean>zookeeperTestFacade</bean>
+            <method>deleteTree</method>
+            <arg>/outside</arg>
+        </test>
+    </test>
+    <test type="Case" name="Deleted subtree is collapsed">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/tree">root</entry>
+                <entry key="/test/tree/a">A</entry>
+                <entry key="/test/tree/a/b">B</entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>deleteTree</method>
+        <arg>/test/tree</arg>
+        <diff storage="zk">
+            <delete key="/test/tree"/>
+        </diff>
+    </test>
+    <test type="Case" name="Ephemeral declaration">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/leader" type="ZookeeperNode">
+                    <data>node-1</data>
+                    <ephemeral>true</ephemeral>
+                </entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>getData</method>
+        <arg>/test/leader</arg>
+        <result>node-1</result>
+    </test>
+    <test type="Case" name="Ephemeral node is deleted">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/leader" type="ZookeeperNode">
+                    <data>node-1</data>
+                    <ephemeral>true</ephemeral>
+                </entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>delete</method>
+        <arg>/test/leader</arg>
+        <diff storage="zk">
+            <delete key="/test/leader"/>
+        </diff>
+    </test>
+    <test type="Case" name="Ephemeral node is restored">
+        <init type="KeyValueStorageInit" name="zk">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/test/leader" type="ZookeeperNode">
+                    <data>node-1</data>
+                    <ephemeral>true</ephemeral>
+                </entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>getData</method>
+        <arg>/test/leader</arg>
+        <result>node-1</result>
+    </test>
+    <test type="Case" name="Part switches node mode">
+        <test type="Part" name="Persistent node">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/mode-switch">node-1</entry>
+                </map>
+            </init>
+            <bean>zookeeperTestFacade</bean>
+            <method>getData</method>
+            <arg>/test/mode-switch</arg>
+            <result>node-1</result>
+        </test>
+        <test type="Part" name="Ephemeral node">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/mode-switch" type="ZookeeperNode">
+                        <data>node-1</data>
+                        <ephemeral>true</ephemeral>
+                    </entry>
+                </map>
+            </init>
+            <bean>zookeeperTestFacade</bean>
+            <method>getData</method>
+            <arg>/test/mode-switch</arg>
+            <result>node-1</result>
+        </test>
+        <test type="Part" name="Ephemeral node has no children">
+            <bean>zookeeperTestFacade</bean>
+            <method>create</method>
+            <arg>/test/mode-switch/child</arg>
+            <arg>CHILD</arg>
+            <result type="NoChildrenForEphemeralsException">
+                <message>KeeperErrorCode = NoChildrenForEphemerals</message>
+            </result>
+        </test>
+        <test type="Part" name="Persistent node again">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/mode-switch">node-1</entry>
+                </map>
+            </init>
+            <bean>zookeeperTestFacade</bean>
+            <method>getData</method>
+            <arg>/test/mode-switch</arg>
+            <result>node-1</result>
+        </test>
+        <test type="Part" name="Persistent node accepts a child">
+            <bean>zookeeperTestFacade</bean>
+            <method>create</method>
+            <arg>/test/mode-switch/child</arg>
+            <arg>CHILD</arg>
+            <diff storage="zk">
+                <insert key="/test/mode-switch/child">CHILD</insert>
+            </diff>
+        </test>
+    </test>
+    <test type="Case" name="External connection uses its own root">
+        <init type="KeyValueStorageInit" name="zkExternal"/>
+        <bean>zookeeperTestFacade</bean>
+        <method>createWithParents</method>
+        <arg>/external/state</arg>
+        <arg>EXT</arg>
+        <diff storage="zkExternal">
+            <insert key="/external/state">EXT</insert>
+        </diff>
+    </test>
+    <test type="Case" name="Managed root is deleted">
+        <init type="KeyValueStorageInit" name="zkExternal">
+            <map type="LinkedHashMapStringObject">
+                <entry key="/external/state">EXT</entry>
+            </map>
+        </init>
+        <bean>zookeeperTestFacade</bean>
+        <method>deleteTree</method>
+        <arg>/external</arg>
+        <diff storage="zkExternal">
+            <delete key="/external/state"/>
+        </diff>
+    </test>
+    <test type="Container" name="request batching">
+        <init type="KeyValueStorageInit" name="zk"/>
+        <test type="Case" name="Full read uses one batch per level">
+            <bean>zookeeperRequestProbe</bean>
+            <method>readCost</method>
+            <result>nodes=6,syncs=1,batches=4,configuredBatches=7</result>
+        </test>
+        <test type="Case" name="Additive apply reads only declared paths">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyAdditiveWithNoise</method>
+            <arg>/test/probe-target</arg>
+            <arg>value</arg>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Writes are batched">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyBatched</method>
+            <arg>/test/batch-one</arg>
+            <arg>/test/batch-two</arg>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Node exists race rebuilds the plan">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyWithNodeExistsRace</method>
+            <arg>/test/race-one</arg>
+            <arg>/test/race-two</arg>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Vanished node race rebuilds the plan">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyWithNoNodeRace</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Wide read merges read batches">
+            <bean>zookeeperRequestProbe</bean>
+            <method>readCostWide</method>
+            <arg type="Integer">520</arg>
+            <result>nodes=521,syncs=1,batches=5</result>
+        </test>
+        <test type="Case" name="Cleanup reads levels in batches">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearCostWide</method>
+            <arg type="Integer">520</arg>
+            <result>batches=5</result>
+        </test>
+        <test type="Case" name="Partial read merges read batches">
+            <bean>zookeeperRequestProbe</bean>
+            <method>readPartialCost</method>
+            <arg type="Integer">520</arg>
+            <result>nodes=0,partials=2,syncs=0,configuredPartials=3</result>
+        </test>
+        <test type="Case" name="Many writes are split into batches">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyMany</method>
+            <arg type="Integer">520</arg>
+            <result>created=520</result>
+        </test>
+        <test type="Case" name="Two updates are batched">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyBatchedUpdates</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Clear all with one node">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearAllSingle</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Clear all retries a vanished node">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearAllRace</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Additive read retries a connection loss">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyAdditiveWithReadFailure</method>
+            <arg>/test/read-failure-target</arg>
+            <arg>value</arg>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Reader retries a vanished level node">
+            <bean>zookeeperRequestProbe</bean>
+            <method>readWithVanishedChild</method>
+            <result>nodes=2</result>
+        </test>
+        <test type="Case" name="Drained read falls back on a vanished node">
+            <bean>zookeeperRequestProbe</bean>
+            <method>readAfterDrainFallsBack</method>
+            <result>nodes=2</result>
+        </test>
+        <test type="Case" name="Drained partial read skips sync">
+            <bean>zookeeperRequestProbe</bean>
+            <method>readAfterDrainPartial</method>
+            <result>nodes=1,syncs=0,fallbackNodes=1</result>
+        </test>
+        <test type="Case" name="Full apply prepares the baseline">
+            <bean>zookeeperRequestProbe</bean>
+            <method>preparedBaselineReused</method>
+            <result>prepare=cached,diff=1</result>
+        </test>
+        <test type="Case" name="Unchanged full apply prepares the baseline">
+            <bean>zookeeperRequestProbe</bean>
+            <method>noChangesFullApplyReusesBaseline</method>
+            <result>prepare=cached</result>
+        </test>
+        <test type="Case" name="Additive apply keeps the baseline">
+            <bean>zookeeperRequestProbe</bean>
+            <method>additiveApplyKeepsBaseline</method>
+            <result>prepare=cached</result>
+        </test>
+        <test type="Case" name="Mode switch is batched">
+            <bean>zookeeperRequestProbe</bean>
+            <method>modeSwitchUsesBatch</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Clear all prepares the baseline">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearAllPreparesBaseline</method>
+            <result>prepare=cached</result>
+        </test>
+        <test type="Case" name="Clear all skips the verification read">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearAllSkipsVerificationRead</method>
+            <result>syncs=0,batches=0</result>
+        </test>
+        <test type="Case" name="Implicit parent data is kept">
+            <bean>zookeeperRequestProbe</bean>
+            <method>implicitParentDataIsKept</method>
+            <result>prepare=cached,diff=0</result>
+        </test>
+        <test type="Case" name="Apply during a test reads the baseline">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyDuringTestDoesNotSeedBaseline</method>
+            <result>prepare=read</result>
+        </test>
+        <test type="Case" name="Watch skips an unchanged test">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchSkipsNoop</method>
+            <result>diff=0,diffUpdates=1,diffSyncs=0,prepareUpdates=1,prepareSyncs=0</result>
+        </test>
+        <test type="Case" name="Watch reads after a change">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchReadsAfterChange</method>
+            <result>diff=1,updates=1,syncs=0,batches=0,partials=1</result>
+        </test>
+        <test type="Case" name="Watch ignores an outside change">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchIgnoresOutsideRoot</method>
+            <result>diff=0,updates=1,syncs=0</result>
+        </test>
+        <test type="Case" name="Apply path keeps the tracker synchronized">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchApplyKeepsTrackerClean</method>
+            <result>prepareUpdates=0,prepareSyncs=0,diffUpdates=1,diffPartials=0,diff=0,applyUpdates=1,applySyncs=0,applyBatches=0,applyPartials=0</result>
+        </test>
+        <test type="Case" name="Watch skips a self-write read">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchApplySkipsSelfWriteRead</method>
+            <result>diff=0,diffUpdates=1,diffPartials=0</result>
+        </test>
+        <test type="Case" name="Watch reads an external change of a written node">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchApplyReadsExternalSamePath</method>
+            <result>diff=1,diffPartials=1</result>
+        </test>
+        <test type="Case" name="Watch reads only the external path">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchApplyReadsExternalOtherPath</method>
+            <result>diff=1,diffPartials=1,selfRead=false</result>
+        </test>
+        <test type="Case" name="Watch falls back when an event is lost">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchApplyFallsBackWhenEventLost</method>
+            <result>diff=0,diffPartials=1</result>
+        </test>
+        <test type="Case" name="Watch reads a short credit">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchCreditsShortfall</method>
+            <result>status=CHANGED,paths=1,deleteOnly=false</result>
+        </test>
+        <test type="Case" name="Watch skips a delete-only read">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchDeleteOnlySkipsRead</method>
+            <result>diff=1,diffUpdates=1,diffPartials=0</result>
+        </test>
+        <test type="Case" name="Watch skips a deleted root read">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchDeleteRootSkipsRead</method>
+            <result>diff=1,diffPartials=0</result>
+        </test>
+        <test type="Case" name="Watch keeps a clear during a test in the diff">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchClearAllDuringTestKeepsDiff</method>
+            <result>diff=1,diffPartials=0</result>
+        </test>
+        <test type="Case" name="Watch keeps an external delete of a written node in the diff">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchApplyAfterExternalDeleteKeepsDiff</method>
+            <result>diff=1,diffPartials=0</result>
+        </test>
+        <test type="Case" name="Watch drops credits when the barrier fails">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchBarrierFailureDropsCredits</method>
+            <result>diff=0,diffSyncs=1</result>
+        </test>
+        <test type="Case" name="Apply plans from the cached tree">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchApplyPlansFromCachedTree</method>
+            <result>syncs=0,batches=0,partials=0</result>
+        </test>
+        <test type="Case" name="Watch re-registers after a session change">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchReRegistersAfterGenerationChange</method>
+            <result>reRegisters=1,diff=0</result>
+        </test>
+        <test type="Case" name="Watch re-registers after a reconnect">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchReRegistersAfterReconnect</method>
+            <result>reRegisters=1,diff=0</result>
+        </test>
+        <test type="Case" name="Watch falls back when registration fails">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchFallsBackWhenRegistrationFails</method>
+            <result>diff=0</result>
+        </test>
+        <test type="Case" name="Watch is active on the real connection">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchIsActive</method>
+            <result>active=true,clean=true</result>
+        </test>
+        <test type="Case" name="Watch lifecycle">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchLifecycle</method>
+            <result>clean=true,off=false,lazy=false,failed=false,broken=false</result>
+        </test>
+        <test type="Case" name="Tracker close is terminal">
+            <bean>zookeeperRequestProbe</bean>
+            <method>trackerCloseIsTerminal</method>
+            <result>active=false,check=Unavailable,afterStart=false</result>
+        </test>
+        <test type="Case" name="Watch barrier times out">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchBarrierTimeout</method>
+            <result>diff=0</result>
+        </test>
+        <test type="Case" name="Watch barrier fails">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchBarrierFailure</method>
+            <result>diff=0</result>
+        </test>
+        <test type="Case" name="Wait completion takes activity without paths">
+            <bean>zookeeperRequestProbe</bean>
+            <method>waitCompletionActivity</method>
+            <result>idle=false,active=true,settled=false,result=Changed,paths=1,waits=1,checkBarriers=0</result>
+        </test>
+        <test type="Case" name="Wait completion re-drains after a session change">
+            <bean>zookeeperRequestProbe</bean>
+            <method>waitCompletionRedrainsOnEpoch</method>
+            <result>result=Lost,redrains=1</result>
+        </test>
+        <test type="Case" name="Wait completion fails when the barrier times out">
+            <bean>zookeeperRequestProbe</bean>
+            <method>waitCompletionFailsOnBarrierTimeout</method>
+            <result>error=ZookeeperClientException,active=false</result>
+        </test>
+        <test type="Case" name="Wait completion recovers after a barrier failure">
+            <bean>zookeeperRequestProbe</bean>
+            <method>waitCompletionRecovers</method>
+            <result>failed=ZookeeperClientException,active=true,activity=false</result>
+        </test>
+        <test type="Case" name="Wait completion is a no-op when the watch is disabled">
+            <bean>zookeeperRequestProbe</bean>
+            <method>waitCompletionDisabledIsNoop</method>
+            <result>activity=false,check=false,creates=0,watches=0</result>
+        </test>
+        <test type="Case" name="Wait completion is registered for each connection">
+            <bean>zookeeperWaitCompletionProbe</bean>
+            <method>registered</method>
+            <result>registered=2,coordinated=2</result>
+        </test>
+        <test type="Case" name="Watch is interrupted">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchInterrupted</method>
+            <result>unchanged=false</result>
+        </test>
+        <test type="Case" name="Watch re-registration fails">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchReRegisterFails</method>
+            <result>reRegisters=1,diff=0</result>
+        </test>
+        <test type="Case" name="Incremental merge covers create update delete">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/inc/a">one</entry>
+                </map>
+            </init>
+            <bean>zookeeperRequestProbe</bean>
+            <method>incrementalMutations</method>
+            <result>ok</result>
+            <diff storage="zk">
+                <update key="/test/inc/a">updated</update>
+                <insert key="/test/inc/c" noData="true"/>
+                <insert key="/test/inc/c/d">deep</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Incremental merge rejects a missing parent">
+            <bean>zookeeperRequestProbe</bean>
+            <method>mergeRejectsMissingParent</method>
+            <result>full-read</result>
+        </test>
+        <test type="Case" name="Incremental merge handles a deleted root">
+            <bean>zookeeperRequestProbe</bean>
+            <method>mergeRootDeletion</method>
+            <result>nodes=0,root=false</result>
+        </test>
+        <test type="Case" name="Incremental merge covers a batch create">
+            <bean>zookeeperRequestProbe</bean>
+            <method>incrementalBatchCreate</method>
+            <result>ok</result>
+            <diff storage="zk">
+                <insert key="/test/batch" noData="true"/>
+                <insert key="/test/batch/one">one</insert>
+                <insert key="/test/batch/two">two</insert>
+            </diff>
+        </test>
+        <test type="Case" name="Incremental merge collapses a subtree delete">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/sub/a">a</entry>
+                    <entry key="/test/sub/b">b</entry>
+                </map>
+            </init>
+            <bean>zookeeperRequestProbe</bean>
+            <method>incrementalSubtreeDelete</method>
+            <result>ok</result>
+            <diff storage="zk">
+                <delete key="/test/sub"/>
+            </diff>
+        </test>
+        <test type="Case" name="Non-empty parent race rebuilds the plan">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyWithNotEmptyRace</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Clear retries a non-empty parent race">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearWithNotEmptyRace</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Additive retry keeps the complete result">
+            <bean>zookeeperRequestProbe</bean>
+            <method>additiveRetryKeepsCompleteResult</method>
+            <result>complete=true,keep=true</result>
+        </test>
+        <test type="Case" name="Committed retry keeps the fresh partial state">
+            <bean>zookeeperRequestProbe</bean>
+            <method>additiveCommittedRetryKeepsFreshState</method>
+            <result>complete=false,visible=true,applied=true</result>
+        </test>
+        <test type="Case" name="Mode race rebuilds the create">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyModeRace</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Mode race is detected for an update">
+            <bean>zookeeperModeProbe</bean>
+            <method>updateModeRace</method>
+            <result>NodeExistsException</result>
+        </test>
+        <test type="Case" name="Mode race is detected in a write batch">
+            <bean>zookeeperMultiWriterProbe</bean>
+            <method>updateModeRace</method>
+            <result>NodeExistsException</result>
+        </test>
+        <test type="Case" name="Matching mode is accepted in a write batch">
+            <bean>zookeeperMultiWriterProbe</bean>
+            <method>updateModeMatch</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Unexpected write result count is rejected">
+            <bean>zookeeperMultiWriterProbe</bean>
+            <method>unexpectedResultCount</method>
+            <result>ZookeeperClientException</result>
+        </test>
+        <test type="Case" name="Write response guards are checked">
+            <bean>zookeeperMultiWriterProbe</bean>
+            <method>responseGuards</method>
+            <result>null=ZookeeperClientException,type=ZookeeperClientException,stat=ok</result>
+        </test>
+        <test type="Case" name="Mode race is detected in a create fallback">
+            <bean>zookeeperModeProbe</bean>
+            <method>createModeRace</method>
+            <result>NodeExistsException</result>
+        </test>
+        <test type="Case" name="Vanished create fallback is rejected">
+            <bean>zookeeperModeProbe</bean>
+            <method>createVanishedNode</method>
+            <result>NodeExistsException</result>
+        </test>
+        <test type="Case" name="Null create fallback is rejected">
+            <bean>zookeeperModeProbe</bean>
+            <method>createNullNode</method>
+            <result>NodeExistsException</result>
+        </test>
+        <test type="Case" name="Deep root creates missing ancestors">
+            <bean>zookeeperRequestProbe</bean>
+            <method>deepRootCreatesAncestors</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Clear rejects an ignored child">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearRejectsIgnoredChild</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Apply rejects an ignored child">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyRejectsIgnoredChild</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Changed result reads without a cached tree">
+            <bean>zookeeperRequestProbe</bean>
+            <method>changedRefreshWithoutTree</method>
+            <result>nodes=0</result>
+        </test>
+        <test type="Case" name="Watch registration checks the connection epoch">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchRegistrationChecksEpoch</method>
+            <result>watches=2,active=true</result>
+        </test>
+        <test type="Case" name="Interrupted tracker start is disabled">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchStartInterrupted</method>
+            <result>active=false,check=Unavailable,interrupted=true</result>
+        </test>
+        <test type="Case" name="Interrupted watch re-registration is disabled">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchReRegisterInterrupted</method>
+            <result>result=Unavailable,active=false,interrupted=true</result>
+        </test>
+        <test type="Case" name="Unstable watch registration is disabled">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchRegistrationUnstable</method>
+            <result>active=false,watches=3</result>
+        </test>
+        <test type="Case" name="Malformed watch event is ignored">
+            <bean>zookeeperRequestProbe</bean>
+            <method>watchMalformedEvent</method>
+            <result>active=true</result>
+        </test>
+        <test type="Case" name="Changed result falls back to a full read">
+            <bean>zookeeperRequestProbe</bean>
+            <method>changedRefreshFallback</method>
+            <result>size=0,complete=true</result>
+        </test>
+        <test type="Case" name="Pathless non-empty clear exhausts the retries">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearWithPathlessNotEmpty</method>
+            <result>NotEmptyException</result>
+        </test>
+        <test type="Case" name="Pathless non-empty clear reports a protected child">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearWithPathlessProtectedChild</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Deep root ancestor race is retried">
+            <bean>zookeeperRequestProbe</bean>
+            <method>deepRootAncestorRace</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Additive apply keeps an incomplete known tree">
+            <bean>zookeeperRequestProbe</bean>
+            <method>additiveIncompleteKnownTree</method>
+            <result>applied=true,complete=false</result>
+        </test>
+        <test type="Case" name="Single delete uses the sequential executor">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applySingleDelete</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Apply works with change tracking disabled">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyWithoutWatch</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Deleted subtree is not collapsed when disabled">
+            <bean>zookeeperRequestProbe</bean>
+            <method>diffWithoutCollapse</method>
+            <result>diff=2,diffPartials=0</result>
+        </test>
+        <test type="Case" name="Wait completion fails when the watch is unavailable">
+            <bean>zookeeperRequestProbe</bean>
+            <method>waitCompletionUnavailable</method>
+            <result>error=ZookeeperClientException,active=false</result>
+        </test>
+        <test type="Case" name="Wait completion fails when re-registration fails">
+            <bean>zookeeperRequestProbe</bean>
+            <method>waitCompletionRegistrationFails</method>
+            <result>error=ZookeeperClientException,active=false</result>
+        </test>
+        <test type="Case" name="Wait completion fails when the barrier write fails">
+            <bean>zookeeperRequestProbe</bean>
+            <method>waitCompletionBarrierFails</method>
+            <result>error=ZookeeperClientException,active=true</result>
+        </test>
+        <test type="Case" name="Mutation credits accept enabled and disabled tracking">
+            <bean>zookeeperRequestProbe</bean>
+            <method>creditMutationEdges</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Absent server root skips ancestor creation">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyAtAbsentServerRoot</method>
+            <result>applied=false</result>
+        </test>
+        <test type="Case" name="Executor accepts mutations outside the declaration">
+            <bean>zookeeperModeProbe</bean>
+            <method>executorWithoutDeclaration</method>
+            <result>update=ok,create=ok,delete=IllegalArgumentException,deleteApply=ok</result>
+        </test>
+    </test>
+    <test type="Container" name="client failures">
+        <test type="Case" name="Connection loss is retried">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getChildren</method>
+            <arg>/test/client-retry</arg>
+            <stubCall name="zooKeeper" method="getChildren">
+                <arg>/test/client-retry</arg>
+                <arg type="Boolean">false</arg>
+                <result type="ConnectionLossException">
+                    <message>KeeperErrorCode = ConnectionLoss</message>
+                </result>
+                <result type="ArrayList"/>
+            </stubCall>
+            <result>0</result>
+        </test>
+        <test type="Case" name="Session expiration reopens the session">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getChildren</method>
+            <arg>/test/session-retry</arg>
+            <stubCall name="zooKeeper" method="getChildren">
+                <arg>/test/session-retry</arg>
+                <arg type="Boolean">false</arg>
+                <result type="SessionExpiredException">
+                    <message>KeeperErrorCode = Session expired</message>
+                </result>
+                <result type="ArrayList"/>
+            </stubCall>
+            <result>0</result>
+        </test>
+        <test type="Case" name="Session expiration exhausts retries">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getChildren</method>
+            <arg>/test/session-exhausted</arg>
+            <stubCall name="zooKeeper" method="getChildren">
+                <arg>/test/session-exhausted</arg>
+                <arg type="Boolean">false</arg>
+                <result type="SessionExpiredException">
+                    <message>KeeperErrorCode = Session expired</message>
+                </result>
+            </stubCall>
+            <result>SessionExpiredException</result>
+        </test>
+        <test type="Case" name="Operation timeout is retried">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getChildren</method>
+            <arg>/test/operation-timeout-retry</arg>
+            <stubCall name="zooKeeper" method="getChildren">
+                <arg>/test/operation-timeout-retry</arg>
+                <arg type="Boolean">false</arg>
+                <result type="OperationTimeoutException">
+                    <message>KeeperErrorCode = OperationTimeout</message>
+                </result>
+                <result type="ArrayList"/>
+            </stubCall>
+            <result>0</result>
+        </test>
+        <test type="Case" name="Request timeout is retried">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getChildren</method>
+            <arg>/test/request-timeout-retry</arg>
+            <stubCall name="zooKeeper" method="getChildren">
+                <arg>/test/request-timeout-retry</arg>
+                <arg type="Boolean">false</arg>
+                <result type="RequestTimeoutException">
+                    <message>KeeperErrorCode = Unknown error REQUESTTIMEOUT</message>
+                </result>
+                <result type="ArrayList"/>
+            </stubCall>
+            <result>0</result>
+        </test>
+        <test type="Case" name="Session moved reopens the session">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getChildren</method>
+            <arg>/test/session-moved-retry</arg>
+            <stubCall name="zooKeeper" method="getChildren">
+                <arg>/test/session-moved-retry</arg>
+                <arg type="Boolean">false</arg>
+                <result type="SessionMovedException">
+                    <message>KeeperErrorCode = Session moved</message>
+                </result>
+                <result type="ArrayList"/>
+            </stubCall>
+            <result>0</result>
+        </test>
+        <test type="Case" name="Unknown session reopens the session">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getChildren</method>
+            <arg>/test/unknown-session-retry</arg>
+            <stubCall name="zooKeeper" method="getChildren">
+                <arg>/test/unknown-session-retry</arg>
+                <arg type="Boolean">false</arg>
+                <result type="UnknownSessionException">
+                    <message>KeeperErrorCode = Unknown error UNKNOWNSESSION</message>
+                </result>
+                <result type="ArrayList"/>
+            </stubCall>
+            <result>0</result>
+        </test>
+        <test type="Case" name="Missing data is null">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getData</method>
+            <arg>/test/missing-data</arg>
+            <result>null</result>
+        </test>
+        <test type="Case" name="Missing children are empty">
+            <bean>zookeeperFailureProbe</bean>
+            <method>getChildren</method>
+            <arg>/test/missing-children</arg>
+            <result>0</result>
+        </test>
+        <test type="Case" name="Protected tree is rejected">
+            <bean>zookeeperFailureProbe</bean>
+            <method>readProtectedTree</method>
+            <result>NoAuthException</result>
+        </test>
+        <test type="Case" name="Protected partial read is rejected">
+            <bean>zookeeperFailureProbe</bean>
+            <method>readProtectedNodes</method>
+            <result>NoAuthException</result>
+        </test>
+        <test type="Case" name="Exists checks a node">
+            <test type="Part" name="Existing root">
+                <bean>zookeeperFailureProbe</bean>
+                <method>exists</method>
+                <arg>/test</arg>
+                <result>true</result>
+            </test>
+            <test type="Part" name="Missing node">
+                <bean>zookeeperFailureProbe</bean>
+                <method>exists</method>
+                <arg>/test/missing</arg>
+                <result>false</result>
+            </test>
+        </test>
+        <test type="Case" name="Connection timeout is reported">
+            <bean>zookeeperFailureProbe</bean>
+            <method>connectTimeout</method>
+            <result>ZookeeperClientException</result>
+        </test>
+        <test type="Case" name="Invalid host is reported">
+            <bean>zookeeperFailureProbe</bean>
+            <method>connectInvalidHost</method>
+            <result>ZookeeperClientException</result>
+        </test>
+        <test type="Case" name="Interrupted connect is reported">
+            <bean>zookeeperFailureProbe</bean>
+            <method>connectInterrupted</method>
+            <result>ZookeeperClientException</result>
+        </test>
+        <test type="Case" name="Host and port build the connect string">
+            <bean>zookeeperFailureProbe</bean>
+            <method>connectByHostAndPort</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Authentication is added">
+            <bean>zookeeperFailureProbe</bean>
+            <method>connectWithAuth</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Close is idempotent">
+            <bean>zookeeperFailureProbe</bean>
+            <method>closeClient</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Close is interrupted">
+            <bean>zookeeperFailureProbe</bean>
+            <method>closeClient</method>
+            <stubCall name="zooKeeper" method="close">
+                <result type="InterruptedException"/>
+            </stubCall>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Close failure is ignored">
+            <bean>zookeeperFailureProbe</bean>
+            <method>closeClient</method>
+            <stubCall name="zooKeeper" method="close">
+                <result type="IllegalStateException"/>
+            </stubCall>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Closed client is not reopened">
+            <bean>zookeeperFailureProbe</bean>
+            <method>closeIsTerminal</method>
+            <result>closed</result>
+        </test>
+        <test type="Case" name="Close does not wait for an opening session">
+            <bean>zookeeperFailureProbe</bean>
+            <method>closeWhileOpening</method>
+            <result>closeFast=true,first=closed,second=closed</result>
+        </test>
+        <test type="Case" name="Sync accepts a missing node">
+            <bean>zookeeperFailureProbe</bean>
+            <method>syncMissing</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Interrupted session opening wait is reported">
+            <bean>zookeeperSessionProbe</bean>
+            <method>openingInterrupted</method>
+            <result>first=ZookeeperClientException,second=ZookeeperClientException</result>
+        </test>
+        <test type="Case" name="Stale session expiration is ignored">
+            <bean>zookeeperSessionProbe</bean>
+            <method>staleExpirationIgnored</method>
+            <result>before=false,connected=true,stale=true,epochSame=true,closed=false</result>
+        </test>
+    </test>
+    <test type="Container" name="reader failures">
+        <test type="Case" name="Reader retries a vanished child">
+            <bean>zookeeperFailureProbe</bean>
+            <method>snapshotWithChild</method>
+            <arg>/test/reader-probe</arg>
+            <arg>value</arg>
+            <stubCall name="zkZookeeperClient" method="readLevel">
+                <arg type="ArrayList">
+                    <item>/test/reader-probe</item>
+                </arg>
+                <result type="NoNodeException">
+                    <message>KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for /test/reader-probe</message>
+                </result>
+            </stubCall>
+            <result>NoNodeException</result>
+        </test>
+        <test type="Case" name="Reader retries a connection loss">
+            <bean>zookeeperFailureProbe</bean>
+            <method>snapshotWithChild</method>
+            <arg>/test/reader-probe</arg>
+            <arg>value</arg>
+            <stubCall name="zkZookeeperClient" method="readLevel">
+                <arg type="ArrayList">
+                    <item>/test/reader-probe</item>
+                </arg>
+                <result type="ConnectionLossException">
+                    <message>KeeperErrorCode = ConnectionLoss</message>
+                </result>
+            </stubCall>
+            <result>ConnectionLossException</result>
+        </test>
+        <test type="Case" name="Partial read exhausts connection losses">
+            <bean>zookeeperFailureProbe</bean>
+            <method>applyAdditive</method>
+            <arg>/test/read-exhaustion</arg>
+            <arg>value</arg>
+            <arg type="Boolean">false</arg>
+            <stubCall name="zkZookeeperClient" method="readNodes">
+                <arg type="ArrayList">
+                    <item>/test</item>
+                    <item>/test/read-exhaustion</item>
+                </arg>
+                <result type="ConnectionLossException">
+                    <message>KeeperErrorCode = ConnectionLoss</message>
+                </result>
+            </stubCall>
+            <result>ConnectionLossException</result>
+        </test>
+    </test>
+    <test type="Container" name="storage failures">
+        <test type="Case" name="Create race updates an existing node">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyExplicitCreateRace</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Delete tolerates a vanished node">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/vanished">value</entry>
+                </map>
+            </init>
+            <test type="Part" name="Node exists">
+                <bean>zookeeperFailureProbe</bean>
+                <method>getData</method>
+                <arg>/test/vanished</arg>
+                <result>ok</result>
+            </test>
+            <test type="Part" name="Delete is tolerated">
+                <bean>zookeeperFailureProbe</bean>
+                <method>applyFullEmpty</method>
+                <stubCall name="zkZookeeperClient" method="delete">
+                    <arg>/test/vanished</arg>
+                    <result type="NoNodeException">
+                        <message>KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode</message>
+                    </result>
+                </stubCall>
+                <result>ok</result>
+            </test>
+        </test>
+        <test type="Case" name="Clear all removes the tree">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/clear/a">a</entry>
+                    <entry key="/test/clear/b">b</entry>
+                </map>
+            </init>
+            <bean>zookeeperFailureProbe</bean>
+            <method>clearAll</method>
+            <result>ok</result>
+            <diff storage="zk">
+                <delete key="/test/clear"/>
+            </diff>
+        </test>
+        <test type="Case" name="Clear all is empty">
+            <bean>zookeeperFailureProbe</bean>
+            <method>clearAll</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Apply failure invalidates the tree cache">
+            <bean>zookeeperRequestProbe</bean>
+            <method>storageApplyFailureRecovers</method>
+            <result>prepare=read</result>
+        </test>
+        <test type="Case" name="Clear failure invalidates the tree cache">
+            <bean>zookeeperRequestProbe</bean>
+            <method>storageClearFailureRecovers</method>
+            <result>prepare=read</result>
+        </test>
+        <test type="Case" name="Ephemeral parent is not changed">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/eph" type="ZookeeperNode">
+                        <data>parent</data>
+                        <ephemeral>true</ephemeral>
+                    </entry>
+                </map>
+            </init>
+            <bean>zookeeperFailureProbe</bean>
+            <method>applyAdditive</method>
+            <arg>/test/eph/child</arg>
+            <arg>child</arg>
+            <arg type="Boolean">false</arg>
+            <result>NoChildrenForEphemeralsException</result>
+        </test>
+        <test type="Case" name="Apply exhausts a missing node">
+            <init type="KeyValueStorageInit" name="zk">
+                <map type="LinkedHashMapStringObject">
+                    <entry key="/test/retry-node">old</entry>
+                </map>
+            </init>
+            <bean>zookeeperFailureProbe</bean>
+            <method>applyAdditive</method>
+            <arg>/test/retry-node</arg>
+            <arg>new</arg>
+            <arg type="Boolean">false</arg>
+            <stubCall name="zkZookeeperClient" method="setData">
+                <arg>/test/retry-node</arg>
+                <arg type="byte[]">bmV3</arg>
+                <result type="NoNodeException">
+                    <message>KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode for KeeperErrorCode = NoNode</message>
+                </result>
+            </stubCall>
+            <result>NoNodeException</result>
+        </test>
+        <test type="Case" name="Clear all exhausts a vanished node">
+            <bean>zookeeperRequestProbe</bean>
+            <method>clearAllWithPersistentRace</method>
+            <result>NoNodeException</result>
+        </test>
+        <test type="Case" name="Stale read keeps an implicit parent">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyWithHiddenParent</method>
+            <result>ok</result>
+        </test>
+    </test>
+    <test type="Container" name="snapshot cache">
+        <test type="Case" name="Incomplete applied tree is invalidated">
+            <bean>zookeeperCacheProbe</bean>
+            <method>incompleteTreeInvalidates</method>
+            <result>size=1</result>
+        </test>
+        <test type="Case" name="Delete-only result without a tree reads the snapshot">
+            <bean>zookeeperCacheProbe</bean>
+            <method>deleteOnlyWithoutTree</method>
+            <result>size=1</result>
+        </test>
+        <test type="Case" name="Delete-only refresh stops at the next sibling">
+            <bean>zookeeperCacheProbe</bean>
+            <method>deleteOnlyWithSibling</method>
+            <result>plain=1,slash=1</result>
+        </test>
+        <test type="Case" name="Changed result without delete-only rebuilds the snapshot">
+            <bean>zookeeperCacheProbe</bean>
+            <method>changedWithoutDeleteOnly</method>
+            <result>size=1</result>
+        </test>
+        <test type="Case" name="Changed result without a tree reads the full snapshot">
+            <bean>zookeeperCacheProbe</bean>
+            <method>changedWithoutTreeReadsFull</method>
+            <result>size=1</result>
+        </test>
+        <test type="Case" name="Changed merge falls back to a full read">
+            <bean>zookeeperCacheProbe</bean>
+            <method>changedMergeFallsBack</method>
+            <result>size=0</result>
+        </test>
+        <test type="Case" name="Prepared baseline is consumed without a read">
+            <bean>zookeeperCacheProbe</bean>
+            <method>preparedBaselineIsConsumed</method>
+            <result>size=1</result>
+        </test>
+        <test type="Case" name="Unchanged pending result establishes a baseline">
+            <bean>zookeeperCacheProbe</bean>
+            <method>pendingNoneReadsFull</method>
+            <result>size=1</result>
+        </test>
+        <test type="Case" name="Lost pending result reads the full subtree">
+            <bean>zookeeperCacheProbe</bean>
+            <method>pendingLostReadsFull</method>
+            <result>size=1</result>
+        </test>
+        <test type="Case" name="Only a non-empty plan is credited">
+            <bean>zookeeperCacheProbe</bean>
+            <method>creditPolicy</method>
+            <result>active=true</result>
+        </test>
+    </test>
+    <test type="Container" name="declaration failures">
+        <test type="Case" name="Declaration is rejected">
+            <test type="Part" name="Blank path">
+                <bean>zookeeperFailureProbe</bean>
+                <method>declare</method>
+                <arg></arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Double slash">
+                <bean>zookeeperFailureProbe</bean>
+                <method>declare</method>
+                <arg>/test/bad//path</arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Relative segment">
+                <bean>zookeeperFailureProbe</bean>
+                <method>declare</method>
+                <arg>/test/../path</arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Managed root">
+                <bean>zookeeperFailureProbe</bean>
+                <method>declare</method>
+                <arg>/test</arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Outside the root">
+                <bean>zookeeperFailureProbe</bean>
+                <method>declare</method>
+                <arg>/other/path</arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Non-string key">
+                <bean>zookeeperFailureProbe</bean>
+                <method>declareNonStringKey</method>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Ignored subtree">
+                <bean>zookeeperFailureProbe</bean>
+                <method>declareIgnored</method>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Ephemeral node with a child">
+                <bean>zookeeperFailureProbe</bean>
+                <method>declareEphemeralTree</method>
+                <result>IllegalStateException</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="model invariants">
+        <test type="Case" name="Full apply requires a complete tree">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyOnPartialTree</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Apply mode is required">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyWithoutMode</method>
+            <result>IllegalArgumentException</result>
+        </test>
+        <test type="Case" name="Ephemeral root is rejected">
+            <bean>zookeeperRequestProbe</bean>
+            <method>applyUnderEphemeralRoot</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Root path is normalized">
+            <test type="Part" name="Blank root">
+                <bean>zookeeperModelProbe</bean>
+                <method>normalizeRoot</method>
+                <arg></arg>
+                <result>/</result>
+            </test>
+            <test type="Part" name="Trailing slash">
+                <bean>zookeeperModelProbe</bean>
+                <method>normalizeRoot</method>
+                <arg>/test/</arg>
+                <result>/test</result>
+            </test>
+            <test type="Part" name="Relative root">
+                <bean>zookeeperModelProbe</bean>
+                <method>normalizeRoot</method>
+                <arg>relative</arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Double slash">
+                <bean>zookeeperModelProbe</bean>
+                <method>normalizeRoot</method>
+                <arg>/test//x</arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Parent segment">
+                <bean>zookeeperModelProbe</bean>
+                <method>normalizeRoot</method>
+                <arg>/test/../x</arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Reserved root">
+                <bean>zookeeperModelProbe</bean>
+                <method>normalizeRoot</method>
+                <arg>/zookeeper/probe</arg>
+                <result>IllegalStateException</result>
+            </test>
+            <test type="Part" name="Framework root">
+                <bean>zookeeperModelProbe</bean>
+                <method>normalizeRoot</method>
+                <arg>/.integration-testing-zookeeper/probe</arg>
+                <result>IllegalStateException</result>
+            </test>
+        </test>
+        <test type="Case" name="Server root contains any managed path">
+            <bean>zookeeperModelProbe</bean>
+            <method>serverRootContains</method>
+            <result>true,false</result>
+        </test>
+        <test type="Case" name="Reserved path is rejected at server root">
+            <bean>zookeeperModelProbe</bean>
+            <method>declareReserved</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Node equality uses data and mode">
+            <bean>zookeeperModelProbe</bean>
+            <method>nodeEquality</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Node inequality uses data mode and type">
+            <bean>zookeeperModelProbe</bean>
+            <method>nodeInequality</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Absent subtree removal keeps the sibling">
+            <bean>zookeeperModelProbe</bean>
+            <method>removeAbsentSubtree</method>
+            <result>nodes=1</result>
+        </test>
+        <test type="Case" name="Path edges are validated">
+            <bean>zookeeperModelProbe</bean>
+            <method>pathEdges</method>
+            <result>null=false,root=false,trailing=false,relative=false,dot=false,child=/a,parentRoot=/,parent=/a</result>
+        </test>
+        <test type="Case" name="Path value object edges are encapsulated">
+            <bean>zookeeperModelProbe</bean>
+            <method>pathObjectEdges</method>
+            <result>znode=true,rootZnode=false,rootParent=/,rootDepth=0,child=/a/b,self=false,nullAncestor=false,invalidChildren=6</result>
+        </test>
+        <test type="Case" name="Reserved paths cover both subtrees">
+            <bean>zookeeperModelProbe</bean>
+            <method>reservedPaths</method>
+            <result>system=true,systemChild=true,framework=true,frameworkChild=true,other=false</result>
+        </test>
+        <test type="Case" name="Non-server root boundary is checked">
+            <bean>zookeeperModelProbe</bean>
+            <method>rootEdges</method>
+            <result>inside=true,self=false,outside=false</result>
+        </test>
+        <test type="Case" name="Absent server root has no mode and no plan">
+            <bean>zookeeperModelProbe</bean>
+            <method>treeEdges</method>
+            <result>ephemeral=false,planEmpty=true,serverImplicit=2,groupedPlan=5</result>
+        </test>
+        <test type="Case" name="Null declaration is empty and null key is rejected">
+            <bean>zookeeperModelProbe</bean>
+            <method>declarationNulls</method>
+            <result>empty=true,nullKey=IllegalStateException</result>
+        </test>
+        <test type="Case" name="Changed result requires a path">
+            <bean>zookeeperModelProbe</bean>
+            <method>changedGuard</method>
+            <result>IllegalArgumentException</result>
+        </test>
+        <test type="Case" name="Deep root declares only managed nodes">
+            <bean>zookeeperModelProbe</bean>
+            <method>deepRootDeclaration</method>
+            <result>paths=2,explicit=1,implicit=1,outside=false</result>
+        </test>
+        <test type="Case" name="Nul character is rejected">
+            <bean>zookeeperModelProbe</bean>
+            <method>nulPath</method>
+            <result>nul=false</result>
+        </test>
+        <test type="Case" name="Value object null guards">
+            <bean>zookeeperModelProbe</bean>
+            <method>nullGuards</method>
+            <result>nullRoot=IllegalStateException,nullCandidate=false,nullReserved=false</result>
+        </test>
+        <test type="Case" name="Mutation requires a path">
+            <bean>zookeeperModelProbe</bean>
+            <method>mutationGuard</method>
+            <result>rejected=3</result>
+        </test>
+        <test type="Case" name="Two character path segments are validated">
+            <bean>zookeeperModelProbe</bean>
+            <method>pathSegmentEdges</method>
+            <result>dotName=true,trailingDot=true,parent=false,parentRoot=false</result>
+        </test>
+        <test type="Case" name="Change states reject empty path sets">
+            <bean>zookeeperModelProbe</bean>
+            <method>changeSetEdges</method>
+            <result>unchanged=true,changed=IllegalArgumentException,deleted=IllegalArgumentException</result>
+        </test>
+        <test type="Case" name="Snapshot removal keeps a common-prefix sibling">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotRemoval</method>
+            <result>initial=4,remaining=2</result>
+        </test>
+        <test type="Case" name="Snapshot removal of the managed root clears it">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotRootRemoval</method>
+            <result>size=0,absent=true</result>
+        </test>
+        <test type="Case" name="Snapshot merge updates, adds and keeps nodes">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotMerge</method>
+            <result>size=3,a=new,new=new,keep=keep,samePartial=true</result>
+        </test>
+        <test type="Case" name="Snapshot merge removes a deleted subtree">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotMergeRemoval</method>
+            <result>size=1,deleted=true</result>
+        </test>
+        <test type="Case" name="Snapshot merge handles delete-only and absent partial results">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotMergeEdges</method>
+            <result>deleteOnly=1,absent=0,two=2</result>
+        </test>
+        <test type="Case" name="Snapshot merge refreshes the logical root only when needed">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotRootMerge</method>
+            <result>kept=root,changed=new,appeared=new,mode=true,rootOnly=1,true,rootChanged=new-root</result>
+        </test>
+        <test type="Case" name="Snapshot merge with a missing parent requires a full read">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotMergeMissingParent</method>
+            <result>fullRead=true</result>
+        </test>
+        <test type="Case" name="Absent snapshot is empty">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotAbsent</method>
+            <result>size=0,absent=true,sameAbsent=true,rootedAbsent=0</result>
+        </test>
+        <test type="Case" name="Snapshot merge reads only changed paths">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotReadsChangedOnly</method>
+            <result>reads=1,full=1,sameFull=true,0,grown=3,1,shrunk=1,0,replaced=2,1,rootedSame=true,0,rootedChanged=new-root,1,rootedGrown=3,2,promoted=true,0,other=1,2</result>
+        </test>
+        <test type="Case" name="Snapshot and tree level null guards">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotGuards</method>
+            <result>rejected=39</result>
+        </test>
+        <test type="Case" name="Coverage owns partiality and merges paths">
+            <bean>zookeeperModelProbe</bean>
+            <method>coverageEdges</method>
+            <result>partial=false,paths=1,complete=true,completePaths=0,union=false,unionPaths=2,withComplete=true,sameUnion=true,text=partial[/test/a],complete</result>
+        </test>
+        <test type="Case" name="Refresh carries its kind, paths and read mode">
+            <bean>zookeeperModelProbe</bean>
+            <method>refreshEdges</method>
+            <result>none=NONE,none,remove=REMOVE,remove[/test/refresh],read=READ,read(complete,SYNCED)</result>
+        </test>
+        <test type="Case" name="Apply request derives nodes and read coverage">
+            <bean>zookeeperModelProbe</bean>
+            <method>applyRequestEdges</method>
+            <result>authoritative=true,additive=false,fullNodes=1,additiveNodes=1,fullPaths=1,additivePaths=1,readFull=true,readPartial=false,partialPaths=1,empty=IllegalStateException</result>
+        </test>
+        <test type="Case" name="Baseline prepares and rejects snapshots">
+            <bean>zookeeperModelProbe</bean>
+            <method>baselineEdges</method>
+            <result>inside=true,false,outside=true,prepared=true,rejected=false,true,pending=true,discarded=true,nullAccepted=false,invalidated=true</result>
+        </test>
+        <test type="Case" name="Tree level chunks are merged">
+            <bean>zookeeperModelProbe</bean>
+            <method>treeLevelMerge</method>
+            <result>entries=2,children=1</result>
+        </test>
+        <test type="Case" name="Path set orders and deduplicates paths">
+            <bean>zookeeperModelProbe</bean>
+            <method>pathSetOrder</method>
+            <result>size=3,empty=false,list=[/test/a, /test/a/c, /test/b],depth=[/test/a, /test/b, /test/a/c],reverse=[/test/a/c, /test/b, /test/a],equal=true,hash=true,text=[/test/a, /test/a/c, /test/b]</result>
+        </test>
+        <test type="Case" name="Path set updates and guards">
+            <bean>zookeeperModelProbe</bean>
+            <method>pathSetEdges</method>
+            <result>added=3,removed=2,minus=2,sameWith=true,sameWithout=true,samePlus=true,sameMinus=true,samePlusPresent=true,sameMinusAbsent=true,multiAdded=4,multiMinus=1,topmost=2,false,true,false,rootAncestor=true,false,emptyAncestor=false,contains=true,false,immutable=true,rejected=9</result>
+        </test>
+        <test type="Case" name="Node map merges, removes subtrees and guards inputs">
+            <bean>zookeeperModelProbe</bean>
+            <method>nodeMapEdges</method>
+            <result>size=3,empty=false,merged=4,without=3,removed=2,multiRemoved=1,singleRemoved=2,sameRemoveAbsent=true,sameRemoveSibling=true,sameRemoveSubtreesAbsent=true,sparseRemoved=true,paths=3,keys=3,entries=3,get=true,true,contains=true,false,same=true,true,true,immutable=true,rejected=13,emptyMap=true</result>
+        </test>
+        <test type="Case" name="Event ledger distinguishes changed, deleted and credited paths">
+            <bean>zookeeperModelProbe</bean>
+            <method>eventLedger</method>
+            <result>deleted=Deleted,deletedPaths=1,deletedRefresh=REMOVE(1),changed=Changed,changedPaths=1,changedRefresh=READ(partial:1,DRAINED),credited=Unchanged,own=Changed,ownPaths=1,ownAgain=Unchanged,shortfall=Changed,shortfallPaths=1,activity=false,true,reset=Unchanged,resetRefresh=NONE,lost=READ(complete,DRAINED),true,unavailable=READ(complete,SYNCED),true,unchangedFull=false,emptyPaths=0,0,rejected=7</result>
+        </test>
+        <test type="Case" name="Managed scope is contained and validated">
+            <bean>zookeeperModelProbe</bean>
+            <method>scopeEdges</method>
+            <result>root=/test,serverRoot=false,true,inside=true,self=false,outsideContainer=false,managed=true,ignored=false,outside=false,nullPath=false,ignoredDeclaration=IllegalStateException,outsideDeclaration=IllegalStateException,rejected=3</result>
+        </test>
+        <test type="Case" name="Operation results carry the executed plan">
+            <bean>zookeeperModelProbe</bean>
+            <method>operationResults</method>
+            <result>applied=true,executed=3,snapshot=true,nullSnapshot=true,clear=true,clearEmpty=true,single=false,deleteOnly=false,true,false,deletes=1,creates=1,updates=1,writes=2,rejected=2</result>
+        </test>
+        <test type="Case" name="Snapshot is derived from the executed plan">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotAppliedPlan</method>
+            <result>changed=new,created=created,ephemeral=true,kept=keep,removed=true,size=3,root=root,emptySize=3,sameEmpty=true,complete=true,false</result>
+        </test>
+        <test type="Case" name="Plan application handles the managed root">
+            <bean>zookeeperModelProbe</bean>
+            <method>snapshotAppliedRoot</method>
+            <result>created=root,updated=new,deleted=true,size=0</result>
+        </test>
+        <test type="Case" name="Apply mode owns the removal decision">
+            <bean>zookeeperModelProbe</bean>
+            <method>applyModeEdges</method>
+            <result>full=true,additive=false,ofFull=FULL,ofAdditive=ADDITIVE</result>
+        </test>
+        <test type="Case" name="Tree assembly reads levels and filters ignored children">
+            <bean>zookeeperModelProbe</bean>
+            <method>treeAssembly</method>
+            <result>level0=[/test],level1=[/test/a],level2=[/test/a/b],wide=[/test/a/b, /test/a/y, /test/z/x],size=2,assembled=2,nodes=2,root=true,false,absent=0,vanished=/test/a,early=IllegalStateException,extra=IllegalStateException,rejected=4</result>
+        </test>
+    </test>
+    <test type="Container" name="configuration validation">
+        <test type="Case" name="Null sections are normalized">
+            <bean>zookeeperConfigProbe</bean>
+            <method>prepareDefaults</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Blank path pattern is rejected">
+            <bean>zookeeperConfigProbe</bean>
+            <method>prepareBlankPattern</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Invalid path patterns are rejected">
+            <bean>zookeeperConfigProbe</bean>
+            <method>invalidPatterns</method>
+            <result>relative=IllegalStateException,trailing=IllegalStateException,parent=IllegalStateException</result>
+        </test>
+        <test type="Case" name="Invalid path schema fails at startup">
+            <bean>zookeeperSchemaProbe</bean>
+            <method>invalidSchemaFailsOnInit</method>
+            <result>IllegalArgumentException</result>
+        </test>
+        <test type="Case" name="Global ignore is inherited by a path schema">
+            <bean>zookeeperConfigProbe</bean>
+            <method>inheritedIgnore</method>
+            <result>ignored=true</result>
+        </test>
+        <test type="Case" name="Default schema ignore hides unmatched paths">
+            <bean>zookeeperSchemaProbe</bean>
+            <method>defaultIgnore</method>
+            <result>unmatched=false,explicit=true,child=true</result>
+        </test>
+        <test type="Case" name="Global watch flag is inherited">
+            <bean>zookeeperConfigProbe</bean>
+            <method>inheritedWatchChanges</method>
+            <result>watch=false</result>
+        </test>
+        <test type="Case" name="Global endpoint is inherited by the container probe">
+            <bean>zookeeperConfigProbe</bean>
+            <method>endpointDefaults</method>
+            <result>inheritedContainer=false,inheritedConnect=global:2181,localContainer=false,localConnect=local:1234</result>
+        </test>
+        <test type="Case" name="Global endpoint is bound before the container probe">
+            <bean>zookeeperConfigProbe</bean>
+            <method>bindGlobalEndpoint</method>
+            <result>connect=global:2181,container=false,batch=7/8/9/1000</result>
+        </test>
+        <test type="Case" name="Null schema entry is normalized">
+            <bean>zookeeperConfigProbe</bean>
+            <method>prepareNullSchema</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Missing connect string is rejected">
+            <bean>zookeeperConfigProbe</bean>
+            <method>missingConnectString</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="External connection requires an endpoint">
+            <bean>zookeeperConfigProbe</bean>
+            <method>missingEndpoint</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Default session timeout is used">
+            <bean>zookeeperConfigProbe</bean>
+            <method>defaultSessionTimeout</method>
+            <result>30000</result>
+        </test>
+        <test type="Case" name="Unknown connection is rejected">
+            <bean>zookeeperConfigProbe</bean>
+            <method>unknownConnection</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Null global sections are initialized">
+            <bean>zookeeperConfigProbe</bean>
+            <method>initWithoutSections</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Null connection is rejected">
+            <bean>zookeeperConfigProbe</bean>
+            <method>initWithNullConnection</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Default container is used">
+            <bean>zookeeperConfigProbe</bean>
+            <method>defaultContainer</method>
+            <result>ZookeeperContainerProperties</result>
+        </test>
+        <test type="Case" name="Post processor without connections">
+            <bean>zookeeperConfigProbe</bean>
+            <method>postProcessorWithoutConnections</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Post processor without environment">
+            <bean>zookeeperConfigProbe</bean>
+            <method>postProcessorWithoutEnvironment</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Post processor without properties bean">
+            <bean>zookeeperConfigProbe</bean>
+            <method>postProcessorWithoutPropertiesBean</method>
+            <result>IllegalStateException</result>
+        </test>
+        <test type="Case" name="Connection defaults and container flags are resolved">
+            <bean>zookeeperConfigProbe</bean>
+            <method>connectionDefaults</method>
+            <result>port=2181,portZero=2181,portCustom=1234,session=30000,sessionZero=30000,sessionCustom=12345,connection=10000,connectionZero=10000,connectionCustom=23456,container=true,containerExternal=false,containerHost=false,containerDisabled=false,batch=256/512/512/524288,batchZero=256/512/512/524288,batchCustom=7/8/9/1000,settingsDefault=true</result>
+        </test>
+        <test type="Case" name="Container readiness defaults are resolved">
+            <bean>zookeeperConfigProbe</bean>
+            <method>containerDefaults</method>
+            <result>port=2181,portCustom=1234,waitDefault=true,waitCustom=true,times=1,timesCustom=2,resolved=true</result>
+        </test>
+        <test type="Case" name="Deleted subtree collapse defaults are resolved">
+            <bean>zookeeperConfigProbe</bean>
+            <method>collapseDeletedSubtrees</method>
+            <result>default=true,false=false,true=true</result>
+        </test>
+        <test type="Case" name="Null schema value is normalized">
+            <bean>zookeeperConfigProbe</bean>
+            <method>prepareNullSchemaValue</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Container port edges are resolved">
+            <bean>zookeeperConfigProbe</bean>
+            <method>containerPortEdges</method>
+            <result>default=2181,zero=2181,negative=2181,custom=1234</result>
+        </test>
+        <test type="Case" name="Container wait count edges are resolved">
+            <bean>zookeeperConfigProbe</bean>
+            <method>containerWaitEdges</method>
+            <result>default=1,zero=1,negative=1,custom=3</result>
+        </test>
+        <test type="Case" name="Container provider inherits a global endpoint">
+            <bean>zookeeperContainerProbe</bean>
+            <method>bindWithoutConnectionBlock</method>
+            <result>connect=global:2181,container=false</result>
+        </test>
+        <test type="Case" name="Container provider uses a custom client port">
+            <bean>zookeeperContainerProbe</bean>
+            <method>customPortConfiguration</method>
+            <result>extra=zookeeper.extendedTypesEnabled=true clientPort=1234</result>
+        </test>
+        <test type="Case" name="Shutdown does not instantiate lazy clients">
+            <bean>zookeeperConfigProbe</bean>
+            <method>shutdownDoesNotInstantiateClients</method>
+            <result>created=0</result>
+        </test>
+        <test type="Case" name="Shutdown closes a raw client asynchronously">
+            <bean>zookeeperConfigProbe</bean>
+            <method>shutdownClosesRawClient</method>
+            <result>closed</result>
+        </test>
+        <test type="Case" name="Existing configuration sections are kept">
+            <bean>zookeeperConfigProbe</bean>
+            <method>initWithSections</method>
+            <result>default=true,schemas=true,excluded=true,connections=true</result>
+        </test>
+        <test type="Case" name="Explicit serde sources are kept">
+            <bean>zookeeperConfigProbe</bean>
+            <method>pathDefaultSource</method>
+            <result>type=json,refType=unset,excluded=true</result>
+        </test>
+        <test type="Case" name="Connection flags and endpoints are resolved">
+            <bean>zookeeperConfigProbe</bean>
+            <method>connectionEdges</method>
+            <result>watchDefault=true,watchOn=true,watchOff=false,endpointNull=ok,connect=ok,host=ok,empty=IllegalStateException</result>
+        </test>
+        <test type="Case" name="Repeated bean registration is idempotent">
+            <bean>zookeeperConfigProbe</bean>
+            <method>postProcessorTwice</method>
+            <result>client=true,storage=true</result>
+        </test>
+        <test type="Case" name="Shutdown ignores tracker and client close failures">
+            <bean>zookeeperConfigProbe</bean>
+            <method>shutdownFailures</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Shutdown supports a plain bean factory">
+            <bean>zookeeperConfigProbe</bean>
+            <method>shutdownPlainFactory</method>
+            <result>closed=ok,lookup=ok</result>
+        </test>
+        <test type="Case" name="Shutdown ignores a failing bean lookup">
+            <bean>zookeeperConfigProbe</bean>
+            <method>shutdownFailingBean</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Shutdown closes raw clients after failures">
+            <bean>zookeeperConfigProbe</bean>
+            <method>shutdownRawClientFailures</method>
+            <result>interrupted=true,failed=true</result>
+        </test>
+        <test type="Case" name="Shutdown supports application failure events">
+            <bean>zookeeperConfigProbe</bean>
+            <method>shutdownEvents</method>
+            <result>contextClosed=true,applicationFailed=true,refreshed=false</result>
+        </test>
+    </test>
+    <test type="Container" name="barrier recovery">
+        <test type="Case" name="Existing barrier is reused">
+            <bean>zookeeperBarrierProbe</bean>
+            <method>ensureExisting</method>
+            <result>creates=1</result>
+        </test>
+        <test type="Case" name="Barrier is recreated with its parent">
+            <bean>zookeeperBarrierProbe</bean>
+            <method>ensureRecovers</method>
+            <result>creates=3</result>
+        </test>
+        <test type="Case" name="Removed barrier is recreated">
+            <bean>zookeeperBarrierProbe</bean>
+            <method>awaitRecreates</method>
+            <result>outcome=DRAINED,creates=1,updates=2</result>
+        </test>
+        <test type="Case" name="Barrier close failure is ignored">
+            <bean>zookeeperBarrierProbe</bean>
+            <method>closeIgnoresFailure</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="Barrier close skips a disconnected client">
+            <bean>zookeeperBarrierProbe</bean>
+            <method>closeSkipsDisconnected</method>
+            <result>deletes=0</result>
+        </test>
+        <test type="Case" name="Barrier close restores an interrupt">
+            <bean>zookeeperBarrierProbe</bean>
+            <method>closeInterrupted</method>
+            <result>interrupted=true</result>
+        </test>
+        <test type="Case" name="Barrier accepts only a data change">
+            <bean>zookeeperBarrierProbe</bean>
+            <method>signalTypes</method>
+            <result>created=false,updated=true</result>
+        </test>
+    </test>
+    <test type="Container" name="batch splitting">
+        <test type="Case" name="Writes are split by count and size">
+            <bean>zookeeperBatchProbe</bean>
+            <method>writeSplit</method>
+            <result>ops=512+1,bytes=1+1+1,empty=0,configuredOps=2+2+1,configuredBytes=1+1+1</result>
+        </test>
+        <test type="Case" name="Reads are split when the server rejects a batch">
+            <bean>zookeeperBatchProbe</bean>
+            <method>readSplit</method>
+            <result>level=[4, 2, 1, 1, 2, 1, 1],nodes=[4, 2, 1, 1, 2, 1, 1],single=BadArgumentsException,configuredLevel=[2, 2],configuredNodes=[3, 1]</result>
+        </test>
+        <test type="Case" name="Reads are split after a connection loss">
+            <bean>zookeeperBatchProbe</bean>
+            <method>readConnectionLossSplit</method>
+            <result>level=[4, 2, 1, 1, 2, 1, 1],nodes=[4, 2, 1, 1, 2, 1, 1]</result>
+        </test>
+        <test type="Case" name="Read protocol guards are checked">
+            <bean>zookeeperBatchProbe</bean>
+            <method>readProtocolGuards</method>
+            <result>error=BadArgumentsException,type=ZookeeperClientException,count=ZookeeperClientException</result>
+        </test>
+        <test type="Case" name="Missing read parts are normalized">
+            <bean>zookeeperBatchProbe</bean>
+            <method>readNullParts</method>
+            <result>data=1,children=0,ephemeral=false,inconsistent=ZookeeperClientException,missingData=ZookeeperClientException,absent=absent</result>
+        </test>
+    </test>
+</test>
