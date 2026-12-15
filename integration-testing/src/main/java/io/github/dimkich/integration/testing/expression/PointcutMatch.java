@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.Advice;
+import net.bytebuddy.asm.AsmVisitorWrapper;
 
 /**
  * Encapsulates the results of a pointcut expression match and provides the logic
@@ -51,11 +52,12 @@ public class PointcutMatch {
      * @return an extended version of the agent builder with the applied transformation.
      */
     public AgentBuilder.Identified.Extendable apply(AgentBuilder agentBuilder, Class<?> adviceClass) {
+        AsmVisitorWrapper advice = Advice.withCustomMapping()
+                .bind(PointcutId.class, pointcutId)
+                .to(adviceClass).on(methodJunction);
         return agentBuilder.type(typeJunction)
                 .transform((builder, type, classLoader, module, domain) ->
-                        builder.visit(Advice.withCustomMapping()
-                                        .bind(PointcutId.class, pointcutId)
-                                        .to(adviceClass).on(methodJunction))
+                        builder.visit(advice)
                                 .visit(ByteBuddyUtils.getParameterWritingVisitorWrapper().apply(type))
                 );
     }

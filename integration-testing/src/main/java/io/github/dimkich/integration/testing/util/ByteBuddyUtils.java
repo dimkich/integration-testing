@@ -3,21 +3,41 @@ package io.github.dimkich.integration.testing.util;
 import lombok.Cleanup;
 import lombok.Getter;
 import net.bytebuddy.ByteBuddy;
+import net.bytebuddy.ClassFileVersion;
 import net.bytebuddy.agent.ByteBuddyAgent;
 import net.bytebuddy.asm.AsmVisitorWrapper;
+import net.bytebuddy.description.field.FieldDescription;
+import net.bytebuddy.description.field.FieldList;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.method.MethodList;
+import net.bytebuddy.description.method.ParameterDescription;
+import net.bytebuddy.description.method.ParameterList;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.dynamic.ClassFileLocator;
 import net.bytebuddy.dynamic.DynamicType;
 import net.bytebuddy.dynamic.loading.ClassInjector;
+import net.bytebuddy.implementation.Implementation;
+import net.bytebuddy.jar.asm.ClassVisitor;
+import net.bytebuddy.jar.asm.MethodVisitor;
+import net.bytebuddy.matcher.ElementMatcher;
 import net.bytebuddy.pool.TypePool;
+import net.bytebuddy.utility.OpenedClassReader;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
+
+import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
+import static net.bytebuddy.matcher.ElementMatchers.none;
 
 /**
  * Utility methods for working with ByteBuddy in integration tests.
@@ -31,9 +51,9 @@ public class ByteBuddyUtils {
     /**
      * ASM visitor wrapper that fixes a bug in the JDK which forgets reconstruction of parameter names in some builds.
      * <p>
-     * This wrapper attempts to use Mockito's {@code ParameterWritingVisitorWrapper} if available,
-     * otherwise falls back to a no-op visitor. The wrapper is applied during bytecode transformation
-     * to preserve parameter name information that would otherwise be lost.
+     * The wrapper reuses the method list that Byte Buddy has already resolved for the transformed type
+     * instead of reflecting on the loaded class again. Parameter metadata is written only when all
+     * parameters of a method have explicit names.
      * </p>
      * <p>
      * For more details, see:
@@ -44,24 +64,187 @@ public class ByteBuddyUtils {
     public static final Function<TypeDescription, AsmVisitorWrapper> parameterWritingVisitorWrapper;
 
     static {
-        Constructor<?> constructor;
-        try {
-            Class<?> cls = Class.forName("org.mockito.internal.creation.bytebuddy.InlineBytecodeGenerator$ParameterWritingVisitorWrapper");
-            constructor = cls.getDeclaredConstructor(Class.class);
-            constructor.setAccessible(true);
-        } catch (Exception e) {
-            constructor = null;
-        }
-        Constructor<?> c = constructor;
-        parameterWritingVisitorWrapper = name -> {
-            try {
-                if (c != null && name instanceof TypeDescription.ForLoadedType) {
-                    return (AsmVisitorWrapper.AbstractBase) c.newInstance(Class.forName(name.getName()));
-                }
-            } catch (ReflectiveOperationException ignore) {
+        AsmVisitorWrapper wrapper = new ParameterWritingVisitor();
+        parameterWritingVisitorWrapper = name -> wrapper;
+    }
+
+    /**
+     * Creates a type matcher that applies the predicate to the class file bytes of the type.
+     * <p>
+     * The bytes are read from the class loader without loading the class. When the resource is
+     * unavailable or cannot be inspected, the type matches to preserve the previous transformation
+     * behaviour. The decision is cached per type name because the matcher is evaluated repeatedly
+     * during retroactive retransformation.
+     * </p>
+     *
+     * @param classLoader class loader used to locate class files
+     * @param predicate   predicate over class file bytes
+     * @return type matcher that passes types accepted by the predicate
+     */
+    public static ElementMatcher.Junction<TypeDescription> typeMatchesBytecode(ClassLoader classLoader,
+                                                                               Predicate<byte[]> predicate) {
+        Map<String, Boolean> decisions = new ConcurrentHashMap<>();
+        return new ElementMatcher.Junction.AbstractBase<>() {
+            @Override
+            public boolean matches(TypeDescription target) {
+                return decisions.computeIfAbsent(target.getName(), name -> {
+                    byte[] bytes = readClassBytes(classLoader, name);
+                    if (bytes == null) {
+                        return true;
+                    }
+                    try {
+                        return predicate.test(bytes);
+                    } catch (RuntimeException e) {
+                        return true;
+                    }
+                });
             }
-            return AsmVisitorWrapper.NoOp.INSTANCE;
         };
+    }
+
+    /**
+     * Matches types whose name starts with one of the prefixes and whose class file bytes satisfy
+     * the predicate.
+     *
+     * @param classLoader class loader used to locate class files
+     * @param prefixes    class or package name prefixes
+     * @param predicate   predicate over class file bytes
+     * @return type matcher for the prefixes
+     */
+    public static ElementMatcher.Junction<TypeDescription> prefixesMatchBytecode(ClassLoader classLoader,
+                                                                                 String[] prefixes,
+                                                                                 Predicate<byte[]> predicate) {
+        ElementMatcher.Junction<TypeDescription> bytecodeMatcher = typeMatchesBytecode(classLoader, predicate);
+        ElementMatcher.Junction<TypeDescription> matcher = none();
+        for (String prefix : prefixes) {
+            ElementMatcher.Junction<TypeDescription> prefixMatcher = nameStartsWith(prefix);
+            matcher = matcher.or(prefixMatcher.and(bytecodeMatcher));
+        }
+        return matcher;
+    }
+
+    private static byte[] readClassBytes(ClassLoader classLoader, String className) {
+        String resource = className.replace('.', '/') + ".class";
+        ClassLoader contextLoader = Thread.currentThread().getContextClassLoader();
+        ClassLoader systemLoader = ClassLoader.getSystemClassLoader();
+        byte[] bytes = readResource(classLoader, resource);
+        if (bytes == null && contextLoader != classLoader) {
+            bytes = readResource(contextLoader, resource);
+        }
+        if (bytes == null && systemLoader != classLoader && systemLoader != contextLoader) {
+            bytes = readResource(systemLoader, resource);
+        }
+        return bytes;
+    }
+
+    private static byte[] readResource(ClassLoader classLoader, String resource) {
+        if (classLoader == null) {
+            return null;
+        }
+        try (InputStream stream = classLoader.getResourceAsStream(resource)) {
+            return stream == null ? null : stream.readAllBytes();
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static final class ParameterWritingVisitor extends AsmVisitorWrapper.AbstractBase {
+
+        @Override
+        @SuppressWarnings("NullableProblems")
+        public ClassVisitor wrap(TypeDescription instrumentedType,
+                                 ClassVisitor classVisitor,
+                                 Implementation.Context implementationContext,
+                                 TypePool typePool,
+                                 FieldList<FieldDescription.InDefinedShape> fields,
+                                 MethodList<?> methods,
+                                 int writerFlags,
+                                 int readerFlags) {
+            if (!implementationContext.getClassFileVersion().isAtLeast(ClassFileVersion.JAVA_V8)) {
+                return classVisitor;
+            }
+            Map<String, ParameterData> parameters = new HashMap<>();
+            for (MethodDescription method : methods) {
+                ParameterData parameterData = parameterData(method);
+                if (parameterData != null) {
+                    parameters.put(method.getInternalName() + method.getDescriptor(), parameterData);
+                }
+            }
+            if (parameters.isEmpty()) {
+                return classVisitor;
+            }
+            return new ParameterAddingClassVisitor(classVisitor, parameters);
+        }
+
+        private static ParameterData parameterData(MethodDescription method) {
+            if (method instanceof MethodDescription.ForLoadedMethod loadedMethod) {
+                Parameter[] declaredParameters = loadedMethod.getLoadedMethod().getParameters();
+                if (declaredParameters.length == 0) {
+                    return null;
+                }
+                for (Parameter parameter : declaredParameters) {
+                    if (!parameter.isNamePresent()) {
+                        return null;
+                    }
+                }
+                String[] names = new String[declaredParameters.length];
+                int[] modifiers = new int[declaredParameters.length];
+                for (int i = 0; i < declaredParameters.length; i++) {
+                    names[i] = declaredParameters[i].getName();
+                    modifiers[i] = declaredParameters[i].getModifiers();
+                }
+                return new ParameterData(names, modifiers);
+            }
+            ParameterList<?> methodParameters = method.getParameters();
+            if (methodParameters.isEmpty() || !methodParameters.hasExplicitMetaData()) {
+                return null;
+            }
+            String[] names = new String[methodParameters.size()];
+            int[] modifiers = new int[methodParameters.size()];
+            for (int i = 0; i < methodParameters.size(); i++) {
+                ParameterDescription parameter = methodParameters.get(i);
+                names[i] = parameter.getName();
+                modifiers[i] = parameter.getModifiers();
+            }
+            return new ParameterData(names, modifiers);
+        }
+    }
+
+    private record ParameterData(String[] names, int[] modifiers) {
+    }
+
+    private static final class ParameterAddingClassVisitor extends ClassVisitor {
+        private final Map<String, ParameterData> parameters;
+
+        private ParameterAddingClassVisitor(ClassVisitor classVisitor, Map<String, ParameterData> parameters) {
+            super(OpenedClassReader.ASM_API, classVisitor);
+            this.parameters = parameters;
+        }
+
+        @Override
+        public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
+                                         String[] exceptions) {
+            MethodVisitor methodVisitor = super.visitMethod(access, name, descriptor, signature, exceptions);
+            ParameterData parameterData = parameters.get(name + descriptor);
+            if (parameterData == null) {
+                return methodVisitor;
+            }
+            for (int i = 0; i < parameterData.names().length; i++) {
+                methodVisitor.visitParameter(parameterData.names()[i], parameterData.modifiers()[i]);
+            }
+            return new MethodParameterStrippingMethodVisitor(methodVisitor);
+        }
+    }
+
+    private static final class MethodParameterStrippingMethodVisitor extends MethodVisitor {
+        private MethodParameterStrippingMethodVisitor(MethodVisitor methodVisitor) {
+            super(OpenedClassReader.ASM_API, methodVisitor);
+        }
+
+        @Override
+        public void visitParameter(String name, int access) {
+            // suppress to avoid writing the parameter twice
+        }
     }
 
     /**

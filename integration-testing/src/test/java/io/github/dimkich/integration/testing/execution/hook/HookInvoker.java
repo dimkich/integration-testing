@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.execution.hook;
 
 import org.springframework.stereotype.Component;
 
+import java.lang.reflect.Parameter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
@@ -39,6 +40,13 @@ public class HookInvoker {
 
     public List<String> staticProcess(String value) {
         return run(() -> HookedService.staticProcess(value));
+    }
+
+    public String parameterNames() throws NoSuchMethodException {
+        Parameter methodParameter = HookedService.class.getMethod("process", String.class).getParameters()[0];
+        Parameter constructorParameter = HookedService.class.getConstructor(String.class).getParameters()[0];
+        return methodParameter.getName() + ":" + methodParameter.isNamePresent() + ","
+                + constructorParameter.getName() + ":" + constructorParameter.isNamePresent();
     }
 
     private List<String> run(Supplier<String> action) {

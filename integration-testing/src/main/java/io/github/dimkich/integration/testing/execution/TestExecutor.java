@@ -10,6 +10,7 @@ import io.github.dimkich.integration.testing.message.AbstractMessage;
 import io.github.dimkich.integration.testing.message.TestMessages;
 import io.github.dimkich.integration.testing.storage.TestDataStorages;
 import io.github.dimkich.integration.testing.util.Failure;
+import io.github.dimkich.integration.testing.util.TestTimings;
 import io.github.dimkich.integration.testing.wait.completion.WaitCompletionList;
 import io.github.sugarcubes.cloner.Cloner;
 import lombok.Getter;
@@ -171,11 +172,13 @@ public class TestExecutor {
      * @throws Exception if an error occurs during test preparation
      */
     public void before(Test expectedTest) throws Exception {
+        long timingStart = TestTimings.start();
         expectedOutboundMessages = null;
         test = expectedTest;
         log.info(">>> {}", test.getFullName());
         log.info(testMapper.getCurrentPathAndLocation(test));
         if (test.getCalculatedDisabled()) {
+            TestTimings.stop("case.before", timingStart);
             return;
         }
         expectedOutboundMessages = test.getOutboundMessages() == null
@@ -186,9 +189,16 @@ public class TestExecutor {
         test.setOutboundMessages(null);
         testMessages.resetInbound();
         waitCompletion.start();
+        long initStart = TestTimings.start();
         this.test.before(this::beforeConsumer, this::afterConsumer);
+        TestTimings.stop("case.before.init", initStart);
+        long waitStart = TestTimings.start();
         waitCompletion.waitCompletion();
+        TestTimings.stop("case.before.wait", waitStart);
+        long storagesStart = TestTimings.start();
         testDataStorages.prepareForTest();
+        TestTimings.stop("case.before.storages", storagesStart);
+        TestTimings.stop("case.before", timingStart);
     }
 
     /**
@@ -245,11 +255,14 @@ public class TestExecutor {
      * @throws Exception if an error occurs during test execution or assertion
      */
     public void runTest() throws Exception {
+        long timingStart = TestTimings.start();
         if (test.getCalculatedDisabled()) {
+            TestTimings.stop("case.run", timingStart);
             return;
         }
         waitCompletion.start();
         StubAnswer.enable(() -> {
+            long actionStart = TestTimings.start();
             try {
                 AbstractMessage message = test.getInboundMessage();
                 if (message != null) {
@@ -267,20 +280,34 @@ public class TestExecutor {
                     test.executeMethod(beanMethodInvoker, (m, r) -> cloner.clone(r));
                 }
             } finally {
+                TestTimings.stop("case.run.action", actionStart);
+                long waitStart = TestTimings.start();
                 waitCompletion.waitCompletion();
+                TestTimings.stop("case.run.wait", waitStart);
             }
         });
 
+        long messagesStart = TestTimings.start();
         List<AbstractMessage> messages = testMessages.pollMessages();
         test.setOutboundMessages(messages.isEmpty() ? null : messages);
+        TestTimings.stop("case.run.messages", messagesStart);
+        long diffStart = TestTimings.start();
         test.setDiff(testDataStorages.getDiff());
+        TestTimings.stop("case.run.diff", diffStart);
+        long convertersStart = TestTimings.start();
         testConverters.forEach(c -> c.convertNoException(test));
+        TestTimings.stop("case.run.converters", convertersStart);
+        long postStart = TestTimings.start();
         test.removeUnusedStubCalls();
         if (test.getOutboundMessages() != null) {
             test.setOutboundMessages(alignActualToExpected(expectedOutboundMessages, test.getOutboundMessages()));
         }
+        TestTimings.stop("case.run.post", postStart);
 
+        long assertStart = TestTimings.start();
         assertion.assertTestsEquals(test);
+        TestTimings.stop("case.run.assert", assertStart);
+        TestTimings.stop("case.run", timingStart);
     }
 
     /**
@@ -299,12 +326,14 @@ public class TestExecutor {
      * @throws Exception if an error occurs during cleanup
      */
     public void after() throws Exception {
+        long timingStart = TestTimings.start();
         try {
             test.after(this::afterConsumer, lastTest);
             if (test.getCalculatedDisabled()) {
                 Assumptions.abort();
             }
         } finally {
+            TestTimings.stop("case.after", timingStart);
             this.test = null;
         }
     }

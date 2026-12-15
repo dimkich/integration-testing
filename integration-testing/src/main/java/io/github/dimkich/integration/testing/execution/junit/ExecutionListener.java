@@ -1,8 +1,10 @@
 package io.github.dimkich.integration.testing.execution.junit;
 
 import io.github.dimkich.integration.testing.Test;
+import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.UniqueId;
 import org.junit.platform.engine.discovery.UniqueIdSelector;
+import org.junit.platform.engine.support.descriptor.ClassSource;
 import org.junit.platform.launcher.LauncherDiscoveryListener;
 import org.junit.platform.launcher.LauncherDiscoveryRequest;
 import org.junit.platform.launcher.TestExecutionListener;
@@ -58,16 +60,53 @@ public class ExecutionListener implements TestExecutionListener, LauncherDiscove
     }
 
     /**
-     * Stores the test's root {@link UniqueId} when execution starts for a
-     * top-level identifier (exactly three segments: engine, class, method or container).
+     * Starts the early preparation of a test class and stores the test's root {@link UniqueId}
+     * when execution starts for a top-level identifier (exactly three segments: engine, class,
+     * method or container).
+     * <p>
+     * The class preparation is started here, before the {@code beforeAll} callbacks, so container
+     * startup and instrumentation can overlap the startup of third-party extensions.
      *
      * @param testIdentifier the identifier of the test whose execution has started
      */
     @Override
     public void executionStarted(TestIdentifier testIdentifier) {
+        Class<?> testClass = testClass(testIdentifier);
+        if (testClass != null) {
+            ClassSetup.startEarly(testClass);
+        }
         if (testIdentifier.getUniqueIdObject().getSegments().size() == 3) {
             rootId = testIdentifier.getUniqueIdObject();
         }
+    }
+
+    /**
+     * Stops the containers of an early preparation that was not consumed by the test class,
+     * for example when another extension failed in its {@code beforeAll} callback.
+     *
+     * @param testIdentifier      finished test identifier
+     * @param testExecutionResult execution result
+     */
+    @Override
+    public void executionFinished(TestIdentifier testIdentifier, TestExecutionResult testExecutionResult) {
+        Class<?> testClass = testClass(testIdentifier);
+        if (testClass != null) {
+            ClassSetup.abortEarly(testClass);
+        }
+    }
+
+    private static Class<?> testClass(TestIdentifier testIdentifier) {
+        return testIdentifier.getSource()
+                .filter(ClassSource.class::isInstance)
+                .map(ClassSource.class::cast)
+                .map(source -> {
+                    try {
+                        return source.getJavaClass();
+                    } catch (RuntimeException e) {
+                        return null;
+                    }
+                })
+                .orElse(null);
     }
 
     /**

@@ -35,6 +35,12 @@ public class ExpressionFactory {
 
     /**
      * Creates a {@link PointcutMatch} for ByteBuddy instrumentation.
+     * <p>
+     * The expression is compiled immediately, before the transformer is installed. The matcher
+     * runs inside the transformer during the retroactive scan, so a lazy compilation there would
+     * load classes while the transformer is active. That concurrent class loading can deadlock
+     * the JVM between signed jar verification and a security provider initialization on another
+     * thread.
      *
      * @param exp the pointcut expression.
      *            Available variables: {@code t} ({@link TypeDescriptionWrapper}),
@@ -43,25 +49,19 @@ public class ExpressionFactory {
      * @example {@code "t.inherits('java.util.List') && m.isPublic() && m.name('add')"}
      */
     public static PointcutMatch createPointcutMatch(String exp) {
-        BiPredicate<TypeDescriptionWrapper, MethodDescriptionWrapper> lazy = new BiPredicate<>() {
-            private volatile SneakyBiPredicate<TypeDescriptionWrapper, MethodDescriptionWrapper, Exception> delegate;
-
-            @Override
-            @SneakyThrows
-            public boolean test(TypeDescriptionWrapper t, MethodDescriptionWrapper m) {
-                if (delegate == null) {
-                    delegate = getOrCompile("pointcut.predicate:" + exp, () -> ExpressionBuilder.<SneakyBiPredicate<TypeDescriptionWrapper, MethodDescriptionWrapper, Exception>>builder()
-                            .expression(exp)
-                            .interfaceType(SneakyBiPredicate.class)
-                            .returnType(boolean.class)
-                            .param("t", TypeDescriptionWrapper.class)
-                            .param("m", MethodDescriptionWrapper.class)
-                            .build());
-                }
-                return delegate.test(t, m);
-            }
-        };
-        return new PointcutMatch(PointcutRegistry.register(), new TypeJunction(lazy), new MethodJunction(lazy));
+        SneakyBiPredicate<TypeDescriptionWrapper, MethodDescriptionWrapper, Exception> compiled =
+                getOrCompile("pointcut.predicate:" + exp, () -> ExpressionBuilder
+                        .<SneakyBiPredicate<TypeDescriptionWrapper, MethodDescriptionWrapper, Exception>>builder()
+                        .expression(exp)
+                        .interfaceType(SneakyBiPredicate.class)
+                        .returnType(boolean.class)
+                        .param("t", TypeDescriptionWrapper.class)
+                        .param("m", MethodDescriptionWrapper.class)
+                        .build());
+        BiPredicate<TypeDescriptionWrapper, MethodDescriptionWrapper> predicate =
+                SneakyBiPredicate.sneaky(compiled);
+        return new PointcutMatch(PointcutRegistry.register(), new TypeJunction(predicate),
+                new MethodJunction(predicate));
     }
 
     /**

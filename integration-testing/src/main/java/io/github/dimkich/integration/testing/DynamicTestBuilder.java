@@ -4,6 +4,7 @@ import io.github.dimkich.integration.testing.execution.TestExecutor;
 import io.github.dimkich.integration.testing.execution.junit.JunitExecutable;
 import io.github.dimkich.integration.testing.execution.junit.SessionListener;
 import io.github.dimkich.integration.testing.format.CompositeTestMapper;
+import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -157,7 +158,11 @@ public class DynamicTestBuilder {
         @SneakyThrows
         private void init() {
             try {
+                TestTimings.mark("xml.read.start");
+                long readStart = TestTimings.start();
                 Test test = testMapper.readAllTests();
+                TestTimings.stop("startup.xml.read", readStart);
+                TestTimings.mark("xml.read.end");
                 iterator = test.getSubTests().iterator();
             } catch (Exception e) {
                 if (!infinite) {

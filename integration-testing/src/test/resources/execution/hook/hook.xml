@@ -57,5 +57,10 @@
                 <result>result = static:ok</result>
             </result>
         </test>
+        <test type="Case" name="parameter names are preserved">
+            <bean>hookInvoker</bean>
+            <method>parameterNames</method>
+            <result>value:true,name:true</result>
+        </test>
     </test>
 </test>

@@ -1,11 +1,18 @@
 package io.github.dimkich.integration.testing.collections;
 
 import io.github.dimkich.integration.testing.instrumentation.InstrumentationPlugin;
+import io.github.dimkich.integration.testing.util.ByteBuddyUtils;
 import net.bytebuddy.agent.builder.AgentBuilder;
+import net.bytebuddy.asm.AsmVisitorWrapper;
 import net.bytebuddy.asm.MemberSubstitution;
-import net.bytebuddy.description.NamedElement;
+import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.dynamic.DynamicType;
+import net.bytebuddy.jar.asm.ClassReader;
+import net.bytebuddy.jar.asm.ClassVisitor;
+import net.bytebuddy.jar.asm.MethodVisitor;
+import net.bytebuddy.jar.asm.Opcodes;
 import net.bytebuddy.matcher.ElementMatcher;
+import net.bytebuddy.utility.OpenedClassReader;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 
 import java.lang.reflect.Method;
@@ -20,7 +27,6 @@ import java.util.stream.Collectors;
 import static net.bytebuddy.matcher.ElementMatchers.any;
 import static net.bytebuddy.matcher.ElementMatchers.is;
 import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
-import static net.bytebuddy.matcher.ElementMatchers.none;
 
 /**
  * Instrumentation plugin that activates ordered collection replacements for a test class
@@ -40,6 +46,8 @@ public class DeterministicCollectionsPlugin implements InstrumentationPlugin {
 
     private static final Set<String> COLLECTOR_METHODS = Set.of(
             "toSet", "toUnmodifiableSet", "toMap", "toUnmodifiableMap", "groupingBy");
+    private static final Set<String> MAP_METHODS = Set.of("of", "ofEntries", "copyOf");
+    private static final Set<String> SET_METHODS = Set.of("of", "copyOf");
 
     @Override
     public boolean isApplicable(Class<?> testClass) {
@@ -62,12 +70,11 @@ public class DeterministicCollectionsPlugin implements InstrumentationPlugin {
                 EnumSet.noneOf(DeterministicCollections.Feature.class);
         disabled.addAll(Arrays.asList(annotation.disabled()));
 
-        MemberSubstitution substitution = createSubstitution(disabled);
+        AsmVisitorWrapper substitution = createSubstitution(disabled).on(any());
+        HashCollectionRewriter hashCollectionRewriter = new HashCollectionRewriter();
 
-        ElementMatcher.Junction<NamedElement> typeMatcher = none();
-        for (String prefix : annotation.value()) {
-            typeMatcher = typeMatcher.or(nameStartsWith(prefix));
-        }
+        ElementMatcher.Junction<TypeDescription> typeMatcher = ByteBuddyUtils.prefixesMatchBytecode(
+                testClass.getClassLoader(), annotation.value(), DeterministicCollectionsPlugin::referencesTargets);
 
         return builder
                 .ignore(nameStartsWith(OrderedCollections.class.getName())
@@ -75,9 +82,10 @@ public class DeterministicCollectionsPlugin implements InstrumentationPlugin {
                         .or(nameStartsWith(HashCollectionRewriter.class.getName())))
                 .type(typeMatcher)
                 .transform((builderToTransform, typeDescription, classLoader, module, domain) -> {
-                    DynamicType.Builder<?> result = builderToTransform.visit(substitution.on(any()));
+                    DynamicType.Builder<?> result = builderToTransform.visit(substitution)
+                            .visit(ByteBuddyUtils.getParameterWritingVisitorWrapper().apply(typeDescription));
                     if (!disabled.contains(DeterministicCollections.Feature.HASH_COLLECTIONS)) {
-                        result = result.visit(new HashCollectionRewriter());
+                        result = result.visit(hashCollectionRewriter);
                     }
                     return result;
                 });
@@ -130,6 +138,58 @@ public class DeterministicCollectionsPlugin implements InstrumentationPlugin {
             }
         }
         return result;
+    }
+
+    private static boolean referencesTargets(byte[] bytes) {
+        ClassReader reader = new ClassReader(bytes);
+        CollectionTargetVisitor visitor = new CollectionTargetVisitor();
+        reader.accept(visitor, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return visitor.found;
+    }
+
+    private static final class CollectionTargetVisitor extends ClassVisitor {
+        private static final String MAP = "java/util/Map";
+        private static final String SET = "java/util/Set";
+        private static final String COLLECTORS = "java/util/Collectors";
+        private static final String HASH_MAP = "java/util/HashMap";
+        private static final String HASH_SET = "java/util/HashSet";
+
+        private boolean found;
+
+        private CollectionTargetVisitor() {
+            super(OpenedClassReader.ASM_API);
+        }
+
+        @Override
+        public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
+                                         String[] exceptions) {
+            return new MethodVisitor(OpenedClassReader.ASM_API) {
+                @Override
+                public void visitTypeInsn(int opcode, String type) {
+                    if (opcode == Opcodes.NEW && (HASH_MAP.equals(type) || HASH_SET.equals(type))) {
+                        found = true;
+                    }
+                }
+
+                @Override
+                public void visitMethodInsn(int opcode, String owner, String name, String descriptor,
+                                            boolean isInterface) {
+                    if (isTarget(owner, name)) {
+                        found = true;
+                    }
+                }
+            };
+        }
+
+        private static boolean isTarget(String owner, String name) {
+            if (MAP.equals(owner)) {
+                return MAP_METHODS.contains(name);
+            }
+            if (SET.equals(owner)) {
+                return SET_METHODS.contains(name);
+            }
+            return COLLECTORS.equals(owner) && COLLECTOR_METHODS.contains(name);
+        }
     }
 
     private static List<Method> declaredStaticMethods(Class<?> type, String name) {

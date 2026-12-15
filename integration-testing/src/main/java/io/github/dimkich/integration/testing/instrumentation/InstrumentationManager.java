@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.instrumentation;
 
+import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.Getter;
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.agent.ByteBuddyAgent;
@@ -14,6 +15,7 @@ import net.bytebuddy.utility.JavaModule;
 import java.lang.instrument.Instrumentation;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,6 +27,8 @@ import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
  */
 public class InstrumentationManager {
     private static final Set<Class<?>> transformedClasses = ConcurrentHashMap.newKeySet();
+    private static final Map<ClassLoader, List<Class<? extends InstrumentationPlugin>>> pluginProviders =
+            new ConcurrentHashMap<>();
     private static ResettableClassFileTransformer transformer;
     private static AgentBuilder agentBuilder;
 
@@ -36,30 +40,65 @@ public class InstrumentationManager {
      * Installs the ByteBuddy agent, discovers applicable plugins, and applies transformations.
      */
     public static void install(Class<?> testClass) throws Exception {
+        long attachStart = TestTimings.start();
         instrumentation = ByteBuddyAgent.install();
+        TestTimings.stop("instrumentation.attach", attachStart);
 
-        ServiceLoader<InstrumentationPlugin> loader = ServiceLoader.load(InstrumentationPlugin.class);
-        for (InstrumentationPlugin plugin : loader) {
+        long pluginsStart = TestTimings.start();
+        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+        if (classLoader == null) {
+            classLoader = InstrumentationManager.class.getClassLoader();
+        }
+        List<Class<? extends InstrumentationPlugin>> providers = pluginProviders.computeIfAbsent(classLoader,
+                InstrumentationManager::loadPluginProviders);
+        for (Class<? extends InstrumentationPlugin> provider : providers) {
+            InstrumentationPlugin plugin = newPlugin(provider);
             if (plugin.isApplicable(testClass)) {
                 activePlugins.add(plugin);
             }
         }
+        TestTimings.stop("instrumentation.plugins", pluginsStart);
 
+        long beforeStart = TestTimings.start();
         for (InstrumentationPlugin plugin : activePlugins) {
             plugin.beforeInstall(testClass, instrumentation);
         }
+        TestTimings.stop("instrumentation.before-install", beforeStart);
 
+        long configureStart = TestTimings.start();
         AgentBuilder builder = createAgentBuilder();
         for (InstrumentationPlugin plugin : activePlugins) {
             builder = plugin.configureBuilder(testClass, builder);
         }
+        TestTimings.stop("instrumentation.configure", configureStart);
 
+        long installOnStart = TestTimings.start();
         if (builder != agentBuilder) {
             transformer = builder.installOn(instrumentation);
         }
+        TestTimings.stop("instrumentation.install-on", installOnStart);
 
+        long afterStart = TestTimings.start();
         for (InstrumentationPlugin plugin : activePlugins) {
             plugin.afterInstall(testClass, instrumentation);
+        }
+        TestTimings.stop("instrumentation.after-install", afterStart);
+    }
+
+    private static List<Class<? extends InstrumentationPlugin>> loadPluginProviders(ClassLoader classLoader) {
+        List<Class<? extends InstrumentationPlugin>> providers = new ArrayList<>();
+        for (ServiceLoader.Provider<InstrumentationPlugin> provider
+                : ServiceLoader.load(InstrumentationPlugin.class, classLoader).stream().toList()) {
+            providers.add(provider.type());
+        }
+        return List.copyOf(providers);
+    }
+
+    private static InstrumentationPlugin newPlugin(Class<? extends InstrumentationPlugin> provider) {
+        try {
+            return provider.getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot create instrumentation plugin " + provider.getName(), e);
         }
     }
 

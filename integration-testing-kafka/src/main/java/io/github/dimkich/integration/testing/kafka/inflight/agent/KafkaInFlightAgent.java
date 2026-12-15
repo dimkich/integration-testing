@@ -5,6 +5,7 @@ import io.github.dimkich.integration.testing.instrumentation.InstrumentationPlug
 import io.github.dimkich.integration.testing.kafka.EnableTestKafka;
 import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.Advice;
+import net.bytebuddy.asm.AsmVisitorWrapper;
 
 import static net.bytebuddy.matcher.ElementMatchers.*;
 
@@ -47,42 +48,54 @@ public class KafkaInFlightAgent implements InstrumentationPlugin {
 
     @Override
     public AgentBuilder configureBuilder(Class<?> testClass, AgentBuilder builder) {
+        AsmVisitorWrapper producerConstructor = Advice.to(KafkaProducerConstructorAdvice.class)
+                .on(isConstructor().and(isPublic()));
+        AsmVisitorWrapper transactionCommit = Advice.to(KafkaTransactionCommitAdvice.class)
+                .on(named("commitTransaction"));
+        AsmVisitorWrapper transactionAbort = Advice.to(KafkaTransactionAbortAdvice.class)
+                .on(named("abortTransaction"));
+        AsmVisitorWrapper sendOffsetsToTransaction = Advice.to(KafkaSendOffsetsToTransactionAdvice.class)
+                .on(named("sendOffsetsToTransaction"));
+
+        AsmVisitorWrapper consumerConstructor = Advice.to(KafkaConsumerConstructorAdvice.class)
+                .on(isConstructor().and(isPublic()));
+        // KafkaConsumer.close() (no-arg) delegates internally to close(Duration), so
+        // instrumenting only close(Duration) covers every public shutdown path without
+        // double-firing. There is no close(long, TimeUnit) overload anymore - it was
+        // deprecated and removed in Kafka 3.x. Matching named("close") would instrument
+        // both close() and close(Duration), decrementing the consumer count twice on the
+        // common no-arg path and prematurely dropping still-alive groups.
+        AsmVisitorWrapper consumerClose = Advice.to(KafkaConsumerCloseAdvice.class)
+                .on(named("close").and(takesArgument(0, named("java.time.Duration"))));
+        // Only the two-argument overloads are matched: the no-argument
+        // overloads delegate to them internally, so the advice still runs
+        // for subscribe(Collection) / subscribe(Pattern) while a single
+        // matcher covers both.
+        AsmVisitorWrapper subscribeExactTopics = Advice.to(KafkaConsumerSubscribeExactTopicsAdvice.class)
+                .on(named("subscribe").and(takesArguments(2))
+                        .and(takesArgument(0, named("java.util.Collection"))));
+        AsmVisitorWrapper subscribePattern = Advice.to(KafkaConsumerSubscribePatternAdvice.class)
+                .on(named("subscribe").and(takesArguments(2))
+                        .and(takesArgument(0, named("java.util.regex.Pattern"))));
+        AsmVisitorWrapper consumerAssign = Advice.to(KafkaConsumerAssignAdvice.class)
+                .on(named("assign").and(takesArgument(0, named("java.util.Collection"))));
+        AsmVisitorWrapper consumerUnsubscribe = Advice.to(KafkaConsumerUnsubscribeAdvice.class)
+                .on(named("unsubscribe").and(takesArguments(0)));
+
         return builder
                 .type(named("org.apache.kafka.clients.producer.KafkaProducer"))
                 .transform((b, td, cl, m, loaded) -> b
-                        .visit(Advice.to(KafkaProducerConstructorAdvice.class)
-                                .on(isConstructor().and(isPublic())))
-                        .visit(Advice.to(KafkaTransactionCommitAdvice.class)
-                                .on(named("commitTransaction")))
-                        .visit(Advice.to(KafkaTransactionAbortAdvice.class)
-                                .on(named("abortTransaction")))
-                        .visit(Advice.to(KafkaSendOffsetsToTransactionAdvice.class)
-                                .on(named("sendOffsetsToTransaction"))))
+                        .visit(producerConstructor)
+                        .visit(transactionCommit)
+                        .visit(transactionAbort)
+                        .visit(sendOffsetsToTransaction))
                 .type(named("org.apache.kafka.clients.consumer.KafkaConsumer"))
                 .transform((b, td, cl, m, loaded) -> b
-                        .visit(Advice.to(KafkaConsumerConstructorAdvice.class)
-                                .on(isConstructor().and(isPublic())))
-                        // KafkaConsumer.close() (no-arg) delegates internally to close(Duration), so
-                        // instrumenting only close(Duration) covers every public shutdown path without
-                        // double-firing. There is no close(long, TimeUnit) overload anymore - it was
-                        // deprecated and removed in Kafka 3.x. Matching named("close") would instrument
-                        // both close() and close(Duration), decrementing the consumer count twice on the
-                        // common no-arg path and prematurely dropping still-alive groups.
-                        .visit(Advice.to(KafkaConsumerCloseAdvice.class)
-                                .on(named("close").and(takesArgument(0, named("java.time.Duration")))))
-                        // Only the two-argument overloads are matched: the no-argument
-                        // overloads delegate to them internally, so the advice still runs
-                        // for subscribe(Collection) / subscribe(Pattern) while a single
-                        // matcher covers both.
-                        .visit(Advice.to(KafkaConsumerSubscribeExactTopicsAdvice.class)
-                                .on(named("subscribe").and(takesArguments(2))
-                                        .and(takesArgument(0, named("java.util.Collection")))))
-                        .visit(Advice.to(KafkaConsumerSubscribePatternAdvice.class)
-                                .on(named("subscribe").and(takesArguments(2))
-                                        .and(takesArgument(0, named("java.util.regex.Pattern")))))
-                        .visit(Advice.to(KafkaConsumerAssignAdvice.class)
-                                .on(named("assign").and(takesArgument(0, named("java.util.Collection")))))
-                        .visit(Advice.to(KafkaConsumerUnsubscribeAdvice.class)
-                                .on(named("unsubscribe").and(takesArguments(0)))));
+                        .visit(consumerConstructor)
+                        .visit(consumerClose)
+                        .visit(subscribeExactTopics)
+                        .visit(subscribePattern)
+                        .visit(consumerAssign)
+                        .visit(consumerUnsubscribe));
     }
 }

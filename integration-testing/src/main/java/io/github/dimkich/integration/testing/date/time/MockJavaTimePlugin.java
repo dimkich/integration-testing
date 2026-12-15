@@ -7,9 +7,14 @@ import io.github.dimkich.integration.testing.instrumentation.InstrumentationPlug
 import io.github.dimkich.integration.testing.util.ByteBuddyUtils;
 import lombok.Getter;
 import net.bytebuddy.agent.builder.AgentBuilder;
+import net.bytebuddy.asm.AsmVisitorWrapper;
 import net.bytebuddy.asm.MemberSubstitution;
-import net.bytebuddy.description.NamedElement;
+import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.jar.asm.ClassReader;
+import net.bytebuddy.jar.asm.ClassVisitor;
+import net.bytebuddy.jar.asm.MethodVisitor;
 import net.bytebuddy.matcher.ElementMatcher;
+import net.bytebuddy.utility.OpenedClassReader;
 
 import java.lang.reflect.Method;
 import java.time.Clock;
@@ -57,42 +62,42 @@ public class MockJavaTimePlugin implements InstrumentationPlugin {
                 "sun.util.calendar.Gregorian", "sun.util.calendar.JulianCalendar",
                 "sun.util.calendar.ZoneInfo", "sun.util.calendar.ZoneInfoFile"};
 
+        AsmVisitorWrapper currentTimeMillisSubstitution = MemberSubstitution.relaxed()
+                .method(is(currentTimeMillis))
+                .replaceWith(newCurrentTimeMillis)
+                .on(any());
+        AsmVisitorWrapper getNanoTimeAdjustmentSubstitution = MemberSubstitution.relaxed()
+                .method(is(realGetNanoTimeAdjustmentMethod))
+                .replaceWith(newGetNanoTimeAdjustment)
+                .on(any());
+        AsmVisitorWrapper getDefaultRefSubstitution = MemberSubstitution.relaxed()
+                .method(is(realGetDefaultRefMethod))
+                .replaceWith(newGetDefaultRef)
+                .on(any());
+
         builder = builder
                 .type(namedOneOf(coreClasses).or(nameStartsWith(Clock.class.getName())))
                 .transform((b, td, cl, module, domain) -> b
-                        .visit(MemberSubstitution.relaxed()
-                                .method(is(currentTimeMillis))
-                                .replaceWith(newCurrentTimeMillis)
-                                .on(any()))
+                        .visit(currentTimeMillisSubstitution)
                         .visit(ByteBuddyUtils.getParameterWritingVisitorWrapper().apply(td)))
                 .type(named(Clock.class.getName()))
                 .transform((b, td, cl, module, domain) -> b
-                        .visit(MemberSubstitution.relaxed()
-                                .method(is(realGetNanoTimeAdjustmentMethod))
-                                .replaceWith(newGetNanoTimeAdjustment)
-                                .on(any()))
+                        .visit(getNanoTimeAdjustmentSubstitution)
                         .visit(ByteBuddyUtils.getParameterWritingVisitorWrapper().apply(td)))
                 .type(namedOneOf(Calendar.class.getName(), Date.class.getName(), GregorianCalendar.class.getName(),
                         TimeZone.class.getName()))
                 .transform((b, td, cl, module, domain) -> b
-                        .visit(MemberSubstitution.relaxed()
-                                .method(is(realGetDefaultRefMethod))
-                                .replaceWith(newGetDefaultRef)
-                                .on(any()))
+                        .visit(getDefaultRefSubstitution)
                         .visit(ByteBuddyUtils.getParameterWritingVisitorWrapper().apply(td)));
 
         if (mockJavaTime.value().length > 0) {
-            ElementMatcher.Junction<NamedElement> matcher = none();
-            for (String name : mockJavaTime.value()) {
-                matcher = matcher.or(nameStartsWith(name));
-            }
+            ElementMatcher.Junction<TypeDescription> matcher = ByteBuddyUtils.prefixesMatchBytecode(
+                    testClass.getClassLoader(), mockJavaTime.value(),
+                    MockJavaTimePlugin::referencesCurrentTimeMillis);
             builder = builder
                     .type(matcher)
                     .transform((b, td, cl, module, domain) -> b
-                            .visit(MemberSubstitution.relaxed()
-                                    .method(is(currentTimeMillis))
-                                    .replaceWith(newCurrentTimeMillis)
-                                    .on(any()))
+                            .visit(currentTimeMillisSubstitution)
                             .visit(ByteBuddyUtils.getParameterWritingVisitorWrapper().apply(td)));
         }
 
@@ -120,6 +125,43 @@ public class MockJavaTimePlugin implements InstrumentationPlugin {
             JavaTimeAdvice.setGetNanoTimeAdjustment(null);
             JavaTimeAdvice.setGetDefaultRef(null);
             initialized = false;
+        }
+    }
+
+    private static boolean referencesCurrentTimeMillis(byte[] bytes) {
+        ClassReader reader = new ClassReader(bytes);
+        CurrentTimeMillisVisitor visitor = new CurrentTimeMillisVisitor();
+        reader.accept(visitor, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return visitor.found;
+    }
+
+    private static final class CurrentTimeMillisVisitor extends ClassVisitor {
+        private static final String SYSTEM_CLASS = "java/lang/System";
+        private static final String METHOD_NAME = "currentTimeMillis";
+        private static final String METHOD_DESCRIPTOR = "()J";
+
+        private boolean found;
+
+        private CurrentTimeMillisVisitor() {
+            super(OpenedClassReader.ASM_API);
+        }
+
+        @Override
+        public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
+                                         String[] exceptions) {
+            return new MethodVisitor(OpenedClassReader.ASM_API) {
+                @Override
+                public void visitMethodInsn(int opcode, String owner, String name, String descriptor,
+                                            boolean isInterface) {
+                    if (matches(owner, name, descriptor)) {
+                        found = true;
+                    }
+                }
+            };
+        }
+
+        private static boolean matches(String owner, String name, String descriptor) {
+            return SYSTEM_CLASS.equals(owner) && METHOD_NAME.equals(name) && METHOD_DESCRIPTOR.equals(descriptor);
         }
     }
 

@@ -3,6 +3,7 @@ package io.github.dimkich.integration.testing.execution.junit;
 import io.github.dimkich.integration.testing.Test;
 import io.github.dimkich.integration.testing.execution.TestExecutor;
 import io.github.dimkich.integration.testing.util.Failure;
+import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.function.Executable;
 
@@ -33,13 +34,20 @@ public class JunitExecutable implements Executable {
      */
     @Override
     public void execute() throws Throwable {
+        long timingStart = TestTimings.start();
+        TestTimings.markIfAbsent("case.first.start");
         try {
-            testExecutor.before(test);
-            testExecutor.runTest();
-        } catch (Throwable t) {
-            Failure.suppress(t, testExecutor::after);
-            throw t;
+            try {
+                testExecutor.before(test);
+                testExecutor.runTest();
+            } catch (Throwable t) {
+                Failure.suppress(t, testExecutor::after);
+                throw t;
+            }
+            testExecutor.after();
+        } finally {
+            TestTimings.stop("case.total", timingStart);
+            TestTimings.mark("case.last.end");
         }
-        testExecutor.after();
     }
 }

@@ -6,6 +6,7 @@ import io.github.dimkich.integration.testing.execution.StubConstruction;
 import io.github.dimkich.integration.testing.execution.StubStaticMethods;
 import io.github.dimkich.integration.testing.expression.PointcutRegistry;
 import io.github.dimkich.integration.testing.instrumentation.InstrumentationManager;
+import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.Getter;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.extension.AfterAllCallback;
@@ -52,29 +53,43 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
     private static Class<?> currentTestClass;
 
     @Override
-    public void beforeAll(ExtensionContext context) throws Exception {
+    public void beforeAll(ExtensionContext context) {
+        TestTimings.classStarted();
         Class<?> testClass = context.getRequiredTestClass();
         springBootTest = testClass.getAnnotation(SpringBootTest.class);
         if (springBootTest == null) {
             throw new IllegalStateException("No SpringBootTest Annotation found");
         }
         currentTestClass = testClass;
-        InstrumentationManager.install(testClass);
+        long setupStart = TestTimings.start();
+        ClassSetup setup = ClassSetup.take(testClass);
+        if (setup == null) {
+            setup = ClassSetup.create(testClass);
+        }
+        setup.await();
+        TestTimings.stop("startup.setup.wait", setupStart);
 
         beanStubs = List.of(testClass.getAnnotationsByType(StubBean.class));
         constructionStubs = List.of(testClass.getAnnotationsByType(StubConstruction.class));
         staticMethodStubs = List.of(testClass.getAnnotationsByType(StubStaticMethods.class));
-        ContainerProbe.prepare(testClass);
+        TestTimings.mark("class.before-all.end");
     }
 
     @Override
     public void afterAll(ExtensionContext context) {
+        TestTimings.mark("class.after-all.start");
+        long releaseStart = TestTimings.start();
         ContainerProbe.afterTestClass(context.getRequiredTestClass());
+        TestTimings.stop("teardown.containers", releaseStart);
+        long clearStart = TestTimings.start();
         InstrumentationManager.clear();
+        TestTimings.stop("teardown.instrumentation", clearStart);
         PointcutRegistry.clear();
         currentTestClass = null;
         beanStubs = List.of();
         constructionStubs = List.of();
         staticMethodStubs = List.of();
+        TestTimings.mark("class.after-all.end");
+        TestTimings.classEnded();
     }
 }
