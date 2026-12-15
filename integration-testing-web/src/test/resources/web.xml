@@ -283,6 +283,84 @@
                     <body>ok</body>
                 </result>
             </test>
+            <test type="Part" name="third repeats first">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <arg>/api/retry</arg>
+                <result type="HttpTestResult">
+                    <status>503</status>
+                    <body>Temporary Unavailable</body>
+                </result>
+            </test>
+        </test>
+        <test type="Case" name="response repeatLast">
+            <webStubCall name="default" repeatLast="true">
+                <request>
+                    <url>/api/retry-repeat</url>
+                    <method>GET</method>
+                </request>
+                <response status="503">
+                    <headers>
+                        <Content-Type>text/plain</Content-Type>
+                    </headers>
+                    <body>Temporary Unavailable</body>
+                </response>
+                <response status="200">
+                    <headers>
+                        <Content-Type>text/plain</Content-Type>
+                    </headers>
+                    <body>ok</body>
+                </response>
+            </webStubCall>
+            <test type="Part" name="first">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <arg>/api/retry-repeat</arg>
+                <result type="HttpTestResult">
+                    <status>503</status>
+                    <body>Temporary Unavailable</body>
+                </result>
+            </test>
+            <test type="Part" name="second">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <arg>/api/retry-repeat</arg>
+                <result type="HttpTestResult">
+                    <status>200</status>
+                    <body>ok</body>
+                </result>
+            </test>
+            <test type="Part" name="last repeats">
+                <bean>httpClient</bean>
+                <method>get</method>
+                <arg>/api/retry-repeat</arg>
+                <result type="HttpTestResult">
+                    <status>200</status>
+                    <body>ok</body>
+                </result>
+            </test>
+        </test>
+        <test type="Case" name="anyArgs ignores request">
+            <webStubCall name="default" anyArgs="true">
+                <request>
+                    <url>/api/ignored</url>
+                    <method>POST</method>
+                    <body>ignored</body>
+                </request>
+                <response status="200">
+                    <headers>
+                        <Content-Type>text/plain</Content-Type>
+                    </headers>
+                    <body>any-request</body>
+                </response>
+            </webStubCall>
+            <bean>httpClient</bean>
+            <method>get</method>
+            <arg>/api/plain</arg>
+            <result type="HttpTestResult">
+                <status>200</status>
+                <body>any-request</body>
+            </result>
         </test>
         <test type="Case" name="connection reset">
             <bean>httpClient</bean>

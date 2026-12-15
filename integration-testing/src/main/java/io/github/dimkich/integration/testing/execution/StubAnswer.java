@@ -13,6 +13,7 @@ import org.mockito.stubbing.Answer;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -31,6 +32,12 @@ public class StubAnswer implements Answer<Object> {
      */
     @Getter
     private static boolean enabled = false;
+
+    /**
+     * Available result actions by result class.
+     */
+    private static final Map<Class<?>, StubResultAction> RESULT_ACTIONS =
+            Map.of(CallRealMethod.class, CallRealMethod.INSTANCE);
 
     private final String name;
     private final Set<String> methods;
@@ -135,6 +142,16 @@ public class StubAnswer implements Answer<Object> {
                     .defaultAnswer(Answers.RETURNS_DEEP_STUBS).stubOnly()));
         }
         Object result = stubCall.getCurrentResultOrThrow();
+        StubResultAction action = result == null ? null : RESULT_ACTIONS.get(result.getClass());
+        if (action != null) {
+            nestedCalls++;
+            try {
+                Object actionResult = action.invoke(invocation);
+                return cloneArgsAndResult ? cloner.clone(actionResult) : actionResult;
+            } finally {
+                nestedCalls--;
+            }
+        }
         return cloneArgsAndResult ? cloner.clone(result) : result;
     }
 

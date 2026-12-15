@@ -955,6 +955,20 @@ class XmlTestMapperTest {
     </diff>
 </test>
 """},
+                {FormatTestUtils.stubCallCase(), """
+<test type="Case" name="stub call options">
+    <stubCall name="converter" method="convert" anyArgs="true" repeatLast="true">
+        <arg>value</arg>
+        <arg any="true"/>
+        <result type="CallRealMethod"/>
+    </stubCall>
+    <webStubCall name="default" anyArgs="true" repeatLast="true">
+        <response status="200">
+            <body>ok</body>
+        </response>
+    </webStubCall>
+</test>
+"""},
                 {FormatTestUtils.diffKeyAttributeAndKeyField(), """
 <test type="Case" name="diff key attribute and key field">
     <diff storage="dataSource">

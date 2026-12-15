@@ -407,18 +407,22 @@ was recorded after a real method invocation.
 
 ### stubCall Attributes
 
-| Attribute  | Description                                           |
-|------------|-------------------------------------------------------|
-| `name`     | Stub name (matches `name` in annotation or bean name) |
-| `method`   | Method name to intercept                              |
-| `disabled` | Skip verification of this call                        |
+| Attribute    | Description                                                                          |
+|--------------|--------------------------------------------------------------------------------------|
+| `name`       | Stub name (matches `name` in annotation or bean name)                                |
+| `method`     | Method name to intercept                                                             |
+| `disabled`   | Do not apply `<result>`: arguments are not checked, the real method is always called |
+| `anyArgs`    | Do not check arguments, but apply `<result>` as usual                                |
+| `repeatLast` | Repeat the last `<result>` forever; without the attribute results cycle              |
+
+If both `disabled` and `anyArgs` are set, `disabled` wins: the real method is called without applying a result.
 
 ### Elements Inside stubCall
 
-| Element    | Description                                             |
-|------------|---------------------------------------------------------|
-| `<arg>`    | Expected call arguments (repeated elements)             |
-| `<result>` | Expected result: `Throwable` is thrown, others returned |
+| Element    | Description                                                                                     |
+|------------|-------------------------------------------------------------------------------------------------|
+| `<arg>`    | Expected call argument; `any="true"` matches any value at this position                         |
+| `<result>` | Expected result: `Throwable` is thrown, `CallRealMethod` calls the real method, others returned |
 
 ### Result Sequence
 
@@ -435,6 +439,68 @@ xml
 ```
 
 First call to `counter.next()` returns `1`, second returns `2`, third returns `3`, then the cycle repeats.
+
+With `repeatLast="true"` the last result repeats forever:
+
+```
+xml
+<stubCall name="counter" method="next" repeatLast="true">
+    <result type="Integer">1</result>
+    <result type="Integer">2</result>
+</stubCall>
+```
+
+Calls return `1`, `2`, `2`, `2`, ... .
+
+### Calling the Real Method (`CallRealMethod`)
+
+To call the real method instead of returning a value or throwing an exception, use the result marker:
+
+```
+xml
+<stubCall name="sizamLetterSender" method="send" anyArgs="true" repeatLast="true">
+    <result type="IllegalStateException">
+        <message>simulated broker outage</message>
+    </result>
+    <result type="CallRealMethod"/>
+</stubCall>
+```
+
+The first call fails with the configured exception, and all following calls go to the real method.
+`CallRealMethod` works both for `spy = true` and for a regular stub.
+
+- The value returned by the real method is returned to the caller.
+- An exception thrown by the real method propagates unchanged.
+- The real method result is not recorded into `<result>` and does not change the stored baseline.
+
+### Argument Wildcard (`anyArgs`)
+
+With `anyArgs="true"` the stub matches by `name` and `method` only, without checking call arguments:
+
+```
+xml
+<stubCall name="sizamLetterSender" method="send" anyArgs="true">
+    <result>sent</result>
+</stubCall>
+```
+
+This is useful for arguments that are inconvenient to describe in XML, for example Avro messages.
+
+For a wildcard in a single position use `<arg any="true"/>`; the other arguments are still compared as usual:
+
+```
+xml
+<stubCall name="sender" method="send">
+    <arg>ORDER-123</arg>
+    <arg any="true"/>
+    <result>sent</result>
+</stubCall>
+```
+
+Do not confuse it with `disabled="true"`: `anyArgs` disables only argument comparison and applies `<result>`,
+while `disabled` disables the stub itself and calls the real method. Search still goes from the current test
+up to the root and uses the first matching `name`/`method`/`args`; narrower `stubCall` entries should be placed
+before a wildcard.
 
 ### Custom Argument Comparison
 
@@ -459,13 +525,15 @@ How Stubs Work
 ### Call Handling Order
 
 ```
-Method call on stub/spy
+Method call on stub
     ↓
-Call declared with disabled="true"? → real method is called, arguments are ignored
+Matching stubCall with disabled="true"? → real method is called, arguments are ignored
     ↓
-Search for the expected call by name/method/args (including parent tests)
-    ├── Found → return configured results in order (or throw the configured exception);
-    │           if real methods are enabled, call it and record the result
+Search for stubCall by name/method/args (args are skipped with anyArgs; including parent tests)
+    ├── Found → take the current <result> (cycled or with repeatLast):
+    │           Throwable → throw;
+    │           CallRealMethod → call the real method;
+    │           otherwise → return the value
     └── Not found → depending on settings:
                     call the real method / return a deep stub / fail with "no expected call"
 ```

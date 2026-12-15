@@ -23,6 +23,8 @@ import java.util.stream.Stream;
 
 @SpringBootTest(classes = IntegrationTestingTest.Config.class)
 @StubBean(stubClass = IntegrationTestingTest.Converter.class)
+@StubBean(name = "spyConverter", stubClass = IntegrationTestingTest.Converter.class, spy = true,
+        cloneArgsAndResult = true)
 @StubBean(name = "limitedConverter", stubClass = IntegrationTestingTest.LimitedConverter.class,
         methods = "charge")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
@@ -45,6 +47,11 @@ public class IntegrationTestingTest {
         @Bean
         LimitedConverter limitedConverter() {
             return new LimitedConverter();
+        }
+
+        @Bean
+        Converter spyConverter() {
+            return new Converter();
         }
     }
 
@@ -84,6 +91,14 @@ public class IntegrationTestingTest {
 
         public String unordered(UnorderedBook book) {
             return "real " + book;
+        }
+
+        public String fail(String message) {
+            throw new IllegalStateException("real " + message);
+        }
+
+        public String combine(String prefix, Integer value, String suffix) {
+            return "real " + prefix + value + suffix;
         }
     }
 

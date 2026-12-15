@@ -3,6 +3,9 @@ package io.github.dimkich.integration.testing.format;
 import io.github.dimkich.integration.testing.TestCase;
 import io.github.dimkich.integration.testing.TestContainer;
 import io.github.dimkich.integration.testing.TestPart;
+import io.github.dimkich.integration.testing.execution.AnyArg;
+import io.github.dimkich.integration.testing.execution.CallRealMethod;
+import io.github.dimkich.integration.testing.execution.StubCall;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffEntry;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffOperation;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffValue;
@@ -11,6 +14,8 @@ import io.github.dimkich.integration.testing.storage.diff.model.DiffObjectKey;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffObjectValue;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffScalarValue;
 import io.github.dimkich.integration.testing.storage.diff.model.StorageDiff;
+import io.github.dimkich.integration.testing.web.stub.WebStubCall;
+import io.github.dimkich.integration.testing.web.stub.WebStubResponse;
 import org.assertj.core.api.recursive.comparison.ComparisonDifference;
 import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
 import org.assertj.core.api.recursive.comparison.RecursiveComparisonDifferenceCalculator;
@@ -182,6 +187,32 @@ public class FormatTestUtils {
         DiffEntry inserted = new DiffEntry(DiffOperation.INSERT, key, "MD", Map.of(),
                 new DiffScalarValue("one"));
         return diffTestCase("diff object key with scalar value", inserted);
+    }
+
+    /**
+     * A case with stubs using the wildcard, repeat-last, call-real-method and web options.
+     */
+    public static TestCase stubCallCase() {
+        TestCase test = new TestCase();
+        test.setName("stub call options");
+        StubCall stubCall = new StubCall();
+        stubCall.setName("converter");
+        stubCall.setMethod("convert");
+        stubCall.setAnyArgs(true);
+        stubCall.setRepeatLast(true);
+        stubCall.setArgs(new ArrayList<>(List.of("value", AnyArg.INSTANCE)));
+        stubCall.setResult(new ArrayList<>(List.of(CallRealMethod.INSTANCE)));
+        test.getStubCall().add(stubCall);
+        WebStubCall webStubCall = new WebStubCall();
+        webStubCall.setName("default");
+        webStubCall.setAnyArgs(true);
+        webStubCall.setRepeatLast(true);
+        WebStubResponse response = new WebStubResponse();
+        response.setStatus(200);
+        response.setBody("ok");
+        webStubCall.setResponse(new ArrayList<>(List.of(response)));
+        test.getWebStubCall().add(webStubCall);
+        return test;
     }
 
     private static TestCase diffTestCase(String name, DiffEntry... entries) {

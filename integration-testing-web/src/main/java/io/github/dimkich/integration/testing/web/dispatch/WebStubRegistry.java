@@ -155,7 +155,7 @@ public class WebStubRegistry implements BeforeTest, AfterTest {
      */
     private String exactPath(WebStubCall stub) {
         WebStubRequest request = stub.getRequest();
-        if (request == null || request.getUrl() == null) {
+        if (stub.isAnyArgs() || request == null || request.getUrl() == null) {
             return null;
         }
         String path = request.getUrl().getPath();

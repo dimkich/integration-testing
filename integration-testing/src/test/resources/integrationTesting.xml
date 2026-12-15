@@ -156,4 +156,176 @@
             <result>stubbed no args</result>
         </test>
     </test>
+    <test type="Container" name="stubCall anyArgs">
+        <stubCall name="converter" method="charge" anyArgs="true">
+            <result>wildcard</result>
+        </stubCall>
+        <test type="Case" name="matches first argument">
+            <bean>converter</bean>
+            <method>charge</method>
+            <arg type="BigDecimal">1.5</arg>
+            <result>wildcard</result>
+        </test>
+        <test type="Case" name="matches another argument">
+            <bean>converter</bean>
+            <method>charge</method>
+            <arg type="BigDecimal">2.5</arg>
+            <result>wildcard</result>
+        </test>
+    </test>
+    <test type="Container" name="stubCall anyArgs disabled">
+        <stubCall name="converter" method="convertToString" anyArgs="true" disabled="true">
+            <result>stubbed</result>
+        </stubCall>
+        <test type="Case" name="disabled ignores anyArgs and result">
+            <bean>converter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result>real 1</result>
+        </test>
+    </test>
+    <test type="Container" name="stubCall positional any">
+        <stubCall name="converter" method="convertToString">
+            <arg any="true"/>
+            <result>positional wildcard</result>
+        </stubCall>
+        <test type="Case" name="matches first argument">
+            <bean>converter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result>positional wildcard</result>
+        </test>
+        <test type="Case" name="matches another argument">
+            <bean>converter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">2</arg>
+            <result>positional wildcard</result>
+        </test>
+        <stubCall name="converter" method="combine">
+            <arg type="String">pre</arg>
+            <arg any="true"/>
+            <arg type="String">suf</arg>
+            <result>middle wildcard</result>
+        </stubCall>
+        <test type="Case" name="matches middle first">
+            <bean>converter</bean>
+            <method>combine</method>
+            <arg type="String">pre</arg>
+            <arg type="Integer">1</arg>
+            <arg type="String">suf</arg>
+            <result>middle wildcard</result>
+        </test>
+        <test type="Case" name="matches middle another">
+            <bean>converter</bean>
+            <method>combine</method>
+            <arg type="String">pre</arg>
+            <arg type="Integer">2</arg>
+            <arg type="String">suf</arg>
+            <result>middle wildcard</result>
+        </test>
+    </test>
+    <test type="Container" name="stubCall repeatLast">
+        <stubCall name="converter" method="convertToString" repeatLast="true">
+            <arg type="Integer">1</arg>
+            <result>first</result>
+            <result>last</result>
+        </stubCall>
+        <stubCall name="converter" method="fail" repeatLast="true">
+            <arg type="String">boom</arg>
+            <result>before</result>
+            <result type="IllegalStateException">
+                <message>last failure</message>
+            </result>
+        </stubCall>
+        <test type="Case" name="first result">
+            <bean>converter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result>first</result>
+        </test>
+        <test type="Case" name="last result">
+            <bean>converter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result>last</result>
+        </test>
+        <test type="Case" name="last result repeats">
+            <bean>converter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result>last</result>
+        </test>
+        <test type="Case" name="last exception first result">
+            <bean>converter</bean>
+            <method>fail</method>
+            <arg type="String">boom</arg>
+            <result>before</result>
+        </test>
+        <test type="Case" name="last exception throws">
+            <bean>converter</bean>
+            <method>fail</method>
+            <arg type="String">boom</arg>
+            <result type="IllegalStateException">
+                <message>last failure</message>
+            </result>
+        </test>
+        <test type="Case" name="last exception repeats">
+            <bean>converter</bean>
+            <method>fail</method>
+            <arg type="String">boom</arg>
+            <result type="IllegalStateException">
+                <message>last failure</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="stubCall CallRealMethod">
+        <stubCall name="spyConverter" method="convertToString" anyArgs="true" repeatLast="true">
+            <result type="IllegalStateException">
+                <message>simulated outage</message>
+            </result>
+            <result type="CallRealMethod"/>
+        </stubCall>
+        <test type="Case" name="throws configured exception">
+            <bean>spyConverter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result type="IllegalStateException">
+                <message>simulated outage</message>
+            </result>
+        </test>
+        <test type="Case" name="second call calls real method">
+            <bean>spyConverter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">2</arg>
+            <result>real 2</result>
+        </test>
+        <test type="Case" name="third call calls real method again">
+            <bean>spyConverter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">3</arg>
+            <result>real 3</result>
+        </test>
+        <test type="Case" name="real method exception propagates">
+            <bean>spyConverter</bean>
+            <method>fail</method>
+            <arg type="String">boom</arg>
+            <stubCall name="spyConverter" method="fail">
+                <arg type="String">boom</arg>
+                <result type="CallRealMethod"/>
+            </stubCall>
+            <result type="IllegalStateException">
+                <message>real boom</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="stubCall CallRealMethod regular stub">
+        <stubCall name="converter" method="noArgs">
+            <result type="CallRealMethod"/>
+        </stubCall>
+        <test type="Case" name="calls real method">
+            <bean>converter</bean>
+            <method>noArgs</method>
+            <result>real no args</result>
+        </test>
+    </test>
 </test>

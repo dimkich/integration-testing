@@ -36,7 +36,7 @@ record WebStubCriteria(String name, String method, PathPattern path, Map<String,
     static WebStubCriteria of(WebStubCall stub) {
         String name = stub.getName();
         WebStubRequest request = stub.getRequest();
-        if (request == null) {
+        if (stub.isAnyArgs() || request == null) {
             return new WebStubCriteria(name, null, null, null, null, null, null);
         }
         URI url = request.getUrl();

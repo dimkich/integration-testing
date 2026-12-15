@@ -59,6 +59,11 @@ public class TestExecutor {
      */
     private static boolean testsTempDirCleared = false;
     /**
+     * Available argument matchers by expected argument class.
+     */
+    private static final Map<Class<?>, StubArgMatcher> ARG_MATCHERS =
+            Map.of(AnyArg.class, AnyArg.INSTANCE);
+    /**
      * Invoker used to resolve beans and invoke their methods during test execution.
      */
     private final BeanMethodInvoker beanMethodInvoker;
@@ -368,8 +373,8 @@ public class TestExecutor {
      * <p>
      * The search traverses the test hierarchy from the current test up to the root,
      * looking for a StubCall that matches the given stub name, method name, and arguments.
-     * Arguments are compared with {@link ObjectComparisonService}. The first matching
-     * stub call found is returned and marked as used.
+     * Arguments are compared with {@link ObjectComparisonService} unless argument matching is
+     * disabled for the stub call. The first matching stub call found is returned and marked as used.
      *
      * @param stubName the name of the stub to search for
      * @param method   the method name to match
@@ -392,7 +397,7 @@ public class TestExecutor {
         if (!Objects.equals(stub.getName(), stubName) || !Objects.equals(stub.getMethod(), method)) {
             return false;
         }
-        if (stub.isDisabled()) {
+        if (stub.isDisabled() || stub.isAnyArgs()) {
             return true;
         }
         List<Object> expected = stub.getArgs();
@@ -403,7 +408,13 @@ public class TestExecutor {
             return false;
         }
         for (int i = 0; i < expected.size(); i++) {
-            if (!objectComparisonService.isEquals(expected.get(i), args.get(i))) {
+            Object expectedArg = expected.get(i);
+            StubArgMatcher matcher = expectedArg == null ? null : ARG_MATCHERS.get(expectedArg.getClass());
+            if (matcher != null) {
+                if (!matcher.matches(args.get(i))) {
+                    return false;
+                }
+            } else if (!objectComparisonService.isEquals(expectedArg, args.get(i))) {
                 return false;
             }
         }

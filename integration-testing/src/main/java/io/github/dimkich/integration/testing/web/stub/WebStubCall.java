@@ -14,7 +14,8 @@ import java.util.List;
  * <p>
  * The field set mirrors the structure used by the regular {@code stubCall}: a request
  * description, a queue of responses and runtime flags that are excluded from serialization.
- * Responses are consumed in order; after the last configured response the queue repeats it.
+ * Responses are consumed in order and cycle by default; with {@code repeatLast} the last
+ * configured response repeats indefinitely.
  */
 @Data
 @NoArgsConstructor
@@ -24,6 +25,20 @@ public class WebStubCall {
      */
     @JacksonXmlProperty(isAttribute = true)
     private String name;
+    /**
+     * If {@code true}, request criteria are ignored and the stub matches any request on the
+     * selected server.
+     */
+    @JacksonXmlProperty(isAttribute = true)
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    private boolean anyArgs;
+    /**
+     * If {@code true}, the last configured response is repeated on every subsequent request.
+     * Otherwise, responses are cycled.
+     */
+    @JacksonXmlProperty(isAttribute = true)
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    private boolean repeatLast;
 
     private WebStubRequest request;
 
@@ -37,8 +52,8 @@ public class WebStubCall {
     private volatile boolean used;
 
     /**
-     * Returns the next configured response and advances the queue. The last response is
-     * repeated indefinitely.
+     * Returns the next configured response and advances the queue. Responses cycle by default;
+     * with {@code repeatLast} the last response is repeated indefinitely.
      *
      * @return the next response
      * @throws IllegalStateException when the stub has no responses
@@ -48,8 +63,14 @@ public class WebStubCall {
         if (response == null || response.isEmpty()) {
             throw new IllegalStateException("Web stub has no responses: " + describe());
         }
-        int index = Math.min(responseIndex, response.size() - 1);
-        if (responseIndex < response.size() - 1) {
+        int index;
+        if (repeatLast) {
+            index = Math.min(responseIndex, response.size() - 1);
+            if (responseIndex < response.size() - 1) {
+                responseIndex++;
+            }
+        } else {
+            index = responseIndex % response.size();
             responseIndex++;
         }
         return response.get(index);

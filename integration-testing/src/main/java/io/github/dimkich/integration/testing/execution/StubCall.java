@@ -24,7 +24,7 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 @Accessors(chain = true)
-@JsonPropertyOrder({"name", "method", "args", "disabled", "result"})
+@JsonPropertyOrder({"name", "method", "args", "disabled", "anyArgs", "repeatLast", "result"})
 public class StubCall extends MethodCall {
     /**
      * Stub name. Usually corresponds to a bean or component name.
@@ -32,14 +32,30 @@ public class StubCall extends MethodCall {
     @JacksonXmlProperty(isAttribute = true)
     private String name;
     /**
-     * If {@code true}, argument comparison is skipped and only name/method are checked.
+     * If {@code true}, this stub call is disabled: argument comparison is skipped and the real
+     * method is called without applying configured results.
      */
     @JacksonXmlProperty(isAttribute = true)
     @JsonInclude(JsonInclude.Include.NON_DEFAULT)
     private boolean disabled;
     /**
+     * If {@code true}, argument comparison is skipped and only name/method are checked.
+     * Configured results are applied as usual.
+     */
+    @JacksonXmlProperty(isAttribute = true)
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    private boolean anyArgs;
+    /**
+     * If {@code true}, the last configured result is repeated on every subsequent invocation.
+     * Otherwise, results are cycled.
+     */
+    @JacksonXmlProperty(isAttribute = true)
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    private boolean repeatLast;
+    /**
      * Sequence of values that will be produced by this stub. A {@link Throwable}
-     * value is thrown, any other value is returned.
+     * value is thrown, any other value is returned unless it is a
+     * {@link StubResultAction}.
      */
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<Object> result;
@@ -90,7 +106,8 @@ public class StubCall extends MethodCall {
         if (this.result == null) {
             return null;
         }
-        Object r = result.get(resultIndex % result.size());
+        int index = repeatLast ? Math.min(resultIndex, result.size() - 1) : resultIndex % result.size();
+        Object r = result.get(index);
         resultIndex++;
         if (r instanceof Throwable e) {
             throw e;

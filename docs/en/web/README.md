@@ -524,7 +524,8 @@ The encoding is UTF-8. Values are encoded and decoded according to
 ```
 
 The `name` attribute selects the server the stub belongs to. Without the attribute the stub
-applies to any server.
+applies to any server. `anyArgs="true"` disables `<request>` matching: the stub matches any request
+on the selected server.
 
 A `webStubCall` can be declared in a container and in a specific test. Stubs apply to nested tests,
 and a stub declared deeper overrides the parent one. Unused stubs are removed from leaf tests
@@ -546,10 +547,29 @@ request finishes with `500`. If the body cannot be parsed with the configured fo
 match, the stub does not match and `404` is returned; a mismatch between the declared body type and
 `target-class` produces `500`.
 
-Responses are declared with `response` elements and consumed in order; the last response repeats
-indefinitely. A stub must have at least one `response`. When `status` is omitted, `200` is returned.
-A connection break is set by the `fault` attribute (`CONNECTION_RESET` or `DROP_CONNECTION`). A
-single `response` cannot define both `fault` and `status`/`headers`/`body`.
+Responses are declared with `response` elements and consumed in order; after the last one the
+queue starts again. With `repeatLast="true"` the last response repeats indefinitely. A stub must
+have at least one `response`. When `status` is omitted, `200` is returned. A connection break is set
+by the `fault` attribute (`CONNECTION_RESET` or `DROP_CONNECTION`). A single `response` cannot
+define both `fault` and `status`/`headers`/`body`.
+
+```xml
+<webStubCall name="default" repeatLast="true">
+    <request>
+        <url>/api/retry</url>
+        <method>GET</method>
+    </request>
+    <response status="503">
+        <body>Temporary Unavailable</body>
+    </response>
+    <response status="200">
+        <body>ok</body>
+    </response>
+</webStubCall>
+```
+
+Omitted parts of `<request>` already act as wildcards: an omitted field is not checked, and
+`anyArgs="true"` ignores the whole `<request>`.
 
 When no stub matches, the mock server returns `404`. HTTP requests to the mock server are not
 published as outbound messages: the application response and its state are checked instead.

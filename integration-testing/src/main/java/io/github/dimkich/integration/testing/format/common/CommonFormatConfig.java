@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.github.dimkich.integration.testing.*;
 import io.github.dimkich.integration.testing.config.SimpleTypeDetector;
+import io.github.dimkich.integration.testing.execution.CallRealMethod;
 import io.github.dimkich.integration.testing.format.common.location.StoreLocationModule;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapObjectObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapStringObject;
@@ -83,7 +84,7 @@ public class CommonFormatConfig {
                         float.class, SecureRandom.class, Resource.class, ByteArrayInputStream.class,
                         LinkedHashMapObjectObject.class, LinkedHashMapStringObject.class,
                         LinkedMultiValueMapStringString.class, LinkedMultiValueMapStringObject.class,
-                        RuntimeException.class,
+                        RuntimeException.class, CallRealMethod.class,
                         UnsupportedOperationException.class, IllegalStateException.class, NullPointerException.class,
                         IllegalArgumentException.class, NumberFormatException.class, ClassCastException.class,
                         AbstractMap.SimpleEntry.class, Duration.class)
