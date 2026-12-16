@@ -361,13 +361,7 @@ public class XmlTokenBuffer extends TokenBuffer {
 
             // Field name? Need to update context
             if (_currToken == JsonToken.FIELD_NAME) {
-                Object current = _currentObject();
-                currentNameIsAttribute = _isAttribute(current);
-                String name = _fieldName(current, currentNameIsAttribute);
-                if (!name.equals(_parsingContext.getCurrentName()) && _parsingContext.shouldWrap(name)) {
-                    nextToken.addLast(JsonToken.START_OBJECT);
-                }
-                _parsingContext.setCurrentName(name);
+                setFieldName(_currentObject());
             } else if (_currToken == JsonToken.START_OBJECT) {
                 _parsingContext = _parsingContext.createChildObjectContext();
             } else if (_currToken == JsonToken.START_ARRAY) {
@@ -405,15 +399,20 @@ public class XmlTokenBuffer extends TokenBuffer {
                 _segmentPtr = ptr;
                 _currToken = JsonToken.FIELD_NAME;
                 Object ob = _segment.get(ptr); // inlined _currentObject();
-                currentNameIsAttribute = _isAttribute(ob);
-                String name = _fieldName(ob, currentNameIsAttribute);
-                if (!name.equals(_parsingContext.getCurrentName()) && _parsingContext.shouldWrap(name)) {
-                    nextToken.addLast(JsonToken.START_OBJECT);
-                }
-                _parsingContext.setCurrentName(name);
-                return name;
+                return setFieldName(ob);
             }
             return (nextToken() == JsonToken.FIELD_NAME) ? currentName() : null;
+        }
+
+        private String setFieldName(Object value) throws IOException {
+            String rawName = _nameOf(value);
+            currentNameIsAttribute = _isAttribute(rawName);
+            String name = _fieldName(rawName, currentNameIsAttribute);
+            if (!name.equals(_parsingContext.getCurrentName()) && _parsingContext.shouldWrap(name)) {
+                nextToken.addLast(JsonToken.START_OBJECT);
+            }
+            _parsingContext.setCurrentName(name);
+            return name;
         }
 
         @Override
@@ -425,17 +424,24 @@ public class XmlTokenBuffer extends TokenBuffer {
          * Removes the attribute marker from a buffered field name.
          */
         private static String _fieldName(Object value) {
-            return _fieldName(value, _isAttribute(value));
+            String name = _nameOf(value);
+            return _isAttribute(name) ? name.substring(1) : name;
         }
 
-        private static String _fieldName(Object value, boolean attribute) {
-            String name = ClassUtil.nullOrToString(value);
-            return attribute ? name.substring(1) : name;
+        private static String _nameOf(Object value) {
+            return value instanceof String string ? string : ClassUtil.nullOrToString(value);
+        }
+
+        private static String _fieldName(String rawName, boolean attribute) {
+            return attribute ? rawName.substring(1) : rawName;
         }
 
         private static boolean _isAttribute(Object value) {
-            String name = ClassUtil.nullOrToString(value);
-            return !name.isEmpty() && name.charAt(0) == ATTRIBUTE_MARKER;
+            return _isAttribute(_nameOf(value));
+        }
+
+        private static boolean _isAttribute(String name) {
+            return name != null && !name.isEmpty() && name.charAt(0) == ATTRIBUTE_MARKER;
         }
 
         @Override

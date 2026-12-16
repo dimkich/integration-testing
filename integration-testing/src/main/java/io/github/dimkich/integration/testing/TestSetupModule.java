@@ -6,16 +6,22 @@ import com.fasterxml.jackson.databind.ser.PropertyFilter;
 import io.github.dimkich.integration.testing.message.ExceptionMessageNormalizer;
 import io.github.dimkich.integration.testing.storage.diff.presenter.DiffPresenter;
 import io.github.dimkich.integration.testing.storage.diff.renderer.DiffRenderer;
+import io.github.dimkich.integration.testing.util.ClassPathPackageScanner;
+import io.github.dimkich.integration.testing.util.TestTimings;
 import io.github.sugarcubes.cloner.CopyAction;
 import io.github.sugarcubes.cloner.ReflectionUtils;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import org.apache.commons.lang3.tuple.Pair;
+import org.springframework.beans.factory.annotation.Lookup;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.RegexPatternTypeFilter;
+import org.springframework.util.ClassUtils;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
@@ -134,6 +140,24 @@ public class TestSetupModule {
      */
     @SneakyThrows
     public TestSetupModule addSubTypes(String packageName, Set<Class<?>> exclude, boolean includeInnerClasses) {
+        long scanStart = TestTimings.start();
+        if (!includeInnerClasses) {
+            List<String> classNames;
+            try {
+                ClassLoader classLoader = ClassUtils.getDefaultClassLoader();
+                if (classLoader == null) {
+                    classLoader = ClassLoader.getSystemClassLoader();
+                }
+                classNames = ClassPathPackageScanner.scan(packageName, classLoader);
+            } catch (UnsupportedOperationException e) {
+                classNames = null;
+            }
+            if (classNames != null) {
+                addScannedSubTypes(classNames, exclude);
+                TestTimings.stop("startup.setup.scan." + packageName, scanStart);
+                return this;
+            }
+        }
         ClassPathScanningCandidateComponentProvider provider = new ClassPathScanningCandidateComponentProvider(false);
         provider.addIncludeFilter(new RegexPatternTypeFilter(Pattern.compile(includeInnerClasses ? ".*" : "[^$]*")));
         for (BeanDefinition bean : provider.findCandidateComponents(packageName)) {
@@ -142,7 +166,39 @@ public class TestSetupModule {
                 addSubTypes(cls);
             }
         }
+        TestTimings.stop("startup.setup.scan." + packageName, scanStart);
         return this;
+    }
+
+    @SneakyThrows
+    private void addScannedSubTypes(List<String> classNames, Set<Class<?>> exclude) {
+        ClassLoader classLoader = TestSetupModule.class.getClassLoader();
+        for (String className : classNames) {
+            Class<?> candidate = Class.forName(className, false, classLoader);
+            if (!isScannedComponent(candidate)) {
+                continue;
+            }
+            Class<?> cls = Class.forName(className);
+            if (!exclude.contains(cls)) {
+                addSubTypes(cls);
+            }
+        }
+    }
+
+    private static boolean isScannedComponent(Class<?> candidate) {
+        int modifiers = candidate.getModifiers();
+        if (Modifier.isInterface(modifiers)) {
+            return false;
+        }
+        if (!Modifier.isAbstract(modifiers)) {
+            return true;
+        }
+        for (Method method : candidate.getDeclaredMethods()) {
+            if (method.isAnnotationPresent(Lookup.class)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

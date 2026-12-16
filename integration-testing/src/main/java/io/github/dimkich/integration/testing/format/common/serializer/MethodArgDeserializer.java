@@ -15,7 +15,6 @@ import com.fasterxml.jackson.dataformat.xml.deser.FromXmlParser;
 import io.github.dimkich.integration.testing.execution.AnyArg;
 import io.github.dimkich.integration.testing.format.xml.AttributeAwareParser;
 
-import javax.xml.namespace.QName;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.events.XMLEvent;
 import java.io.IOException;
@@ -144,8 +143,12 @@ public class MethodArgDeserializer extends StdDeserializer<Object> implements Co
             return false;
         }
         for (int i = 0; i < reader.getAttributeCount(); i++) {
-            QName name = reader.getAttributeName(i);
-            if ("any".equals(name.toString())) {
+            String namespace = reader.getAttributeNamespace(i);
+            String localName = reader.getAttributeLocalName(i);
+            boolean matches = namespace == null || namespace.isEmpty()
+                    ? "any".equals(localName)
+                    : "any".equals("{" + namespace + "}" + localName);
+            if (matches) {
                 return Boolean.parseBoolean(reader.getAttributeValue(i));
             }
         }

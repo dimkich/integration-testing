@@ -71,21 +71,27 @@ public class ContainerProbe {
             return ProbeResult.empty(testClass);
         }
         ProbeContext.SkippedLocations skipped = new ProbeContext.SkippedLocations();
+        long createStart = TestTimings.start();
         ConfigurableEnvironment environment = ProbeEnvironment.create(testClass);
         DefaultsPropertiesLoader.applyTo(environment);
+        TestTimings.stop("startup.probe.config.environment", createStart);
         ProbeContext.open(skipped);
         try {
+            long configDataStart = TestTimings.start();
             ProbeEnvironment.applyConfigData(environment, testClass);
+            TestTimings.stop("startup.probe.config.config-data", configDataStart);
         } catch (RuntimeException e) {
             ProbeContext.clear(testClass);
             throw new IllegalStateException("Failed to resolve the local configuration for containers "
                     + "of " + testClass.getName(), e);
         }
 
+        long planStart = TestTimings.start();
         ProbeResult.Builder builder = ProbeResult.builder(testClass, providers,
                 List.copyOf(skipped.getLocations()));
         List<PlannedConnection<?>> planned = PlannedConnection.plan(providers, environment);
         ProbeEndpoints endpoints = new ProbeEndpoints(environment);
+        TestTimings.stop("startup.probe.config.plan", planStart);
         TestTimings.stop("startup.probe.config", configStart);
         List<ContainerHandle> started = new CopyOnWriteArrayList<>();
         long containersStart = TestTimings.start();

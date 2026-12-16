@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.container.probe;
 
+import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.experimental.UtilityClass;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
 import org.springframework.boot.env.RandomValuePropertySource;
@@ -37,7 +38,9 @@ class ProbeEnvironment {
      * @return populated environment, config data is not applied yet
      */
     static ConfigurableEnvironment create(Class<?> testClass) {
+        long mergedStart = TestTimings.start();
         MergedContextConfiguration configuration = mergedConfiguration(testClass);
+        TestTimings.stop("startup.probe.config.merged", mergedStart);
         ConfigurableEnvironment environment = new StandardEnvironment();
         RandomValuePropertySource.addToEnvironment(environment);
         String[] profiles = configuration.getActiveProfiles();

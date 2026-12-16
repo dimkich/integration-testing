@@ -198,7 +198,7 @@ public class TestExecutor {
         this.test.before(this::beforeConsumer, this::afterConsumer);
         TestTimings.stop("case.before.init", initStart);
         long waitStart = TestTimings.start();
-        waitCompletion.waitCompletion();
+        waitCompletion.waitCompletion("case.before.wait");
         TestTimings.stop("case.before.wait", waitStart);
         long storagesStart = TestTimings.start();
         testDataStorages.prepareForTest();
@@ -235,9 +235,20 @@ public class TestExecutor {
             }
         }
         t.clearCustom();
+        long setupsStart = TestTimings.start();
         initializationService.beforeTest(t);
+        TestTimings.stop("case.before.init.setups", setupsStart);
         for (BeforeTest beforeTest : beforeTests) {
-            beforeTest.before(t);
+            if (TestTimings.isEnabled()) {
+                long hookStart = TestTimings.start();
+                try {
+                    beforeTest.before(t);
+                } finally {
+                    TestTimings.stop("case.before.init.hook." + TestTimings.componentName(beforeTest), hookStart);
+                }
+            } else {
+                beforeTest.before(t);
+            }
         }
     }
 
@@ -287,7 +298,7 @@ public class TestExecutor {
             } finally {
                 TestTimings.stop("case.run.action", actionStart);
                 long waitStart = TestTimings.start();
-                waitCompletion.waitCompletion();
+                waitCompletion.waitCompletion("case.run.wait");
                 TestTimings.stop("case.run.wait", waitStart);
             }
         });

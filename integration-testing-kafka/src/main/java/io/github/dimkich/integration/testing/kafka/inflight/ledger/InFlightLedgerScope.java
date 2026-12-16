@@ -40,6 +40,21 @@ public class InFlightLedgerScope implements KafkaStateChecker {
     }
 
     @Override
+    public long getStateVersion() {
+        return inFlightLedger.getChangeVersion(bootstrapServers);
+    }
+
+    @Override
+    public boolean isStateChangeSignaled() {
+        return true;
+    }
+
+    @Override
+    public void awaitStateChange(long version, long timeoutNanos) throws InterruptedException {
+        inFlightLedger.awaitChange(bootstrapServers, version, timeoutNanos);
+    }
+
+    @Override
     public String describe() {
         return inFlightLedger.describe(bootstrapServers);
     }

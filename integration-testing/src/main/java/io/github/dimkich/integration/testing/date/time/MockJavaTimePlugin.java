@@ -8,15 +8,22 @@ import io.github.dimkich.integration.testing.util.ByteBuddyUtils;
 import lombok.Getter;
 import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.AsmVisitorWrapper;
-import net.bytebuddy.asm.MemberSubstitution;
+import net.bytebuddy.description.field.FieldDescription;
+import net.bytebuddy.description.field.FieldList;
+import net.bytebuddy.description.method.MethodList;
 import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.implementation.Implementation;
 import net.bytebuddy.jar.asm.ClassReader;
 import net.bytebuddy.jar.asm.ClassVisitor;
 import net.bytebuddy.jar.asm.MethodVisitor;
+import net.bytebuddy.jar.asm.Opcodes;
+import net.bytebuddy.jar.asm.Type;
 import net.bytebuddy.matcher.ElementMatcher;
+import net.bytebuddy.pool.TypePool;
 import net.bytebuddy.utility.OpenedClassReader;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -62,18 +69,12 @@ public class MockJavaTimePlugin implements InstrumentationPlugin {
                 "sun.util.calendar.Gregorian", "sun.util.calendar.JulianCalendar",
                 "sun.util.calendar.ZoneInfo", "sun.util.calendar.ZoneInfoFile"};
 
-        AsmVisitorWrapper currentTimeMillisSubstitution = MemberSubstitution.relaxed()
-                .method(is(currentTimeMillis))
-                .replaceWith(newCurrentTimeMillis)
-                .on(any());
-        AsmVisitorWrapper getNanoTimeAdjustmentSubstitution = MemberSubstitution.relaxed()
-                .method(is(realGetNanoTimeAdjustmentMethod))
-                .replaceWith(newGetNanoTimeAdjustment)
-                .on(any());
-        AsmVisitorWrapper getDefaultRefSubstitution = MemberSubstitution.relaxed()
-                .method(is(realGetDefaultRefMethod))
-                .replaceWith(newGetDefaultRef)
-                .on(any());
+        AsmVisitorWrapper currentTimeMillisSubstitution = staticMethodSubstitution(
+                currentTimeMillis, newCurrentTimeMillis);
+        AsmVisitorWrapper getNanoTimeAdjustmentSubstitution = staticMethodSubstitution(
+                realGetNanoTimeAdjustmentMethod, newGetNanoTimeAdjustment);
+        AsmVisitorWrapper getDefaultRefSubstitution = staticMethodSubstitution(
+                realGetDefaultRefMethod, newGetDefaultRef);
 
         builder = builder
                 .type(namedOneOf(coreClasses).or(nameStartsWith(Clock.class.getName())))
@@ -163,6 +164,48 @@ public class MockJavaTimePlugin implements InstrumentationPlugin {
         private static boolean matches(String owner, String name, String descriptor) {
             return SYSTEM_CLASS.equals(owner) && METHOD_NAME.equals(name) && METHOD_DESCRIPTOR.equals(descriptor);
         }
+    }
+
+    private static AsmVisitorWrapper staticMethodSubstitution(Method source, Method replacement) {
+        if (!Modifier.isStatic(source.getModifiers()) || !Modifier.isStatic(replacement.getModifiers())) {
+            throw new IllegalArgumentException("Only static methods can be substituted: " + source);
+        }
+        String owner = Type.getInternalName(source.getDeclaringClass());
+        String name = source.getName();
+        String descriptor = Type.getMethodDescriptor(source);
+        String replacementOwner = Type.getInternalName(replacement.getDeclaringClass());
+        String replacementName = replacement.getName();
+        return new AsmVisitorWrapper.AbstractBase() {
+            @Override
+            @SuppressWarnings("NullableProblems")
+            public ClassVisitor wrap(TypeDescription instrumentedType, ClassVisitor classVisitor,
+                                     Implementation.Context implementationContext, TypePool typePool,
+                                     FieldList<FieldDescription.InDefinedShape> fields, MethodList<?> methods,
+                                     int writerFlags, int readerFlags) {
+                return new ClassVisitor(OpenedClassReader.ASM_API, classVisitor) {
+                    @Override
+                    public MethodVisitor visitMethod(int access, String methodName, String methodDescriptor,
+                                                     String signature, String[] exceptions) {
+                        MethodVisitor delegate = super.visitMethod(access, methodName, methodDescriptor,
+                                signature, exceptions);
+                        return new MethodVisitor(OpenedClassReader.ASM_API, delegate) {
+                            @Override
+                            public void visitMethodInsn(int opcode, String methodOwner, String methodName,
+                                                        String methodDescriptor, boolean isInterface) {
+                                if (opcode == Opcodes.INVOKESTATIC && owner.equals(methodOwner)
+                                        && name.equals(methodName) && descriptor.equals(methodDescriptor)) {
+                                    super.visitMethodInsn(Opcodes.INVOKESTATIC, replacementOwner,
+                                            replacementName, descriptor, false);
+                                } else {
+                                    super.visitMethodInsn(opcode, methodOwner, methodName, methodDescriptor,
+                                            isInterface);
+                                }
+                            }
+                        };
+                    }
+                };
+            }
+        };
     }
 
     private static void initialize() throws Exception {

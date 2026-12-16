@@ -4,14 +4,19 @@ import io.github.dimkich.integration.testing.instrumentation.InstrumentationPlug
 import io.github.dimkich.integration.testing.util.ByteBuddyUtils;
 import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.AsmVisitorWrapper;
-import net.bytebuddy.asm.MemberSubstitution;
+import net.bytebuddy.description.field.FieldDescription;
+import net.bytebuddy.description.field.FieldList;
+import net.bytebuddy.description.method.MethodList;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.dynamic.DynamicType;
+import net.bytebuddy.implementation.Implementation;
 import net.bytebuddy.jar.asm.ClassReader;
 import net.bytebuddy.jar.asm.ClassVisitor;
 import net.bytebuddy.jar.asm.MethodVisitor;
 import net.bytebuddy.jar.asm.Opcodes;
+import net.bytebuddy.jar.asm.Type;
 import net.bytebuddy.matcher.ElementMatcher;
+import net.bytebuddy.pool.TypePool;
 import net.bytebuddy.utility.OpenedClassReader;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 
@@ -19,13 +24,12 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static net.bytebuddy.matcher.ElementMatchers.any;
-import static net.bytebuddy.matcher.ElementMatchers.is;
 import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
 
 /**
@@ -70,7 +74,7 @@ public class DeterministicCollectionsPlugin implements InstrumentationPlugin {
                 EnumSet.noneOf(DeterministicCollections.Feature.class);
         disabled.addAll(Arrays.asList(annotation.disabled()));
 
-        AsmVisitorWrapper substitution = createSubstitution(disabled).on(any());
+        AsmVisitorWrapper substitution = staticMethodSubstitution(createReplacements(disabled));
         HashCollectionRewriter hashCollectionRewriter = new HashCollectionRewriter();
 
         ElementMatcher.Junction<TypeDescription> typeMatcher = ByteBuddyUtils.prefixesMatchBytecode(
@@ -91,40 +95,38 @@ public class DeterministicCollectionsPlugin implements InstrumentationPlugin {
                 });
     }
 
-    private static MemberSubstitution createSubstitution(Set<DeterministicCollections.Feature> disabled) {
-        MemberSubstitution substitution = MemberSubstitution.relaxed();
+    private static Map<String, Map<String, Map<String, String>>> createReplacements(
+            Set<DeterministicCollections.Feature> disabled) {
+        Map<String, Map<String, Map<String, String>>> replacements = new HashMap<>();
         if (!disabled.contains(DeterministicCollections.Feature.MAP_OF)) {
-            substitution = substitute(substitution, Map.class, "of", "mapOf");
-            substitution = substitute(substitution, Map.class, "ofEntries", "mapOfEntries");
+            addReplacement(replacements, Map.class, "of", "mapOf");
+            addReplacement(replacements, Map.class, "ofEntries", "mapOfEntries");
         }
         if (!disabled.contains(DeterministicCollections.Feature.COPY_OF)) {
-            substitution = substitute(substitution, Map.class, "copyOf", "mapCopyOf");
-            substitution = substitute(substitution, Set.class, "copyOf", "setCopyOf");
+            addReplacement(replacements, Map.class, "copyOf", "mapCopyOf");
+            addReplacement(replacements, Set.class, "copyOf", "setCopyOf");
         }
         if (!disabled.contains(DeterministicCollections.Feature.SET_OF)) {
-            substitution = substitute(substitution, Set.class, "of", "setOf");
+            addReplacement(replacements, Set.class, "of", "setOf");
         }
         if (!disabled.contains(DeterministicCollections.Feature.COLLECTORS)) {
-            substitution = substituteCollectors(substitution);
+            addCollectorReplacements(replacements);
         }
-        return substitution;
+        return replacements;
     }
 
-    private static MemberSubstitution substitute(MemberSubstitution substitution, Class<?> type,
-                                                 String sourceName, String replacementName) {
-        MemberSubstitution result = substitution;
+    private static void addReplacement(Map<String, Map<String, Map<String, String>>> replacements,
+                                       Class<?> type, String sourceName, String replacementName) {
         for (Method source : declaredStaticMethods(type, sourceName)) {
             Method replacement = findReplacement(replacementName, source.getParameterTypes());
             if (replacement == null) {
                 throw new IllegalStateException("No replacement " + replacementName + " for " + source);
             }
-            result = result.method(is(source)).replaceWith(replacement);
+            addReplacement(replacements, type, source, replacementName, replacement);
         }
-        return result;
     }
 
-    private static MemberSubstitution substituteCollectors(MemberSubstitution substitution) {
-        MemberSubstitution result = substitution;
+    private static void addCollectorReplacements(Map<String, Map<String, Map<String, String>>> replacements) {
         for (Method source : Collectors.class.getDeclaredMethods()) {
             if (!Modifier.isStatic(source.getModifiers()) || !COLLECTOR_METHODS.contains(source.getName())) {
                 continue;
@@ -134,10 +136,81 @@ public class DeterministicCollectionsPlugin implements InstrumentationPlugin {
             }
             Method replacement = findReplacement(source.getName(), source.getParameterTypes());
             if (replacement != null) {
-                result = result.method(is(source)).replaceWith(replacement);
+                addReplacement(replacements, Collectors.class, source, source.getName(), replacement);
             }
         }
-        return result;
+    }
+
+    private static void addReplacement(Map<String, Map<String, Map<String, String>>> replacements,
+                                       Class<?> sourceOwner, Method source, String replacementName,
+                                       Method replacement) {
+        String sourceDescriptor = Type.getMethodDescriptor(source);
+        String replacementDescriptor = Type.getMethodDescriptor(replacement);
+        if (!sourceDescriptor.equals(replacementDescriptor)) {
+            throw new IllegalStateException("Replacement descriptor mismatch: " + source + " -> " + replacement);
+        }
+        replacements.computeIfAbsent(Type.getInternalName(sourceOwner), key -> new HashMap<>())
+                .computeIfAbsent(source.getName(), key -> new HashMap<>())
+                .put(sourceDescriptor, replacementName);
+    }
+
+    private static AsmVisitorWrapper staticMethodSubstitution(
+            Map<String, Map<String, Map<String, String>>> replacements) {
+        String replacementOwner = Type.getInternalName(OrderedCollections.class);
+        return new AsmVisitorWrapper.AbstractBase() {
+            @Override
+            @SuppressWarnings("NullableProblems")
+            public ClassVisitor wrap(TypeDescription instrumentedType, ClassVisitor classVisitor,
+                                     Implementation.Context implementationContext, TypePool typePool,
+                                     FieldList<FieldDescription.InDefinedShape> fields,
+                                     MethodList<?> methods, int writerFlags, int readerFlags) {
+                return new ClassVisitor(OpenedClassReader.ASM_API, classVisitor) {
+                    @Override
+                    public MethodVisitor visitMethod(int access, String name, String descriptor,
+                                                     String signature, String[] exceptions) {
+                        MethodVisitor methodVisitor = super.visitMethod(access, name, descriptor,
+                                signature, exceptions);
+                        if (methodVisitor == null) {
+                            return null;
+                        }
+                        return new SubstitutingMethodVisitor(methodVisitor, replacements, replacementOwner);
+                    }
+                };
+            }
+        };
+    }
+
+    private static final class SubstitutingMethodVisitor extends MethodVisitor {
+        private final Map<String, Map<String, Map<String, String>>> replacements;
+        private final String replacementOwner;
+
+        private SubstitutingMethodVisitor(MethodVisitor methodVisitor,
+                                          Map<String, Map<String, Map<String, String>>> replacements,
+                                          String replacementOwner) {
+            super(OpenedClassReader.ASM_API, methodVisitor);
+            this.replacements = replacements;
+            this.replacementOwner = replacementOwner;
+        }
+
+        @Override
+        public void visitMethodInsn(int opcode, String owner, String name, String descriptor,
+                                    boolean isInterface) {
+            if (opcode == Opcodes.INVOKESTATIC) {
+                Map<String, Map<String, String>> byName = replacements.get(owner);
+                if (byName != null) {
+                    Map<String, String> byDescriptor = byName.get(name);
+                    if (byDescriptor != null) {
+                        String replacementName = byDescriptor.get(descriptor);
+                        if (replacementName != null) {
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, replacementOwner,
+                                    replacementName, descriptor, false);
+                            return;
+                        }
+                    }
+                }
+            }
+            super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
+        }
     }
 
     private static boolean referencesTargets(byte[] bytes) {

@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.initialization;
 
 import io.github.dimkich.integration.testing.Test;
 import io.github.dimkich.integration.testing.util.Failure;
+import io.github.dimkich.integration.testing.util.TestTimings;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
@@ -43,8 +44,18 @@ public class InitializationService {
                 builder.getAddBuilder().add(init);
             }
         }
-        for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
-            builder.getAddBuilder().build(test);
+        for (Map.Entry<Class<? extends TestInit>, InitStateBuilder<TestInit, ?>> entry : inits.entrySet()) {
+            InitStateBuilder<TestInit, ?> builder = entry.getValue();
+            if (TestTimings.isEnabled()) {
+                long setupStart = TestTimings.start();
+                try {
+                    builder.getAddBuilder().build(test);
+                } finally {
+                    TestTimings.stop("case.before.init.setup." + entry.getKey().getSimpleName(), setupStart);
+                }
+            } else {
+                builder.getAddBuilder().build(test);
+            }
         }
     }
 

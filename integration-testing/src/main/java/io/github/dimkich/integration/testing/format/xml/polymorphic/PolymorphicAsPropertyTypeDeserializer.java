@@ -14,7 +14,6 @@ import io.github.dimkich.integration.testing.format.common.type.TestTypeResolver
 import io.github.dimkich.integration.testing.format.util.JacksonUtils;
 import io.github.dimkich.integration.testing.format.xml.fixed.FromXmlParserFixed;
 
-import javax.xml.namespace.QName;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.events.XMLEvent;
 import java.io.IOException;
@@ -57,10 +56,16 @@ public class PolymorphicAsPropertyTypeDeserializer extends AsPropertyTypeDeseria
             XMLStreamReader xmlStreamReader = fromXmlParser.getStaxReader();
             if (xmlStreamReader.getEventType() == XMLEvent.START_ELEMENT) {
                 for (int i = 0; i < xmlStreamReader.getAttributeCount(); i++) {
-                    QName qName = xmlStreamReader.getAttributeName(i);
-                    String value = xmlStreamReader.getAttributeValue(i);
-                    if (_typePropertyName.equals(qName.toString())) {
-                        return value;
+                    String namespace = xmlStreamReader.getAttributeNamespace(i);
+                    String localName = xmlStreamReader.getAttributeLocalName(i);
+                    boolean matches;
+                    if (namespace == null || namespace.isEmpty()) {
+                        matches = _typePropertyName.equals(localName);
+                    } else {
+                        matches = _typePropertyName.equals("{" + namespace + "}" + localName);
+                    }
+                    if (matches) {
+                        return xmlStreamReader.getAttributeValue(i);
                     }
                 }
             }

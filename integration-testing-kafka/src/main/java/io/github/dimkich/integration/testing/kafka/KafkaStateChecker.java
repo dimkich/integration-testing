@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.kafka;
 
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Provides the Kafka state awaited by {@code KafkaWaitCompletion}: whether messages
@@ -36,6 +37,40 @@ public interface KafkaStateChecker {
      * @return the lag state together with the partitions examined
      */
     LagCheckResult checkLag();
+
+    /**
+     * Returns a monotonically increasing version of the checker state. A change of the
+     * version means that the next {@link #checkLag()} or readiness check may return a
+     * different result. Polling checkers keep the default constant version.
+     *
+     * @return the current state version
+     */
+    default long getStateVersion() {
+        return 0L;
+    }
+
+    /**
+     * Returns whether {@link #awaitStateChange(long, long)} wakes up on state changes
+     * instead of only waiting for the timeout to elapse.
+     *
+     * @return {@code true} when state changes are signaled
+     */
+    default boolean isStateChangeSignaled() {
+        return false;
+    }
+
+    /**
+     * Blocks until the checker state differs from the given version or the timeout
+     * elapses. Polling implementations simply sleep for the timeout, which the caller
+     * uses as the polling interval.
+     *
+     * @param version      version observed before the state was checked
+     * @param timeoutNanos maximum wait in nanoseconds
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
+    default void awaitStateChange(long version, long timeoutNanos) throws InterruptedException {
+        TimeUnit.NANOSECONDS.sleep(timeoutNanos);
+    }
 
     /**
      * Returns a human-readable description of the current checker state, used in logs

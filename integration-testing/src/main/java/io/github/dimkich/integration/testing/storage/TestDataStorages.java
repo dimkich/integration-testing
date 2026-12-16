@@ -6,6 +6,7 @@ import io.github.dimkich.integration.testing.execution.TestExecutionPool;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffEntry;
 import io.github.dimkich.integration.testing.storage.diff.model.StorageDiff;
 import io.github.dimkich.integration.testing.util.FastPath;
+import io.github.dimkich.integration.testing.util.TestTimings;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -62,7 +63,17 @@ public class TestDataStorages {
      */
     public List<StorageDiff> getDiff() {
         List<TestDataStorage> storages = new ArrayList<>(storageMap.values());
-        List<List<DiffEntry>> entries = pool.invokeAll(storages, TestDataStorage::getDiff);
+        List<List<DiffEntry>> entries = pool.invokeAll(storages, storage -> {
+            if (TestTimings.isEnabled()) {
+                long start = TestTimings.start();
+                try {
+                    return storage.getDiff();
+                } finally {
+                    TestTimings.stop("case.run.diff." + storage.getName(), start);
+                }
+            }
+            return storage.getDiff();
+        });
         List<StorageDiff> diff = new ArrayList<>();
         for (int i = 0; i < storages.size(); i++) {
             List<DiffEntry> storageEntries = entries.get(i);
@@ -81,8 +92,21 @@ public class TestDataStorages {
     public void prepareForTest() throws Exception {
         StubAnswer.enable(() -> {
             for (TestDataStorage storage : storageMap.values()) {
-                storage.prepareForTest();
+                prepareStorage(storage);
             }
         });
+    }
+
+    private static void prepareStorage(TestDataStorage storage) throws Exception {
+        if (TestTimings.isEnabled()) {
+            long start = TestTimings.start();
+            try {
+                storage.prepareForTest();
+            } finally {
+                TestTimings.stop("case.before.storages." + storage.getName(), start);
+            }
+        } else {
+            storage.prepareForTest();
+        }
     }
 }

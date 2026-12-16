@@ -48,9 +48,9 @@ public class TestExecutionPool {
     /**
      * Runs the action for every item on the shared pool and waits for all of them.
      * <p>
-     * All tasks are submitted together, so a phase runs with the width of its item count. The
-     * method always dispatches to the pool, even for a single item: a test phase never runs on
-     * the test thread by accident. Every task is awaited, even when another one has already
+     * A single item runs inline on the calling thread: dispatching it to the pool only adds
+     * thread handoff overhead. Larger phases submit all tasks together, so a phase runs with
+     * the width of its item count. Every task is awaited, even when another one has already
      * failed, so no work is left running on the shared pool for the next test. The first failure
      * in item order is rethrown, and the later ones are attached to it as suppressed exceptions.
      *
@@ -63,6 +63,11 @@ public class TestExecutionPool {
     public <T, R> List<R> invokeAll(List<T> items, SneakyFunction<T, R, Exception> action) {
         if (items.isEmpty()) {
             return new ArrayList<>();
+        }
+        if (items.size() == 1) {
+            List<R> results = new ArrayList<>(1);
+            results.add(applySingle(items.get(0), action));
+            return results;
         }
         ExecutorService executor = executor(items.size());
         List<Future<R>> futures = new ArrayList<>(items.size());
@@ -118,6 +123,11 @@ public class TestExecutionPool {
                     });
         }
         return executor;
+    }
+
+    @SneakyThrows
+    private static <T, R> R applySingle(T item, SneakyFunction<T, R, Exception> action) {
+        return action.apply(item);
     }
 
     /**

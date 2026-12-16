@@ -37,6 +37,22 @@ public class TestTimings {
     }
 
     /**
+     * Returns a short stable component name for a per-component timing phase, with
+     * CGLIB and lambda suffixes stripped.
+     *
+     * @param component timed component
+     * @return the component name
+     */
+    public static String componentName(Object component) {
+        String name = component.getClass().getSimpleName();
+        int suffix = name.indexOf("$$");
+        if (suffix > 0) {
+            name = name.substring(0, suffix);
+        }
+        return name.isEmpty() ? "anonymous" : name;
+    }
+
+    /**
      * Starts a measured phase.
      *
      * @return start timestamp in nanoseconds, or {@code 0} when timing is disabled

@@ -6,6 +6,7 @@ import org.apache.kafka.common.TopicPartition;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -74,6 +75,15 @@ public class ClusterState {
     private final AtomicBoolean activity = new AtomicBoolean();
 
     /**
+     * Monitor and version of the observed state. Wait completion uses them to block
+     * until the next send, commit, offset or readiness change instead of polling with
+     * a short sleep, which on some platforms is quantized to a much longer interval.
+     */
+    private final Object changeMonitor = new Object();
+    private long changeVersion;
+    private int changeWaiters;
+
+    /**
      * Assignment snapshots of the consumers observed on this cluster, used by the
      * wait completion to answer group readiness without contacting the broker.
      */
@@ -102,6 +112,7 @@ public class ClusterState {
         if (partition != null) {
             offsets.recordSeenPartition(new TopicPartition(topic, partition));
         }
+        signalChange();
     }
 
     /**
@@ -114,6 +125,7 @@ public class ClusterState {
     public void onCommit(String groupId, TopicPartition tp, long offset) {
         activity.set(true);
         offsets.recordCommit(groupId, tp, offset);
+        signalChange();
     }
 
     /**
@@ -132,6 +144,7 @@ public class ClusterState {
     public void recordEndOffset(TopicPartition tp, long offset) {
         activity.set(true);
         offsets.recordEndOffset(tp, offset);
+        signalChange();
     }
 
     /**
@@ -146,6 +159,7 @@ public class ClusterState {
      */
     public void completeSend(String topic) {
         pendingSends.decrement(topic);
+        signalChange();
     }
 
     // ----------------------------------------------------------------
@@ -161,6 +175,7 @@ public class ClusterState {
      */
     public void registerExactTopics(Object consumer, String groupId, Collection<String> topics) {
         subscriptions.registerExact(consumer, groupId, topics);
+        signalChange();
     }
 
     /**
@@ -172,6 +187,7 @@ public class ClusterState {
      */
     public void registerPattern(Object consumer, String groupId, Pattern pattern) {
         subscriptions.registerPattern(consumer, groupId, pattern);
+        signalChange();
     }
 
     // ----------------------------------------------------------------
@@ -187,6 +203,7 @@ public class ClusterState {
      */
     public void registerConsumer(String groupId, Object consumer) {
         assignments.register(groupId, consumer);
+        signalChange();
     }
 
     /**
@@ -198,6 +215,7 @@ public class ClusterState {
      */
     public void recordConsumerAssignment(String groupId, Object consumer, Set<TopicPartition> assignment) {
         assignments.assign(groupId, consumer, assignment);
+        signalChange();
     }
 
     /**
@@ -209,6 +227,7 @@ public class ClusterState {
      */
     public void addConsumerPartitions(String groupId, Object consumer, Collection<TopicPartition> partitions) {
         assignments.addAll(groupId, consumer, partitions);
+        signalChange();
     }
 
     /**
@@ -220,6 +239,7 @@ public class ClusterState {
      */
     public void removeConsumerPartitions(String groupId, Object consumer, Collection<TopicPartition> partitions) {
         assignments.removeAll(groupId, consumer, partitions);
+        signalChange();
     }
 
     /**
@@ -231,6 +251,7 @@ public class ClusterState {
     public void clearConsumer(String groupId, Object consumer) {
         assignments.clear(groupId, consumer);
         subscriptions.removeConsumer(groupId, consumer);
+        signalChange();
     }
 
     /**
@@ -242,6 +263,7 @@ public class ClusterState {
     public void removeConsumer(String groupId, Object consumer) {
         assignments.remove(groupId, consumer);
         subscriptions.removeConsumer(groupId, consumer);
+        signalChange();
     }
 
     /** {@code true} if the group has no registered subscription. */
@@ -285,6 +307,7 @@ public class ClusterState {
      */
     public void incrementActiveConsumer(String groupId) {
         liveness.increment(groupId);
+        signalChange();
     }
 
     /**
@@ -301,6 +324,7 @@ public class ClusterState {
             subscriptions.removeGroup(groupId);
             offsets.removeGroup(groupId);
             assignments.removeGroup(groupId);
+            signalChange();
         }
     }
 
@@ -435,7 +459,11 @@ public class ClusterState {
      *         pending state (e.g. the failure happened before the send operation was registered)
      */
     public boolean clearPendingTopics() {
-        return pendingSends.clear();
+        boolean cleared = pendingSends.clear();
+        if (cleared) {
+            signalChange();
+        }
+        return cleared;
     }
 
     /**
@@ -447,5 +475,56 @@ public class ClusterState {
         subscriptions.clearPatternCache();
         transactionTracker.clear();
         activity.set(false);
+        signalChange();
+    }
+
+    // ----------------------------------------------------------------
+    // Change notification
+    // ----------------------------------------------------------------
+
+    /**
+     * Returns the current state version, used by wait completion to detect changes
+     * that happened between checking the state and waiting for the next one.
+     *
+     * @return the current change version
+     */
+    long getChangeVersion() {
+        synchronized (changeMonitor) {
+            return changeVersion;
+        }
+    }
+
+    /**
+     * Blocks until the state version differs from the given one or the timeout elapses.
+     *
+     * @param version      version observed before the state was checked
+     * @param timeoutNanos maximum wait in nanoseconds
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
+    void awaitChange(long version, long timeoutNanos) throws InterruptedException {
+        long deadlineNanos = System.nanoTime() + timeoutNanos;
+        synchronized (changeMonitor) {
+            while (changeVersion == version) {
+                long remainingNanos = deadlineNanos - System.nanoTime();
+                if (remainingNanos <= 0L) {
+                    return;
+                }
+                changeWaiters++;
+                try {
+                    TimeUnit.NANOSECONDS.timedWait(changeMonitor, remainingNanos);
+                } finally {
+                    changeWaiters--;
+                }
+            }
+        }
+    }
+
+    private void signalChange() {
+        synchronized (changeMonitor) {
+            changeVersion++;
+            if (changeWaiters > 0) {
+                changeMonitor.notifyAll();
+            }
+        }
     }
 }

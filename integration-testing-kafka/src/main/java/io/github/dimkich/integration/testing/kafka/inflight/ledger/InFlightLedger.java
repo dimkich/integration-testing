@@ -10,6 +10,7 @@ import org.springframework.beans.factory.DisposableBean;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -124,6 +125,41 @@ public class InFlightLedger implements DisposableBean {
         }
         ClusterState state = clusters.get(normalized);
         return state != null && state.takeActivity();
+    }
+
+    /**
+     * Returns the current state version of the cluster, used by wait completion to
+     * avoid missing a change between checking the state and waiting for the next one.
+     *
+     * @param bootstrapServers raw {@code bootstrap.servers} of the connection
+     * @return the state version, or {@code 0} when the cluster is unknown
+     */
+    public long getChangeVersion(String bootstrapServers) {
+        String normalized = BootstrapUtil.normalize(bootstrapServers);
+        if (normalized == null) {
+            return 0L;
+        }
+        ClusterState state = clusters.get(normalized);
+        return state == null ? 0L : state.getChangeVersion();
+    }
+
+    /**
+     * Blocks until the cluster state version differs from the given one or the timeout
+     * elapses. When the cluster is not known yet, waits for the timeout.
+     *
+     * @param bootstrapServers raw {@code bootstrap.servers} of the connection
+     * @param version          version observed before the state was checked
+     * @param timeoutNanos     maximum wait in nanoseconds
+     * @throws InterruptedException if the waiting thread is interrupted
+     */
+    public void awaitChange(String bootstrapServers, long version, long timeoutNanos) throws InterruptedException {
+        String normalized = BootstrapUtil.normalize(bootstrapServers);
+        ClusterState state = normalized == null ? null : clusters.get(normalized);
+        if (state == null) {
+            TimeUnit.NANOSECONDS.sleep(timeoutNanos);
+            return;
+        }
+        state.awaitChange(version, timeoutNanos);
     }
 
     /**

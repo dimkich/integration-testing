@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Service for controlling the current date-time value used in tests.
@@ -37,16 +38,20 @@ public class DateTimeService {
     /**
      * Sets the current date-time.
      * <p>
-     * The new value is stored internally and propagated to all {@link NowSetter} instances.
-     * All setters are invoked on every pass; if at least one of them fails, the full pass is
-     * retried up to {@value #MAX_ATTEMPTS} times so that transient failures (for example, a
-     * Redis replication hiccup) do not leave the time sources out of sync. The last failure is
-     * thrown when all attempts fail.
+     * A value equal to the already applied one is a no-op, so repeated initialization with
+     * the same date-time does not invoke the setters again. Otherwise, the new value is
+     * propagated to all {@link NowSetter} instances and stored internally after the pass
+     * succeeds. All setters are invoked on every pass; if at least one of them fails, the
+     * full pass is retried up to {@value #MAX_ATTEMPTS} times so that transient failures
+     * (for example, a Redis replication hiccup) do not leave the time sources out of sync.
+     * The last failure is thrown when all attempts fail.
      *
      * @param dateTime new current date-time value; must not be {@code null}
      */
     public void setNow(ZonedDateTime dateTime) {
-        this.dateTime = dateTime;
+        if (Objects.equals(this.dateTime, dateTime)) {
+            return;
+        }
         RuntimeException lastError = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             lastError = null;
@@ -62,6 +67,7 @@ public class DateTimeService {
                 }
             }
             if (lastError == null) {
+                this.dateTime = dateTime;
                 return;
             }
             log.warn("Applying date-time {} attempt {}/{} failed, retrying", dateTime, attempt, MAX_ATTEMPTS, lastError);

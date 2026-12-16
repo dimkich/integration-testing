@@ -32,6 +32,10 @@ import java.util.concurrent.TimeUnit;
  * commits and broker offset growth). The latter is taken atomically at the end of the step,
  * so a message that was fully processed before the wait still makes the coordinator run
  * another stabilization step.
+ *
+ * <p>When the checker signals state changes (the in-flight ledger), the lag wait blocks
+ * until the next change instead of polling with a short sleep; polling checkers (the
+ * Admin API) still wait for {@code lag-polling-interval-ms} between checks.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -48,20 +52,22 @@ public class KafkaWaitCompletion implements WaitCompletion {
 
     @Override
     @SneakyThrows
-    @SuppressWarnings("BusyWait")
     public boolean awaitAndCheckActivity() {
         long readinessDeadlineNanos = System.nanoTime()
                 + TimeUnit.SECONDS.toNanos(kafkaProperties.getStartupStabilizationTimeoutSeconds());
         long lagDeadlineNanos = 0;
         boolean lagObserved = false;
         Set<String> expectedGroups = expectedGroups();
+        long pollingIntervalNanos = TimeUnit.MILLISECONDS.toNanos(kafkaProperties.getLagPollingIntervalMs());
         long readinessRecheckNanos = TimeUnit.MILLISECONDS.toNanos(
                 Math.max(kafkaProperties.getReadinessPollingIntervalMs(), kafkaProperties.getLagPollingIntervalMs()));
+        boolean stateChangeSignaled = stateChecker.isStateChangeSignaled();
         long nextReadinessCheckNanos = 0;
         boolean snifferReady;
         boolean sutReady = false;
 
         while (true) {
+            long changeVersion = stateChecker.getStateVersion();
             Exception snifferError = sniffer.getLastException();
             if (snifferError != null) {
                 throw snifferError;
@@ -89,7 +95,8 @@ public class KafkaWaitCompletion implements WaitCompletion {
                     log.trace("WaitCompletion: not ready yet. sniffer assigned: {}, expected groups ready: {}",
                             sniffer.getAssignment().size(), sutReady);
                 }
-                Thread.sleep(kafkaProperties.getLagPollingIntervalMs());
+                stateChecker.awaitStateChange(changeVersion,
+                        Math.min(pollingIntervalNanos, readinessDeadlineNanos - nowNanos));
                 continue;
             }
 
@@ -109,7 +116,16 @@ public class KafkaWaitCompletion implements WaitCompletion {
                 break;
             }
 
-            Thread.sleep(kafkaProperties.getLagPollingIntervalMs());
+            long remainingLagNanos = lagDeadlineNanos - nowNanos;
+            long waitNanos;
+            if (stateChangeSignaled) {
+                // State changes wake the wait immediately; the periodic recheck bounds
+                // unsignaled events such as a sniffer error or an assignment update.
+                waitNanos = Math.min(remainingLagNanos, readinessRecheckNanos);
+            } else {
+                waitNanos = Math.min(remainingLagNanos, pollingIntervalNanos);
+            }
+            stateChecker.awaitStateChange(changeVersion, waitNanos);
         }
         Exception snifferError = sniffer.getLastException();
         if (snifferError != null) {

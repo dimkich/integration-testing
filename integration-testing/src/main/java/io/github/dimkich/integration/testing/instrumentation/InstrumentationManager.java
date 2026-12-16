@@ -68,7 +68,7 @@ public class InstrumentationManager {
         long configureStart = TestTimings.start();
         AgentBuilder builder = createAgentBuilder();
         for (InstrumentationPlugin plugin : activePlugins) {
-            builder = plugin.configureBuilder(testClass, builder);
+            builder = configurePlugin(plugin, testClass, builder);
         }
         TestTimings.stop("instrumentation.configure", configureStart);
 
@@ -83,6 +83,19 @@ public class InstrumentationManager {
             plugin.afterInstall(testClass, instrumentation);
         }
         TestTimings.stop("instrumentation.after-install", afterStart);
+    }
+
+    private static AgentBuilder configurePlugin(InstrumentationPlugin plugin, Class<?> testClass,
+                                                AgentBuilder builder) throws Exception {
+        if (!TestTimings.isEnabled()) {
+            return plugin.configureBuilder(testClass, builder);
+        }
+        long pluginStart = TestTimings.start();
+        try {
+            return plugin.configureBuilder(testClass, builder);
+        } finally {
+            TestTimings.stop("instrumentation.configure." + plugin.getClass().getSimpleName(), pluginStart);
+        }
     }
 
     private static List<Class<? extends InstrumentationPlugin>> loadPluginProviders(ClassLoader classLoader) {

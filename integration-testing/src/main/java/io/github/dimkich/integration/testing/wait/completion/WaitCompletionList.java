@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.wait.completion;
 
 import io.github.dimkich.integration.testing.execution.TestExecutionPool;
+import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -61,13 +62,39 @@ public class WaitCompletionList {
      * propagated, so the shared pool has no work left from a failed test.
      */
     public void waitCompletion() {
+        waitCompletion(null);
+    }
+
+    /**
+     * Blocks until all tasks have completed and no task has reported new activity, writing
+     * the duration of each task to the detailed timing phase {@code phasePrefix.<strategy>}
+     * when timing collection is enabled.
+     *
+     * @param phasePrefix timing phase prefix, or {@code null} to skip per-strategy timings
+     */
+    public void waitCompletion(String phasePrefix) {
         while (true) {
             log.debug("Waiting for completion of tasks.");
-            List<Boolean> activity = pool.invokeAll(tasks, WaitCompletion::awaitAndCheckActivity);
+            List<Boolean> activity = pool.invokeAll(tasks, task -> await(task, phasePrefix));
             if (activity.stream().noneMatch(Boolean::booleanValue)) {
                 log.debug("All tasks completed.");
                 return;
             }
         }
+    }
+
+    private static boolean await(WaitCompletion task, String phasePrefix) {
+        if (phasePrefix == null) {
+            return task.awaitAndCheckActivity();
+        }
+        if (TestTimings.isEnabled()) {
+            long start = TestTimings.start();
+            try {
+                return task.awaitAndCheckActivity();
+            } finally {
+                TestTimings.stop(phasePrefix + "." + TestTimings.componentName(task), start);
+            }
+        }
+        return task.awaitAndCheckActivity();
     }
 }
