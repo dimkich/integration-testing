@@ -13,25 +13,27 @@
 ## SqlStorageSetup
 
 `SqlStorageSetup` настраивает хранилище один раз на контейнер или тестовый класс. В нём выполняются
-SQL-файлы, inline SQL и регистрируется DBUnit-датасет.
+SQL-файлы, inline SQL и регистрируются датасеты.
 
 ```xml
 <init type="SqlStorageSetup" name="dataSource">
     <sqlFilePath>schema.sql</sqlFilePath>
     <sql>ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255)</sql>
     <dbUnitPath>db-data.xml</dbUnitPath>
+    <dbUnitPath format="json">db-data.json</dbUnitPath>
 </init>
 ```
 
-| Атрибут/элемент | Описание                                                        |
-|-----------------|-----------------------------------------------------------------|
-| `name`          | Имя подключения из `integration.testing.postgresql.connections` |
-| `sqlFilePath`   | Пути к SQL-файлам на classpath; выполняются по порядку          |
-| `sql`           | Inline SQL-запросы; выполняются после `sqlFilePath`             |
-| `dbUnitPath`    | Пути к DBUnit-датасетам на classpath                            |
+| Атрибут/элемент | Описание                                                                                                           |
+|-----------------|--------------------------------------------------------------------------------------------------------------------|
+| `name`          | Имя подключения из `integration.testing.postgresql.connections`                                                    |
+| `sqlFilePath`   | Пути к SQL-файлам на classpath; выполняются по порядку                                                             |
+| `sql`           | Inline SQL-запросы; выполняются после `sqlFilePath`                                                                |
+| `dbUnitPath`    | Пути к датасетам; текст элемента — путь на classpath, `format` — формат (по умолчанию `humanXml`); можно повторять |
 
-`dbUnitPath` только регистрирует датасет. Данные из него загружаются позже через `SqlStorageInit`
-с `tablesToLoad` или `loadAllTables="true"`.
+`dbUnitPath` только регистрирует датасеты. Данные из них загружаются позже через
+`SqlStorageInit` с `tablesToLoad` или `loadAllTables="true"`. Форматы можно смешивать в одном
+`SqlStorageSetup`.
 
 DDL лучше выполнять именно в `SqlStorageSetup`: при изменении SQL модуль сбрасывает кэш метаданных
 и заново читает структуру таблиц.
@@ -76,10 +78,28 @@ DDL лучше выполнять именно в `SqlStorageSetup`: при из
 Список таблиц можно указывать через запятую. Полные имена (`public.users`) нужны, если таблицы с
 одинаковым именем есть в разных схемах.
 
-## DBUnit-датасет
+## Датасеты
 
-DBUnit-файл — обычный XML-документ с корневым тегом `<dataset>`. Каждая таблица — отдельный тег,
-каждая строка — повторение этого тега:
+Датасет задаётся элементом `<dbUnitPath>`: текст элемента — путь на classpath, атрибут `format` —
+имя формата. Элемент можно повторять; без `format` используется `humanXml`.
+
+| `format`   | Формат                                                                                                       |
+|------------|--------------------------------------------------------------------------------------------------------------|
+| `humanXml` | Текущий читаемый XML: таблица — тег, строка — повторение тега, колонки — вложенные теги                      |
+| `flatXml`  | DBUnit Flat XML: значения колонок в атрибутах строки                                                         |
+| `xml`      | DBUnit XML: `<dataset><table name="..."><column>...</column><row><value>...</value></row></table></dataset>` |
+| `yaml`     | DBUnit YAML: `таблица -> массив строк`                                                                       |
+| `json`     | DBUnit JSON: `{"таблица": [строки]}`                                                                         |
+| `csv`      | DBUnit CSV: каталог с `table-ordering.txt` и `<таблица>.csv`                                                 |
+| `xls`      | DBUnit Excel: листы книги — таблицы; требует Apache POI в classpath                                          |
+
+Формат указывается атрибутом `format`: без него используется `humanXml`, пустой `format=""` —
+ошибка. Для CSV `format="csv"` задаёт каталог с `table-ordering.txt`.
+
+### humanXml
+
+Текущий кастомный XML: таблица — отдельный тег, строка — повторение этого тега, колонки —
+вложенные теги:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -104,7 +124,142 @@ DBUnit-файл — обычный XML-документ с корневым те
 </dataset>
 ```
 
-Значения колонок записываются как PostgreSQL-литералы:
+Особенности `humanXml`:
+
+* `null="true"` задаёт SQL `NULL`; пустой тег — пустую строку.
+* Порядок полей в строке не важен. Колонки таблицы — объединение всех полей по всем строкам
+  в порядке первого появления; пропущенное в строке поле равно `NULL`.
+* Дубликат поля в одной строке — ошибка.
+
+### flatXml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<dataset>
+    <users id="1" name="Alice" email="alice@example.com"/>
+    <users id="2" name="Bob"/>
+</dataset>
+```
+
+Отсутствующий атрибут — `NULL`, пустой атрибут — пустая строка. Колонки собираются по всем строкам
+в порядке первого появления.
+
+### xml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<dataset>
+    <table name="users">
+        <column>id</column>
+        <column>name</column>
+        <column>email</column>
+        <row>
+            <value>1</value>
+            <value>Alice</value>
+            <value></value>
+        </row>
+        <row>
+            <value>2</value>
+            <value>Bob</value>
+            <null/>
+        </row>
+    </table>
+</dataset>
+```
+
+Колонки перечисляются явно; `<null/>` задаёт SQL `NULL`, пустой `<value/>` — пустую строку.
+
+### yaml и json
+
+```yaml
+users:
+  - id: 1
+    name: Alice
+    data:
+      active: true
+  - id: 2
+    name: Bob
+    data: null
+  - id: 3
+    name: Carol
+```
+
+```json
+{
+  "users": [
+    {"id": 1, "name": "Alice", "data": {"active": true}},
+    {"id": 2, "name": "Bob", "data": null},
+    {"id": 3, "name": "Carol"}
+  ]
+}
+```
+
+Корень — объект `таблица -> массив строк`. Правила для `yaml` и `json`:
+
+* `null` и отсутствующее поле — SQL `NULL`; пустая строка `""` остаётся пустой строкой.
+* Числа и boolean передаются текстом и приводятся к типу колонки PostgreSQL.
+* Вложенные объекты и массивы сериализуются компактным JSON-текстом и подходят для `json`/`jsonb`.
+* Колонки таблицы — объединение полей всех строк в порядке первого появления.
+
+### csv
+
+CSV-датасет — каталог на classpath с файлом `table-ordering.txt` и CSV-файлами таблиц. В
+`table-ordering.txt` перечислены имена таблиц (по одному на строку) в порядке загрузки; каждая
+таблица лежит в `<таблица>.csv`, первая строка файла — заголовки колонок:
+
+```text
+datasets/users/
+    table-ordering.txt
+    users.csv
+```
+
+```csv
+id,name,email
+1,Alice,
+2,Bob,null
+```
+
+Значение `null` задаёт SQL `NULL`, пустая ячейка — пустую строку. Имя таблицы берётся из имени
+файла; каталог указывается как `<dbUnitPath format="csv">datasets/users</dbUnitPath>`.
+
+### xls
+
+Книга Excel: листы — таблицы, первая строка листа — заголовки колонок. Для формата нужна
+библиотека Apache POI в classpath; без неё загрузка `xls` завершается ошибкой.
+
+### Свой формат
+
+Пользовательский формат добавляется Spring-бином, реализующим `DatasetReader`:
+
+```java
+@Bean
+DatasetReader myDatasetReader() {
+    return new DatasetReader() {
+        @Override
+        public String getFormat() {
+            return "myFormat";
+        }
+
+        @Override
+        public IDataSet read(Resource resource) throws DataSetException, IOException {
+            ...
+        }
+    };
+}
+```
+
+В тесте формат указывается по имени:
+
+```xml
+<dbUnitPath format="myFormat">db-data.my</dbUnitPath>
+```
+
+Имя формата сравнивается без учёта регистра. Если оно совпадает со встроенным или другим
+пользовательским форматом, загрузка контекста завершается ошибкой.
+
+### Значения колонок
+
+Значения колонок во всех форматах записываются как PostgreSQL-литералы:
 
 ```xml
 <dataset>
@@ -134,15 +289,12 @@ DBUnit-файл — обычный XML-документ с корневым те
 </dataset>
 ```
 
-Особенности:
+Общие особенности:
 
-* `null="true"` задаёт SQL `NULL`; пустой тег — пустую строку.
-* Порядок полей в строке не важен. Колонки таблицы — объединение всех полей по всем строкам
-  в порядке первого появления; пропущенное в строке поле равно `NULL`.
-* Дубликат поля в одной строке — ошибка.
-* Массивы задаются текстовым литералом PostgreSQL, например `{a,b}`. Элементы могут содержать
-  запятые, кавычки и `NULL`.
-* `json`/`jsonb` и `hstore` передаются как текст и разбираются PostgreSQL.
+* Массивы задаются текстовым литералом PostgreSQL, например `{a,b}` (в JSON/YAML — строкой).
+  Элементы могут содержать запятые, кавычки и `NULL`.
+* `json`/`jsonb` и `hstore` передаются как текст и разбираются PostgreSQL. В JSON/YAML вложенные
+  объекты и массивы автоматически превращаются в JSON-текст.
 * `bit`/`varbit` задаются строкой из `0` и `1`.
 * `timestamptz`/`timetz` лучше задавать с явным смещением, чтобы результат не зависел от таймзоны JVM.
 * Identity-колонки обычно не указываются: PostgreSQL сгенерирует значение сам.

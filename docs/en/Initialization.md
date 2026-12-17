@@ -324,8 +324,8 @@ SqlStorageInit
 
 ### Description
 
-Configures SQL database state for integration tests: clearing/loading tables from a DBUnit XML
-dataset, and custom SQL execution.
+Configures SQL database state for integration tests: clearing/loading tables from a dataset, and
+custom SQL execution.
 
 `SqlStorageSetup` is an action that configures the schema and fixture, not a data state: it is not
 rolled back or reapplied when the test file finishes.
@@ -342,10 +342,13 @@ rolled back or reapplied when the test file finishes.
 
 ### Child Elements
 
-| Element        | Description                                          |
-|----------------|------------------------------------------------------|
-| `<dbUnitPath>` | Path to DBUnit XML dataset file (classpath resource) |
-| `<sql>`        | SQL statement to execute (can be repeated)           |
+| Element        | Description                                                                                                                                                                              |
+|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `<dbUnitPath>` | Dataset; element text is a classpath path, optional `format` is a built-in (`humanXml`, `flatXml`, `xml`, `yaml`, `json`, `csv`, `xls`) or custom format; default `humanXml`; repeatable |
+| `<sql>`        | SQL statement to execute (can be repeated)                                                                                                                                               |
+
+A custom dataset format is plugged in with a Spring bean implementing `DatasetReader`
+(see [Datasets](postgresql/Data-and-Diff.md#custom-format)).
 
 ### Table Data States
 

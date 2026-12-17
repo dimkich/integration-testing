@@ -12,25 +12,26 @@ A PostgreSQL test usually has two parts:
 ## SqlStorageSetup
 
 `SqlStorageSetup` configures the storage once per container or test class. It runs SQL files, inline
-SQL, and registers a DBUnit dataset.
+SQL, and registers datasets.
 
 ```xml
 <init type="SqlStorageSetup" name="dataSource">
     <sqlFilePath>schema.sql</sqlFilePath>
     <sql>ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255)</sql>
     <dbUnitPath>db-data.xml</dbUnitPath>
+    <dbUnitPath format="json">db-data.json</dbUnitPath>
 </init>
 ```
 
-| Attribute/Element | Description                                                       |
-|-------------------|-------------------------------------------------------------------|
-| `name`            | Connection name from `integration.testing.postgresql.connections` |
-| `sqlFilePath`     | Classpath SQL file paths; executed in order                       |
-| `sql`             | Inline SQL; executed after `sqlFilePath`                          |
-| `dbUnitPath`      | Classpath DBUnit dataset paths                                    |
+| Attribute/Element | Description                                                                                              |
+|-------------------|----------------------------------------------------------------------------------------------------------|
+| `name`            | Connection name from `integration.testing.postgresql.connections`                                        |
+| `sqlFilePath`     | Classpath SQL file paths; executed in order                                                              |
+| `sql`             | Inline SQL; executed after `sqlFilePath`                                                                 |
+| `dbUnitPath`      | Dataset paths; element text is a classpath path, `format` is the format (default `humanXml`); repeatable |
 
-`dbUnitPath` only registers the dataset. Data is loaded later by `SqlStorageInit` with `tablesToLoad`
-or `loadAllTables="true"`.
+`dbUnitPath` only registers datasets. Data is loaded later by `SqlStorageInit` with
+`tablesToLoad` or `loadAllTables="true"`. Formats can be mixed in one `SqlStorageSetup`.
 
 Run DDL in `SqlStorageSetup`: when the SQL changes, the module invalidates the metadata cache and
 re-reads the table structure.
@@ -75,10 +76,28 @@ If a table is listed in both `tablesToClear` and `tablesToLoad`, it is loaded fr
 Table lists are comma-separated. Use fully qualified names (`public.users`) when the same table name
 exists in different schemas.
 
-## DBUnit Dataset
+## Datasets
 
-A DBUnit file is a regular XML document with a `<dataset>` root. Each table is a tag, and each row is a
-repetition of that tag:
+A dataset is declared by a `<dbUnitPath>` element: the element text is a classpath path and the
+optional `format` attribute names the format. The element is repeatable; when `format` is omitted,
+`humanXml` is used.
+
+| `format`   | Format                                                                                                       |
+|------------|--------------------------------------------------------------------------------------------------------------|
+| `humanXml` | Current human readable XML: table is a tag, row repeats the tag, columns are nested tags                     |
+| `flatXml`  | DBUnit Flat XML: column values are row attributes                                                            |
+| `xml`      | DBUnit XML: `<dataset><table name="..."><column>...</column><row><value>...</value></row></table></dataset>` |
+| `yaml`     | DBUnit YAML: `table -> array of rows`                                                                        |
+| `json`     | DBUnit JSON: `{"table": [rows]}`                                                                             |
+| `csv`      | DBUnit CSV: a directory with `table-ordering.txt` and `<table>.csv`                                          |
+| `xls`      | DBUnit Excel: workbook sheets are tables; requires Apache POI on the classpath                               |
+
+The format is set by the `format` attribute: when omitted, `humanXml` is used; an empty
+`format=""` is an error. For CSV, `format="csv"` points to a directory with `table-ordering.txt`.
+
+### humanXml
+
+The current custom XML: each table is a tag, each row repeats that tag, and columns are nested tags:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -103,7 +122,142 @@ repetition of that tag:
 </dataset>
 ```
 
-Column values are written as PostgreSQL literals:
+`humanXml` rules:
+
+* `null="true"` sets SQL `NULL`; an empty tag is an empty string.
+* Field order inside a row does not matter. A table's columns are the union of all fields across all
+  rows in first-appearance order; a field omitted in a row is `NULL`.
+* A duplicate field in one row is an error.
+
+### flatXml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<dataset>
+    <users id="1" name="Alice" email="alice@example.com"/>
+    <users id="2" name="Bob"/>
+</dataset>
+```
+
+A missing attribute is `NULL`; an empty attribute is an empty string. Columns are collected across
+all rows in first-appearance order.
+
+### xml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<dataset>
+    <table name="users">
+        <column>id</column>
+        <column>name</column>
+        <column>email</column>
+        <row>
+            <value>1</value>
+            <value>Alice</value>
+            <value></value>
+        </row>
+        <row>
+            <value>2</value>
+            <value>Bob</value>
+            <null/>
+        </row>
+    </table>
+</dataset>
+```
+
+Columns are listed explicitly; `<null/>` sets SQL `NULL`, an empty `<value/>` is an empty string.
+
+### yaml and json
+
+```yaml
+users:
+  - id: 1
+    name: Alice
+    data:
+      active: true
+  - id: 2
+    name: Bob
+    data: null
+  - id: 3
+    name: Carol
+```
+
+```json
+{
+  "users": [
+    {"id": 1, "name": "Alice", "data": {"active": true}},
+    {"id": 2, "name": "Bob", "data": null},
+    {"id": 3, "name": "Carol"}
+  ]
+}
+```
+
+The root is an object `table -> array of rows`. Rules for `yaml` and `json`:
+
+* `null` and a missing field are SQL `NULL`; an empty string `""` remains an empty string.
+* Numbers and booleans are passed as text and cast to the PostgreSQL column type.
+* Nested objects and arrays are serialized to compact JSON text and suit `json`/`jsonb` columns.
+* A table's columns are the union of all row fields in first-appearance order.
+
+### csv
+
+A CSV dataset is a classpath directory with a `table-ordering.txt` file and per-table CSV files.
+`table-ordering.txt` lists table names (one per line) in load order; each table is stored in
+`<table>.csv`, with column headers in the first line:
+
+```text
+datasets/users/
+    table-ordering.txt
+    users.csv
+```
+
+```csv
+id,name,email
+1,Alice,
+2,Bob,null
+```
+
+The value `null` sets SQL `NULL`; an empty cell is an empty string. The table name comes from the
+file name; use `<dbUnitPath format="csv">datasets/users</dbUnitPath>` for the directory.
+
+### xls
+
+An Excel workbook: sheets are tables, and the first row of a sheet contains column headers. The
+format requires Apache POI on the classpath; without it loading `xls` fails with an error.
+
+### Custom format
+
+A custom format is added by a Spring bean implementing `DatasetReader`:
+
+```java
+@Bean
+DatasetReader myDatasetReader() {
+    return new DatasetReader() {
+        @Override
+        public String getFormat() {
+            return "myFormat";
+        }
+
+        @Override
+        public IDataSet read(Resource resource) throws DataSetException, IOException {
+            ...
+        }
+    };
+}
+```
+
+Use the format by name in a test:
+
+```xml
+<dbUnitPath format="myFormat">db-data.my</dbUnitPath>
+```
+
+Format names are matched case-insensitively. A name that matches a built-in or another custom format
+fails on startup.
+
+### Column Values
+
+Column values in all formats are written as PostgreSQL literals:
 
 ```xml
 <dataset>
@@ -133,14 +287,12 @@ Column values are written as PostgreSQL literals:
 </dataset>
 ```
 
-Notes:
+Common notes:
 
-* `null="true"` sets SQL `NULL`; an empty tag is an empty string.
-* Field order inside a row does not matter. A table's columns are the union of all fields across all
-  rows in first-appearance order; a field omitted in a row is `NULL`.
-* A duplicate field in one row is an error.
-* Arrays use PostgreSQL text literals such as `{a,b}`. Elements may contain commas, quotes, and `NULL`.
-* `json`/`jsonb` and `hstore` are passed as text and parsed by PostgreSQL.
+* Arrays use PostgreSQL text literals such as `{a,b}` (a string in JSON/YAML). Elements may contain
+  commas, quotes, and `NULL`.
+* `json`/`jsonb` and `hstore` are passed as text and parsed by PostgreSQL. In JSON/YAML nested
+  objects and arrays are automatically converted to JSON text.
 * `bit`/`varbit` values are strings of `0` and `1`.
 * Prefer an explicit offset for `timestamptz`/`timetz` so the result does not depend on the JVM time zone.
 * Identity columns are usually omitted: PostgreSQL generates the value.

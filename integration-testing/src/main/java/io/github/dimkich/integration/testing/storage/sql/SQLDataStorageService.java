@@ -3,6 +3,7 @@ package io.github.dimkich.integration.testing.storage.sql;
 import io.github.dimkich.integration.testing.BeforeTest;
 import io.github.dimkich.integration.testing.Test;
 import io.github.dimkich.integration.testing.TestDataStorage;
+import io.github.dimkich.integration.testing.dbunit.DatasetPath;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
 import io.github.dimkich.integration.testing.execution.StubAnswer;
 import io.github.dimkich.integration.testing.initialization.InitializationService;
@@ -85,6 +86,10 @@ public class SQLDataStorageService implements TestDataStorage, BeforeTest {
 
     public void setDbUnitXml(Collection<String> paths) throws DataSetException, IOException {
         fixture.setDbUnitXml(paths);
+    }
+
+    public void setDatasets(Collection<DatasetPath> datasets) throws DataSetException, IOException {
+        fixture.setDatasets(datasets);
     }
 
     @SuppressWarnings("UnusedReturnValue")

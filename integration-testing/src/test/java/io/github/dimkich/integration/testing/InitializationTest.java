@@ -3,6 +3,8 @@ package io.github.dimkich.integration.testing;
 import io.github.dimkich.integration.testing.date.time.DateTimeService;
 import io.github.dimkich.integration.testing.date.time.MockJavaTime;
 import io.github.dimkich.integration.testing.date.time.PeriodDuration;
+import io.github.dimkich.integration.testing.dbunit.DatasetLoader;
+import io.github.dimkich.integration.testing.dbunit.DatasetReader;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
 import io.github.dimkich.integration.testing.execution.StubCall;
 import io.github.dimkich.integration.testing.execution.StubConstructionAnswer;
@@ -24,9 +26,18 @@ import io.github.dimkich.integration.testing.storage.sql.table.Table;
 import io.github.dimkich.integration.testing.storage.sql.table.TableName;
 import io.github.dimkich.integration.testing.storage.sql.table.TableRegistry;
 import io.github.dimkich.integration.testing.storage.sql.table.TableSet;
+import lombok.Cleanup;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.dbunit.dataset.Column;
+import org.dbunit.dataset.DataSetException;
+import org.dbunit.dataset.DefaultDataSet;
+import org.dbunit.dataset.DefaultTable;
+import org.dbunit.dataset.DefaultTableMetaData;
+import org.dbunit.dataset.IDataSet;
+import org.dbunit.dataset.ITable;
+import org.dbunit.dataset.datatype.DataType;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicNode;
@@ -41,7 +52,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.core.io.Resource;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -163,16 +178,18 @@ public class InitializationTest {
         SQLDataStorageService sqlDataStorageService(@Lazy InitializationService initializationService,
                                                     TableRegistry tableRegistry,
                                                     @Qualifier("testSQLDataStorage")
-                                                    TestSQLDataStorage testSQLDataStorage) {
-            return createStorageService(initializationService, tableRegistry, testSQLDataStorage);
+                                                    TestSQLDataStorage testSQLDataStorage,
+                                                    DatasetLoader datasetLoader) {
+            return createStorageService(initializationService, tableRegistry, testSQLDataStorage, datasetLoader);
         }
 
         @Bean
         SQLDataStorageService secondarySQLDataStorageService(@Lazy InitializationService initializationService,
                                                              TableRegistry tableRegistry,
                                                              @Qualifier("secondarySQLDataStorage")
-                                                             SequenceTestSQLDataStorage secondarySQLDataStorage) {
-            return createStorageService(initializationService, tableRegistry, secondarySQLDataStorage);
+                                                             SequenceTestSQLDataStorage secondarySQLDataStorage,
+                                                             DatasetLoader datasetLoader) {
+            return createStorageService(initializationService, tableRegistry, secondarySQLDataStorage, datasetLoader);
         }
 
         @Bean
@@ -252,8 +269,9 @@ public class InitializationTest {
         private static SQLDataStorageService createStorageService(
                 InitializationService initializationService,
                 TableRegistry tableRegistry,
-                TestSQLDataStorage storage) {
-            DbUnitFixture fixture = new DbUnitFixture(tableRegistry);
+                TestSQLDataStorage storage,
+                DatasetLoader datasetLoader) {
+            DbUnitFixture fixture = new DbUnitFixture(tableRegistry, datasetLoader);
             return new SQLDataStorageService(
                     storage,
                     initializationService,
@@ -264,6 +282,11 @@ public class InitializationTest {
                     new TableRevisionTracker(),
                     new SequenceResetScheduler(storage),
                     new TransitionAnalyzer(tableRegistry));
+        }
+
+        @Bean
+        DatasetReader customDatasetReader() {
+            return new CustomDatasetReader("custom");
         }
 
         @Bean
@@ -281,6 +304,38 @@ public class InitializationTest {
                     }
                 }
             };
+        }
+    }
+
+    @Getter
+    @RequiredArgsConstructor
+    public static class CustomDatasetReader implements DatasetReader {
+        private final String format;
+
+        @Override
+        public IDataSet read(Resource resource) throws DataSetException, IOException {
+            @Cleanup InputStream input = resource.getInputStream();
+            String line = new String(input.readAllBytes(), StandardCharsets.UTF_8).trim();
+            String[] parts = line.split("\\|");
+            if (parts.length < 2) {
+                throw new DataSetException("Expected '<table>|<column>=<value>|...' in custom dataset");
+            }
+            String tableName = parts[0];
+            List<Column> columns = new ArrayList<>();
+            List<Object> values = new ArrayList<>();
+            for (int i = 1; i < parts.length; i++) {
+                int separator = parts[i].indexOf('=');
+                if (separator <= 0) {
+                    throw new DataSetException("Expected 'column=value' in custom dataset: " + parts[i]);
+                }
+                columns.add(new Column(parts[i].substring(0, separator), DataType.UNKNOWN));
+                values.add(parts[i].substring(separator + 1));
+            }
+            DefaultTable table = new DefaultTable(new DefaultTableMetaData(tableName, columns.toArray(Column[]::new)));
+            table.addRow(values.toArray());
+            DefaultDataSet dataSet = new DefaultDataSet();
+            dataSet.addTable(table);
+            return dataSet;
         }
     }
 
@@ -441,6 +496,7 @@ public class InitializationTest {
         private final Map<String, String> pendingTags = new LinkedHashMap<>();
         private final Map<String, Map<TableName, List<String>>> pendingRevertByTag = new LinkedHashMap<>();
         private final Map<TableName, List<String>> pendingSut = new LinkedHashMap<>();
+        private final List<String> loadedFixture = new ArrayList<>();
         private long tagSequence;
 
         @Override
@@ -528,9 +584,35 @@ public class InitializationTest {
 
         @Override
         public void loadFixture(DbUnitFixture fixture, TableSet tables) {
+            loadedFixture.clear();
             for (Table table : tables) {
                 operations.add("Load " + table.getUnqualified());
             }
+            try {
+                IDataSet dataSet = fixture.filteredDataSet(tables);
+                for (String tableName : dataSet.getTableNames()) {
+                    ITable table = dataSet.getTable(tableName);
+                    Column[] columns = table.getTableMetaData().getColumns();
+                    for (int row = 0; row < table.getRowCount(); row++) {
+                        StringBuilder line = new StringBuilder(tableName).append(':');
+                        for (Column column : columns) {
+                            Object value = table.getValue(row, column.getColumnName());
+                            line.append(' ').append(column.getColumnName()).append('=')
+                                    .append(value == null ? "<null>" : value);
+                        }
+                        loadedFixture.add(line.toString());
+                    }
+                }
+            } catch (DataSetException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        public List<String> loadedFixture() {
+            List<String> result = new ArrayList<>(loadedFixture);
+            result.sort(Comparator.naturalOrder());
+            loadedFixture.clear();
+            return result;
         }
 
         @Override
@@ -543,7 +625,13 @@ public class InitializationTest {
             return new LinkedHashSet<>(List.of(
                     TableName.unqualified("t1"),
                     TableName.unqualified("t2"),
-                    TableName.unqualified("t3")));
+                    TableName.unqualified("t3"),
+                    TableName.unqualified("t4"),
+                    TableName.unqualified("t5"),
+                    TableName.unqualified("t6"),
+                    TableName.unqualified("t7"),
+                    TableName.unqualified("t8"),
+                    TableName.unqualified("t9")));
         }
 
         @Override

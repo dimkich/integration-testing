@@ -1,6 +1,7 @@
 package io.github.dimkich.integration.testing.initialization.sql;
 
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import io.github.dimkich.integration.testing.dbunit.DatasetPath;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,10 +14,10 @@ import java.util.Set;
  * Represents a SQL storage setup configuration for integration tests.
  * This class extends {@link io.github.dimkich.integration.testing.initialization.TestInit}
  * and provides a mechanism to configure SQL storage systems by executing SQL scripts and
- * loading DBUnit XML datasets.
+ * loading datasets.
  *
  * <p>SQL storage setup is typically used once per test container to configure the storage
- * with initial SQL scripts and DBUnit datasets. This setup runs before individual test cases
+ * with initial SQL scripts and datasets. This setup runs before individual test cases
  * and parts, allowing you to prepare the database schema and the fixture that {@code SqlStorageInit}
  * later loads. Table change actions are configured separately with
  * {@link OnTableChangeInit}.
@@ -28,11 +29,11 @@ import java.util.Set;
  *     <dbUnitPath>initializationData.xml</dbUnitPath>
  * </init>
  *
- * <!-- Setup with SQL file paths -->
+ * <!-- Setup with SQL file paths and explicit dataset format -->
  * <init type="sqlStorageSetup" name="dataSource">
  *     <sqlFilePath>schema.sql</sqlFilePath>
  *     <sqlFilePath>test-data.sql</sqlFilePath>
- *     <dbUnitPath>initializationData.xml</dbUnitPath>
+ *     <dbUnitPath format="json">initializationData.json</dbUnitPath>
  * </init>
  *
  * <!-- Setup with inline SQL statements -->
@@ -109,18 +110,19 @@ public class SqlStorageSetup extends TestInit {
     private List<String> sql;
 
     /**
-     * Set of file paths to DBUnit XML datasets that should be loaded during setup.
-     * The paths are relative to the classpath and will be loaded as resources.
-     * DBUnit datasets define initial data that can be loaded into tables during test execution.
+     * Dataset paths with optional formats. The element text is a classpath path; the optional
+     * {@code format} attribute names a built-in or custom format. When {@code format} is omitted,
+     * {@code humanXml} is used. Elements are repeatable.
      * <p>
      * XML Example:
      * <pre>{@code
      * <init type="sqlStorageSetup" name="dataSource">
      *     <dbUnitPath>initializationData.xml</dbUnitPath>
-     *     <dbUnitPath>users.xml</dbUnitPath>
+     *     <dbUnitPath format="flatXml">flat-data.xml</dbUnitPath>
+     *     <dbUnitPath format="json">db-data.json</dbUnitPath>
+     *     <dbUnitPath format="csv">datasets/csv</dbUnitPath>
      * </init>
      * }</pre>
      */
-    private Set<String> dbUnitPath;
-
+    private Set<DatasetPath> dbUnitPath;
 }

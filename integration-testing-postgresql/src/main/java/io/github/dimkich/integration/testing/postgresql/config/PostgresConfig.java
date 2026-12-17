@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.date.time.DateTimeService;
+import io.github.dimkich.integration.testing.dbunit.DatasetLoader;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
 import io.github.dimkich.integration.testing.postgresql.PostgresDataStorage;
 import io.github.dimkich.integration.testing.postgresql.PostgresDatabase;
@@ -113,9 +114,10 @@ public class PostgresConfig {
             String fieldExclusionProcessor = singleBeanName(beanFactory, FieldExclusionProcessor.class);
             String dateTimeService = singleBeanName(beanFactory, DateTimeService.class);
             String serdeManager = singleBeanName(beanFactory, SerdeManager.class);
+            String datasetLoader = singleBeanName(beanFactory, DatasetLoader.class);
             for (String name : connectionNames) {
                 registerConnectionBeans(registry, name, objectsDifference,
-                        fieldExclusionProcessor, dateTimeService, serdeManager);
+                        fieldExclusionProcessor, dateTimeService, serdeManager, datasetLoader);
             }
         }
 
@@ -133,11 +135,11 @@ public class PostgresConfig {
 
         private void registerConnectionBeans(BeanDefinitionRegistry registry, String name,
                                              String objectsDifference, String fieldExclusionProcessor,
-                                             String dateTimeService, String serdeManager) {
+                                             String dateTimeService, String serdeManager, String datasetLoader) {
             BeanNames beans = new BeanNames(name);
             registerRepositories(registry, name, beans, dateTimeService, fieldExclusionProcessor);
             registerServices(registry, name, beans, objectsDifference, serdeManager);
-            registerStorage(registry, name, beans);
+            registerStorage(registry, name, beans, datasetLoader);
         }
 
         private void registerRepositories(BeanDefinitionRegistry registry, String name, BeanNames beans,
@@ -221,7 +223,8 @@ public class PostgresConfig {
                             .getBeanDefinition());
         }
 
-        private void registerStorage(BeanDefinitionRegistry registry, String name, BeanNames beans) {
+        private void registerStorage(BeanDefinitionRegistry registry, String name, BeanNames beans,
+                                     String datasetLoader) {
             registerIfAbsent(registry, beans.tableRegistry,
                     BeanDefinitionBuilder.rootBeanDefinition(TableRegistry.class)
                             .setFactoryMethodOnBean("createTableRegistry", beans.postgresBeanFactory)
@@ -241,6 +244,7 @@ public class PostgresConfig {
             registerIfAbsent(registry, beans.fixture,
                     BeanDefinitionBuilder.genericBeanDefinition(DbUnitFixture.class)
                             .addConstructorArgReference(beans.tableRegistry)
+                            .addConstructorArgReference(datasetLoader)
                             .getBeanDefinition());
             registerIfAbsent(registry, beans.storageStateFactory,
                     BeanDefinitionBuilder.genericBeanDefinition(StorageStateFactory.class)

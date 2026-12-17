@@ -1163,4 +1163,37 @@
             <result>en_US</result>
         </test>
     </test>
+    <test type="Container" name="dataset formats">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+            <dbUnitPath format="flatXml">dataset-formats/flat.xml</dbUnitPath>
+            <dbUnitPath format="xml">dataset-formats/xml.xml</dbUnitPath>
+            <dbUnitPath format="yaml">dataset-formats/data.yaml</dbUnitPath>
+            <dbUnitPath format="json">dataset-formats/data.json</dbUnitPath>
+            <dbUnitPath format="csv">dataset-formats/csv</dbUnitPath>
+            <dbUnitPath format="custom">dataset-formats/custom.dat</dbUnitPath>
+        </init>
+        <test type="Case" name="[public.t1: id=1, public.t2: id=1, public.t4: id=1 name=Alice note=, public.t4: id=2 name=Bob note=&lt;null&gt;, public.t5: id=1 name=Alice note=, public.t5: id=2 name=Bob note=&lt;null&gt;, public.t6: id=1 name=Alice note= data={&quot;x&quot;:1}, public.t6: id=2 name=Bob note=&lt;null&gt; data=&lt;null&gt;, public.t6: id=3 name=Carol note=&lt;null&gt; data=&lt;null&gt;, public.t7: id=1 name=Alice note= data={&quot;x&quot;:1}, public.t7: id=2 name=Bob note=&lt;null&gt; data=&lt;null&gt;, public.t7: id=3 name=Carol note=&lt;null&gt; data=&lt;null&gt;, public.t8: id=1 name=Alice note=, public.t8: id=2 name=Bob note=&lt;null&gt;, public.t9: id=1 name=Custom]">
+            <init type="SqlStorageInit" name="dataSource" loadAllTables="true"/>
+            <bean>testSQLDataStorage</bean>
+            <method>loadedFixture</method>
+            <result type="ArrayList">
+                <result>public.t1: id=1</result>
+                <result>public.t2: id=1</result>
+                <result>public.t4: id=1 name=Alice note=</result>
+                <result>public.t4: id=2 name=Bob note=&lt;null&gt;</result>
+                <result>public.t5: id=1 name=Alice note=</result>
+                <result>public.t5: id=2 name=Bob note=&lt;null&gt;</result>
+                <result>public.t6: id=1 name=Alice note= data={"x":1}</result>
+                <result>public.t6: id=2 name=Bob note=&lt;null&gt; data=&lt;null&gt;</result>
+                <result>public.t6: id=3 name=Carol note=&lt;null&gt; data=&lt;null&gt;</result>
+                <result>public.t7: id=1 name=Alice note= data={"x":1}</result>
+                <result>public.t7: id=2 name=Bob note=&lt;null&gt; data=&lt;null&gt;</result>
+                <result>public.t7: id=3 name=Carol note=&lt;null&gt; data=&lt;null&gt;</result>
+                <result>public.t8: id=1 name=Alice note=</result>
+                <result>public.t8: id=2 name=Bob note=&lt;null&gt;</result>
+                <result>public.t9: id=1 name=Custom</result>
+            </result>
+        </test>
+    </test>
 </test>

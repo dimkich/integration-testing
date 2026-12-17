@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.initialization.sql;
 
+import io.github.dimkich.integration.testing.dbunit.DatasetPath;
 import io.github.dimkich.integration.testing.initialization.TestInitState;
 import io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService;
 import lombok.Data;
@@ -44,6 +45,6 @@ public class SqlStorageSetupState implements TestInitState<SqlStorageSetupState>
     @Data
     static class InitData {
         private List<String> sql = new ArrayList<>();
-        private Set<String> dbUnitPath = new LinkedHashSet<>();
+        private Set<DatasetPath> datasets = new LinkedHashSet<>();
     }
 }

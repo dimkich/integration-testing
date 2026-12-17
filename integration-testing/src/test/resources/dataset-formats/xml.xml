@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dataset>
+    <table name="t5">
+        <column>id</column>
+        <column>name</column>
+        <column>note</column>
+        <row>
+            <value>1</value>
+            <value>Alice</value>
+            <value></value>
+        </row>
+        <row>
+            <value>2</value>
+            <value>Bob</value>
+            <null/>
+        </row>
+    </table>
+</dataset>

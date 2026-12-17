@@ -6,6 +6,7 @@ import io.github.dimkich.integration.testing.assertion.AssertionConfig;
 import io.github.dimkich.integration.testing.comparison.ComparisonConfig;
 import io.github.dimkich.integration.testing.container.registration.ContainerBeanRegistrar;
 import io.github.dimkich.integration.testing.date.time.DateTimeConfig;
+import io.github.dimkich.integration.testing.dbunit.DatasetLoader;
 import io.github.dimkich.integration.testing.execution.StubConfig;
 import io.github.dimkich.integration.testing.format.TestFormatConfig;
 import io.github.dimkich.integration.testing.initialization.InitializationConfig;
@@ -31,8 +32,8 @@ import java.util.List;
  */
 @Configuration
 @ConditionalOnProperty(value = "integration.testing.enabled", havingValue = "true", matchIfMissing = true)
-@Import({DynamicTestBuilder.class, WaitCompletionConfig.class, StorageConfig.class, DateTimeConfig.class,
-        InitializationConfig.class, StubConfig.class, AssertionConfig.class,
+@Import({DynamicTestBuilder.class, DatasetLoader.class, WaitCompletionConfig.class, StorageConfig.class,
+        DateTimeConfig.class, InitializationConfig.class, StubConfig.class, AssertionConfig.class,
         TestFormatConfig.class, PropertyInheritanceMerger.class, SerdeConfig.class,
         MessageConfig.class, PluginSpringIntegrator.class, ComparisonConfig.class,
         ContainerBeanRegistrar.class})

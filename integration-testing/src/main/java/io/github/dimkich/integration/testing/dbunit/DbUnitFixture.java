@@ -6,7 +6,6 @@ import io.github.dimkich.integration.testing.storage.sql.table.TableName;
 import io.github.dimkich.integration.testing.storage.sql.table.TableRegistry;
 import io.github.dimkich.integration.testing.storage.sql.table.TableSet;
 import lombok.AccessLevel;
-import lombok.Cleanup;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,12 +19,11 @@ import org.dbunit.dataset.IDataSet;
 import org.dbunit.dataset.ITable;
 import org.dbunit.dataset.ITableMetaData;
 import org.dbunit.dataset.TableDecoratorDataSet;
-import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,20 +40,46 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class DbUnitFixture {
     private final TableRegistry registry;
+    private final DatasetLoader datasetLoader;
 
     private IDataSet dataSet;
     private TableSet tables;
     private TableMap<Integer> rowCounts = new TableMap<>();
 
+    /**
+     * Loads legacy human readable XML datasets.
+     *
+     * @param paths classpath paths to XML datasets
+     * @throws DataSetException if a dataset is invalid
+     * @throws IOException if a resource cannot be read
+     */
     public void setDbUnitXml(Collection<String> paths) throws DataSetException, IOException {
-        if (paths == null || paths.isEmpty()) {
+        if (paths == null) {
+            setDatasets(Collections.emptyList());
+            return;
+        }
+        List<DatasetPath> datasets = new ArrayList<>(paths.size());
+        for (String path : paths) {
+            datasets.add(new DatasetPath(path));
+        }
+        setDatasets(datasets);
+    }
+
+    /**
+     * Loads datasets in their configured formats. Empty collection clears the fixture.
+     *
+     * @param datasets dataset paths and formats
+     * @throws DataSetException if a dataset is invalid
+     * @throws IOException if a resource cannot be read
+     */
+    public void setDatasets(Collection<DatasetPath> datasets) throws DataSetException, IOException {
+        if (datasets == null || datasets.isEmpty()) {
             clear();
             return;
         }
-        List<IDataSet> dataSets = new ArrayList<>();
-        for (String path : paths) {
-            @Cleanup InputStream input = new ClassPathResource(path).getInputStream();
-            dataSets.add(new HumanReadableXmlDataSet(input));
+        List<IDataSet> dataSets = new ArrayList<>(datasets.size());
+        for (DatasetPath dataset : datasets) {
+            dataSets.add(datasetLoader.read(dataset));
         }
         IDataSet rawDataSet = new CompositeDataSet(dataSets.toArray(IDataSet[]::new));
 
