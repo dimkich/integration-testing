@@ -48,7 +48,15 @@ final class ConsumerAssignments {
 
     /** Replaces the assignment, used by the manual {@code assign()} path. */
     void assign(String groupId, Object consumer, Set<TopicPartition> assignment) {
-        consumersOf(groupId).put(consumer, new HashSet<>(assignment));
+        Map<Object, Set<TopicPartition>> consumers = byGroup.get(groupId);
+        if (consumers == null) {
+            return;
+        }
+        synchronized (consumers) {
+            if (consumers.containsKey(consumer)) {
+                consumers.put(consumer, new HashSet<>(assignment));
+            }
+        }
     }
 
     /** Adds partitions reported as newly assigned by a rebalance. */
@@ -147,8 +155,14 @@ final class ConsumerAssignments {
     }
 
     private void change(String groupId, Object consumer, Collection<TopicPartition> partitions, boolean add) {
-        Map<Object, Set<TopicPartition>> consumers = consumersOf(groupId);
+        Map<Object, Set<TopicPartition>> consumers = byGroup.get(groupId);
+        if (consumers == null) {
+            return;
+        }
         synchronized (consumers) {
+            if (!consumers.containsKey(consumer)) {
+                return;  // closed consumer — a late callback must not resurrect it
+            }
             Set<TopicPartition> assignment = consumers.computeIfAbsent(consumer, k -> new HashSet<>());
             if (add) {
                 assignment.addAll(partitions);

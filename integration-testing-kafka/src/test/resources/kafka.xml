@@ -8,6 +8,12 @@
             <result type="Integer">0</result>
         </test>
     </test>
+    <test type="Container" name="In-flight ledger: consumer close">
+        <test type="Case" name="Listener restart does not leave stale consumer">
+            <bean>testBean</bean>
+            <method>restartKafkaListeners</method>
+        </test>
+    </test>
     <test type="Container" name="Text">
         <test type="Container" name="KafkaRecord Serializer with Headers">
             <test type="Container" name="Base">

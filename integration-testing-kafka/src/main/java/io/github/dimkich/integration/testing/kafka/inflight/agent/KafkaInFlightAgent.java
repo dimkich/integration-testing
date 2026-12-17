@@ -59,14 +59,12 @@ public class KafkaInFlightAgent implements InstrumentationPlugin {
 
         AsmVisitorWrapper consumerConstructor = Advice.to(KafkaConsumerConstructorAdvice.class)
                 .on(isConstructor().and(isPublic()));
-        // KafkaConsumer.close() (no-arg) delegates internally to close(Duration), so
-        // instrumenting only close(Duration) covers every public shutdown path without
-        // double-firing. There is no close(long, TimeUnit) overload anymore - it was
-        // deprecated and removed in Kafka 3.x. Matching named("close") would instrument
-        // both close() and close(Duration), decrementing the consumer count twice on the
-        // common no-arg path and prematurely dropping still-alive groups.
+        // Kafka 4.x KafkaConsumer overloads (close(), close(Duration), close(CloseOptions))
+        // delegate straight to ConsumerDelegate instead of calling each other, so every
+        // overload must be instrumented. In Kafka 3.x close() delegated to close(Duration):
+        // the exit advice then fires twice, and handleConsumerClose is idempotent per consumer.
         AsmVisitorWrapper consumerClose = Advice.to(KafkaConsumerCloseAdvice.class)
-                .on(named("close").and(takesArgument(0, named("java.time.Duration"))));
+                .on(named("close"));
         // Only the two-argument overloads are matched: the no-argument
         // overloads delegate to them internally, so the advice still runs
         // for subscribe(Collection) / subscribe(Pattern) while a single

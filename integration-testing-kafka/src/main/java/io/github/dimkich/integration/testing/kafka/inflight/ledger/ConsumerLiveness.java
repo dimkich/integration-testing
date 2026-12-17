@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>A group is "alive" while its counter is positive. The counter is incremented
  * once per {@code KafkaConsumer} instance constructed for the group and decremented
- * once per {@code KafkaConsumer.close(Duration)} invocation. The idempotence of
+ * once per {@code KafkaConsumer.close(...)} invocation. The idempotence of
  * the increment/decrement pairing is the caller's responsibility
  * (see {@code ClientRegistry.activate/deactivate}).
  *

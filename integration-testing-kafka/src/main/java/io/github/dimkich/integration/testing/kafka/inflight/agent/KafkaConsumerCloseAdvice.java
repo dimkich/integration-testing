@@ -4,30 +4,35 @@ import io.github.dimkich.integration.testing.kafka.inflight.ledger.InFlightLedge
 import net.bytebuddy.asm.Advice;
 
 /**
- * Fired when {@code KafkaConsumer.close(Duration)} is invoked.
+ * Fired when any {@code KafkaConsumer.close(...)} overload completes.
  *
- * <p>The agent intentionally instruments only {@code close(Duration)}, because
- * in Kafka 3.x this is the sole "terminal" overload: {@code close()} delegates
- * to {@code close(Duration)}, and the legacy {@code close(long, TimeUnit)} was
- * removed. Routing every public shutdown path through {@link #onClose} exactly
- * once keeps the per-group active-consumer count in sync with reality.
+ * <p>In Kafka 4.x {@code close()}, {@code close(Duration)} and
+ * {@code close(CloseOptions)} each call {@code ConsumerDelegate} directly, so
+ * every overload must be instrumented to keep the per-group active-consumer
+ * count in sync with reality. The advice runs on exit, after rebalance
+ * callbacks triggered by the shutdown, so a late revocation cannot outlive
+ * the close before the consumer is removed from the ledger.
  *
  * <p>{@link InFlightLedger#handleConsumerClose} makes the accounting idempotent
- * for an external repeated {@code close()}: the first transition deactivates the
- * consumer and decrements the group count, any subsequent transition is a no-op.
+ * when an overload delegates to another or the application repeats the call:
+ * the first transition deactivates the consumer and decrements the group count,
+ * any subsequent transition is a no-op.
  *
  * <p>See {@code KafkaInFlightAgent#configureBuilder} for the matching rationale.
  */
 public class KafkaConsumerCloseAdvice {
 
     /**
-     * Entry advice method inlined by Byte Buddy.
+     * Exit advice method inlined by Byte Buddy.
      *
-     * @param consumer the consumer being closed
+     * @param consumer the closed consumer
+     * @param t the exception thrown by close, or {@code null} on success
      */
     @SuppressWarnings("unused")
-    @Advice.OnMethodEnter
-    public static void onClose(@Advice.This Object consumer) {
+    @Advice.OnMethodExit(onThrowable = Throwable.class)
+    public static void onClose(
+            @Advice.This Object consumer,
+            @Advice.Thrown Throwable t) {
         InFlightLedger.handleConsumerClose(consumer);
     }
 }
