@@ -154,9 +154,8 @@ What is important to know:
   presented as a map; the default presenter does it automatically;
 * a body is a value too: when its type has its own presenter, that presenter is applied and its
   attributes are added to the element attributes. For example, `RedisEntryPresenter` returns
-  `RedisZSet`, and `RedisZSetPresenter` turns it into a `member → score` map; without this a ZSET
-  would lose its members. The element type comes from the root presenter (`type`), not from the
-  body presenter;
+  `RedisZSet`, which is already a `member → score` map, so its fields are compared by the general
+  map rules. The element type comes from the root presenter (`type`), not from the body presenter;
 * attributes are a `Map<String, String>` from a name to a value. `addAttribute` validates the name
   and the value immediately; the same value added twice is ignored, different values for one name
   throw `IllegalStateException`. `addAttributes` accepts a ready map: `LinkedHashMap`/`SortedMap`
@@ -175,7 +174,7 @@ What is important to know:
   returned by the presenter, not by the Java class, so `BaseValue`/`DerivedValue` with one presenter
   stay one type. A matching user `addEqualsForType` predicate is stronger than this check;
 * for a removed value only `type` is called: the body and the attributes are not written;
-* a body without data (`null`) is written as attributes only, for example `<member score="10.5"/>`;
+* a body without data (`null`) is written as attributes only, for example `<limit score="10.5"/>`;
 * attribute names are simple XML names without a namespace; `key`, `type`, `nil` and `xmlns` are
   reserved by the format and cannot be presenter attributes;
 * when several registered presenters match (for example, one for `Set` and one for `Collection`),

@@ -10,7 +10,7 @@ import java.util.Comparator;
 /**
  * Total-order comparator for Redis element values used by sorted collections
  * ({@link RedisSet}, {@link RedisHash}, {@link RedisHyperLogLog}) and
- * {@link RedisZSetEntry} tie-breaking.
+ * {@link RedisZSet} member ordering.
  * <p>
  * Numbers are compared by numeric value (via {@link BigDecimal}), {@code byte[]} values
  * by lexicographic order, and remaining types by {@link Comparable} when available;

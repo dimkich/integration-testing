@@ -6,8 +6,6 @@ import io.github.dimkich.integration.testing.storage.diff.model.DiffValue;
 import io.github.dimkich.integration.testing.storage.diff.model.TypeNames;
 import io.github.dimkich.integration.testing.storage.diff.presenter.DiffPresenter;
 
-import java.util.Map;
-
 /**
  * Describes a Redis value with its TTL as an attribute and its payload as the body.
  * <p>
@@ -21,19 +19,14 @@ public class RedisEntryPresenter implements DiffPresenter<RedisEntry> {
 
     @Override
     public Object present(RedisEntry entry, DiffAttributes.Builder attributes) {
-        attributes.addAttributes(ttl(entry));
+        if (entry.getTtl() != null) {
+            attributes.addAttribute("ttl", entry.getTtl().toString());
+        }
         return entry.getData();
     }
 
     @Override
     public String type(RedisEntry entry, DiffValue body, TypeNames types) {
         return types.typeOf(entry.getData());
-    }
-
-    private Map<String, String> ttl(RedisEntry entry) {
-        if (entry.getTtl() == null) {
-            return Map.of();
-        }
-        return Map.of("ttl", entry.getTtl().toString());
     }
 }

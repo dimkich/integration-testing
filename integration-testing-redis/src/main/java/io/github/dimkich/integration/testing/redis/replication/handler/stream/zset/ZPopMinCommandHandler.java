@@ -19,7 +19,7 @@ public class ZPopMinCommandHandler implements RedisStreamHandler<ZPopMinCommand>
         store.compute(event.getKey(), RedisZSet.class, (schema, zset) -> {
             int count = event.getCount();
             for (int i = 0; i < count && !zset.isEmpty(); i++) {
-                zset.pollFirst();
+                zset.removeMin();
             }
         });
     }

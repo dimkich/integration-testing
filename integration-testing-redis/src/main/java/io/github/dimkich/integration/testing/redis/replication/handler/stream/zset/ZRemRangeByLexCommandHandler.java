@@ -25,7 +25,7 @@ public class ZRemRangeByLexCommandHandler implements RedisStreamHandler<ZRemRang
             }
             String min = new String(event.getMin(), StandardCharsets.UTF_8);
             String max = new String(event.getMax(), StandardCharsets.UTF_8);
-            zset.removeIf(entry -> inRange(entry.getMember().toString(), min, max));
+            zset.entrySet().removeIf(entry -> inRange(entry.getKey().toString(), min, max));
         });
     }
 

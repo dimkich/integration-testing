@@ -25,14 +25,13 @@ public class XTrimCommandHandler implements RedisStreamHandler<XTrimCommand> {
             }
 
             if (event.getMaxLen() != null) {
-                int maxLen = (int) event.getMaxLen().getCount();
-                if (stream.size() > maxLen) {
-                    int toRemove = stream.size() - maxLen;
-                    stream.subList(0, toRemove).clear();
+                long maxLen = event.getMaxLen().getCount();
+                while (!stream.isEmpty() && stream.size() > maxLen) {
+                    stream.pollFirstEntry();
                 }
             } else if (event.getMinId() != null) {
                 String minId = new String(event.getMinId().getId(), StandardCharsets.UTF_8);
-                stream.removeIf(entry -> entry.getId().compareTo(minId) < 0);
+                stream.headMap(minId, false).clear();
             }
         });
     }

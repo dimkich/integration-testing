@@ -4,7 +4,6 @@ import com.moilioncircle.redis.replicator.cmd.impl.GeoSearchStoreCommand;
 import com.moilioncircle.redis.replicator.cmd.impl.UnitType;
 import com.moilioncircle.redis.replicator.event.Event;
 import io.github.dimkich.integration.testing.redis.model.RedisZSet;
-import io.github.dimkich.integration.testing.redis.model.RedisZSetEntry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
 import io.github.dimkich.integration.testing.redis.replication.event.listener.RedisStreamHandler;
 import org.springframework.stereotype.Component;
@@ -12,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Component
 public class GeoSearchStoreCommandHandler implements RedisStreamHandler<GeoSearchStoreCommand> {
@@ -40,8 +40,8 @@ public class GeoSearchStoreCommandHandler implements RedisStreamHandler<GeoSearc
                 center[1] = decoded[1];
             }
 
-            for (RedisZSetEntry entry : srcZSet) {
-                double[] pos = decodeGeohash(entry.getScore().longValue());
+            for (Map.Entry<Object, BigDecimal> entry : srcZSet.entrySet()) {
+                double[] pos = decodeGeohash(entry.getValue().longValue());
                 double distKm = haversine(center[1], center[0], pos[1], pos[0]);
 
                 boolean isMatch = false;
@@ -55,7 +55,7 @@ public class GeoSearchStoreCommandHandler implements RedisStreamHandler<GeoSearc
                 }
 
                 if (isMatch) {
-                    matched.add(new MemberResult(entry, distKm));
+                    matched.add(new MemberResult(entry.getKey(), entry.getValue(), distKm));
                 }
             }
         });
@@ -63,13 +63,13 @@ public class GeoSearchStoreCommandHandler implements RedisStreamHandler<GeoSearc
         store.compute(event.getDestination(), RedisZSet.class, (schema, destZSet) -> {
             destZSet.clear();
             for (MemberResult res : matched) {
-                BigDecimal finalScore = event.isStoreDist() ? BigDecimal.valueOf(res.dist) : res.entry.getScore();
-                destZSet.put(res.entry.getMember(), finalScore);
+                BigDecimal finalScore = event.isStoreDist() ? BigDecimal.valueOf(res.dist) : res.score;
+                destZSet.put(res.member, finalScore);
             }
         });
     }
 
-    private record MemberResult(RedisZSetEntry entry, double dist) {
+    private record MemberResult(Object member, BigDecimal score, double dist) {
     }
 
     private double toKm(double val, UnitType unit) {

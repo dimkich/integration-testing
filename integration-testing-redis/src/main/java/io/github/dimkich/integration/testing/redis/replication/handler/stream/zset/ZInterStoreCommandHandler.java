@@ -4,7 +4,6 @@ import com.moilioncircle.redis.replicator.cmd.impl.AggregateType;
 import com.moilioncircle.redis.replicator.cmd.impl.ZInterStoreCommand;
 import com.moilioncircle.redis.replicator.event.Event;
 import io.github.dimkich.integration.testing.redis.model.RedisZSet;
-import io.github.dimkich.integration.testing.redis.model.RedisZSetEntry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
 import io.github.dimkich.integration.testing.redis.replication.event.listener.RedisStreamHandler;
 import org.springframework.stereotype.Component;
@@ -36,11 +35,9 @@ public class ZInterStoreCommandHandler implements RedisStreamHandler<ZInterStore
             double weight = (weights != null && i < weights.length) ? weights[i] : 1.0;
             Map<Object, BigDecimal> currentSetMap = new HashMap<>();
 
-            store.compute(sourceKeyRaw, RedisZSet.class, (schema, sourceZSet) -> {
-                for (RedisZSetEntry entry : sourceZSet) {
-                    currentSetMap.put(entry.getMember(), entry.getScore().multiply(BigDecimal.valueOf(weight)));
-                }
-            });
+            store.compute(sourceKeyRaw, RedisZSet.class, (schema, sourceZSet) ->
+                    sourceZSet.forEach((member, score) ->
+                            currentSetMap.put(member, score.multiply(BigDecimal.valueOf(weight)))));
 
             if (i == 0) {
                 intersectionMap.putAll(currentSetMap);
@@ -65,7 +62,7 @@ public class ZInterStoreCommandHandler implements RedisStreamHandler<ZInterStore
         } else {
             store.compute(event.getDestination(), RedisZSet.class, (schema, destZSet) -> {
                 destZSet.clear();
-                intersectionMap.forEach(destZSet::put);
+                destZSet.putAll(intersectionMap);
             });
         }
     }

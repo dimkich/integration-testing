@@ -3,7 +3,6 @@ package io.github.dimkich.integration.testing.redis.replication.handler.stream.z
 import com.moilioncircle.redis.replicator.cmd.impl.ZDiffStoreCommand;
 import com.moilioncircle.redis.replicator.event.Event;
 import io.github.dimkich.integration.testing.redis.model.RedisZSet;
-import io.github.dimkich.integration.testing.redis.model.RedisZSetEntry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
 import io.github.dimkich.integration.testing.redis.replication.event.listener.RedisStreamHandler;
 import org.springframework.stereotype.Component;
@@ -29,22 +28,16 @@ public class ZDiffStoreCommandHandler implements RedisStreamHandler<ZDiffStoreCo
             return;
         }
 
-        store.compute(sourceKeys[0], RedisZSet.class, (schema, firstZSet) -> {
-            for (RedisZSetEntry entry : firstZSet) {
-                diffMap.put(entry.getMember(), entry.getScore());
-            }
-        });
+        store.compute(sourceKeys[0], RedisZSet.class, (schema, firstZSet) ->
+                diffMap.putAll(firstZSet));
 
         for (int i = 1; i < sourceKeys.length; i++) {
             if (diffMap.isEmpty()) {
                 break;
             }
             byte[] currentKey = sourceKeys[i];
-            store.compute(currentKey, RedisZSet.class, (schema, otherZSet) -> {
-                for (RedisZSetEntry entry : otherZSet) {
-                    diffMap.remove(entry.getMember());
-                }
-            });
+            store.compute(currentKey, RedisZSet.class, (schema, otherZSet) ->
+                    diffMap.keySet().removeAll(otherZSet.keySet()));
         }
 
         if (diffMap.isEmpty()) {
@@ -52,7 +45,7 @@ public class ZDiffStoreCommandHandler implements RedisStreamHandler<ZDiffStoreCo
         } else {
             store.compute(event.getDestination(), RedisZSet.class, (schema, destZSet) -> {
                 destZSet.clear();
-                diffMap.forEach(destZSet::put);
+                destZSet.putAll(diffMap);
             });
         }
     }

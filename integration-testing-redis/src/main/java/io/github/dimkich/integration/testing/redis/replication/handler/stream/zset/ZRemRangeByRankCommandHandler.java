@@ -3,13 +3,10 @@ package io.github.dimkich.integration.testing.redis.replication.handler.stream.z
 import com.moilioncircle.redis.replicator.cmd.impl.ZRemRangeByRankCommand;
 import com.moilioncircle.redis.replicator.event.Event;
 import io.github.dimkich.integration.testing.redis.model.RedisZSet;
-import io.github.dimkich.integration.testing.redis.model.RedisZSetEntry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
 import io.github.dimkich.integration.testing.redis.replication.event.listener.RedisStreamHandler;
 import io.github.dimkich.integration.testing.redis.replication.handler.stream.RankRange;
 import org.springframework.stereotype.Component;
-
-import java.util.Iterator;
 
 @Component
 public class ZRemRangeByRankCommandHandler implements RedisStreamHandler<ZRemRangeByRankCommand> {
@@ -26,14 +23,7 @@ public class ZRemRangeByRankCommandHandler implements RedisStreamHandler<ZRemRan
             if (range == null) {
                 return;
             }
-
-            Iterator<RedisZSetEntry> iterator = zset.iterator();
-            for (int rank = 0; rank <= range.getStop() && iterator.hasNext(); rank++) {
-                iterator.next();
-                if (rank >= range.getStart()) {
-                    iterator.remove();
-                }
-            }
+            zset.removeRangeByRank(range.getStart(), range.getStop());
         });
     }
 }

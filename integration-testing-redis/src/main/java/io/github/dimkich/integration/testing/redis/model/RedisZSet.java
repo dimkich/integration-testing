@@ -1,24 +1,36 @@
 package io.github.dimkich.integration.testing.redis.model;
 
 import com.moilioncircle.redis.replicator.rdb.datatype.ZSetEntry;
+import io.github.dimkich.integration.testing.format.common.map.JsonMapAsEntries;
 import io.github.dimkich.integration.testing.redis.serde.RedisDataSchema;
-import lombok.NonNull;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Iterator;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
+import java.util.TreeMap;
 
 /**
- * In-memory representation of a Redis sorted set (ZSET).
+ * In-memory representation of a Redis sorted set as a map of member to score.
  * <p>
- * Entries are ordered by {@link RedisZSetEntry#compareTo(RedisZSetEntry)} in a
- * {@link TreeSet}, with a parallel {@link #dict} index for O(1) lookup and update by
- * member. Score changes remove and re-insert the entry to maintain sort order.
+ * Members are ordered by {@link RedisDataComparator}. Scores are normalized on write so equal
+ * numeric values keep one representation. Operations that need the Redis score order use the
+ * helpers of this class; the map itself remains the single source of truth for serialization and
+ * differences.
  */
-public class RedisZSet extends TreeSet<RedisZSetEntry> implements RedisValue {
-    private final Map<Object, RedisZSetEntry> dict = new HashMap<>();
+@JsonMapAsEntries(entryFormat = JsonMapAsEntries.EntryFormat.KEY_AS_ELEMENT, entriesWrapped = true)
+public class RedisZSet extends TreeMap<Object, BigDecimal> implements RedisValue {
+    private static final RedisDataComparator MEMBER_COMPARATOR = new RedisDataComparator();
+    private static final Comparator<Map.Entry<Object, BigDecimal>> SCORE_ORDER = (first, second) -> {
+        int result = first.getValue().compareTo(second.getValue());
+        return result != 0 ? result : MEMBER_COMPARATOR.compare(first.getKey(), second.getKey());
+    };
+
+    /** Creates an empty sorted set with {@link RedisDataComparator}-ordered members. */
+    public RedisZSet() {
+        super(MEMBER_COMPARATOR);
+    }
 
     /**
      * Inserts or updates a member decoded from an RDB ZSET entry.
@@ -28,41 +40,22 @@ public class RedisZSet extends TreeSet<RedisZSetEntry> implements RedisValue {
      */
     public void putEntry(RedisDataSchema schema, ZSetEntry entry) {
         Object member = schema.getValueCodec().deserialize(entry.getElement());
-        this.put(member, BigDecimal.valueOf(entry.getScore()));
+        put(member, BigDecimal.valueOf(entry.getScore()));
     }
 
     /**
      * Inserts or updates a member with the given score.
      * <p>
-     * No-op when the member already exists with the same score.
+     * The score is normalized to a canonical plain form, so {@code 20} and {@code 20.0} are the
+     * same stored value.
      *
      * @param member sorted-set member
      * @param score  member score
+     * @return previous score for the member, or {@code null}
      */
-    public void put(Object member, BigDecimal score) {
-        RedisZSetEntry oldEntry = dict.get(member);
-        if (oldEntry != null) {
-            if (oldEntry.getScore().compareTo(score) == 0) {
-                return;
-            }
-            super.remove(oldEntry);
-        }
-
-        RedisZSetEntry newEntry = new RedisZSetEntry(member, score);
-        dict.put(member, newEntry);
-        super.add(newEntry);
-    }
-
-    /**
-     * Removes a member by value, updating both the sorted set and the member index.
-     *
-     * @param member member to remove
-     */
-    public void removeMember(Object member) {
-        RedisZSetEntry entry = dict.remove(member);
-        if (entry != null) {
-            super.remove(entry);
-        }
+    @Override
+    public BigDecimal put(Object member, BigDecimal score) {
+        return super.put(member, normalize(score));
     }
 
     /**
@@ -72,79 +65,83 @@ public class RedisZSet extends TreeSet<RedisZSetEntry> implements RedisValue {
      * @return member score, or {@code null}
      */
     public BigDecimal getScore(Object member) {
-        RedisZSetEntry entry = dict.get(member);
-        return entry != null ? entry.getScore() : null;
+        return get(member);
     }
 
-    /** {@inheritDoc} */
-    @Override
-    public RedisZSetEntry pollFirst() {
-        RedisZSetEntry entry = super.pollFirst();
-        if (entry != null) {
-            dict.remove(entry.getMember());
-        }
-        return entry;
+    /**
+     * Removes a member by value.
+     *
+     * @param member member to remove
+     */
+    public void removeMember(Object member) {
+        remove(member);
     }
 
-    /** {@inheritDoc} */
-    @Override
-    public RedisZSetEntry pollLast() {
-        RedisZSetEntry entry = super.pollLast();
-        if (entry != null) {
-            dict.remove(entry.getMember());
-        }
-        return entry;
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean add(RedisZSetEntry entry) {
-        put(entry.getMember(), entry.getScore());
-        return true;
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean remove(Object o) {
-        if (o instanceof RedisZSetEntry) {
-            removeMember(((RedisZSetEntry) o).getMember());
-            return true;
-        }
-        return false;
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public void clear() {
-        dict.clear();
-        super.clear();
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @NonNull
-    public Iterator<RedisZSetEntry> iterator() {
-        Iterator<RedisZSetEntry> it = super.iterator();
-        return new Iterator<>() {
-            private RedisZSetEntry lastReturned;
-
-            @Override
-            public boolean hasNext() {
-                return it.hasNext();
+    /**
+     * Removes the member with the lowest score, breaking ties by member order.
+     */
+    public void removeMin() {
+        Map.Entry<Object, BigDecimal> min = null;
+        for (Map.Entry<Object, BigDecimal> entry : entrySet()) {
+            if (min == null || SCORE_ORDER.compare(entry, min) < 0) {
+                min = entry;
             }
+        }
+        if (min != null) {
+            remove(min.getKey());
+        }
+    }
 
-            @Override
-            public RedisZSetEntry next() {
-                return lastReturned = it.next();
+    /**
+     * Removes the member with the highest score, breaking ties by member order.
+     */
+    public void removeMax() {
+        Map.Entry<Object, BigDecimal> max = null;
+        for (Map.Entry<Object, BigDecimal> entry : entrySet()) {
+            if (max == null || SCORE_ORDER.compare(entry, max) > 0) {
+                max = entry;
             }
+        }
+        if (max != null) {
+            remove(max.getKey());
+        }
+    }
 
-            @Override
-            public void remove() {
-                it.remove();
-                if (lastReturned != null) {
-                    dict.remove(lastReturned.getMember());
-                }
-            }
-        };
+    /**
+     * Returns entries in Redis sorted-set order: by score, then by member.
+     *
+     * @return entries sorted by score and member
+     */
+    public List<Map.Entry<Object, BigDecimal>> entriesByScore() {
+        List<Map.Entry<Object, BigDecimal>> entries = new ArrayList<>(entrySet());
+        entries.sort(SCORE_ORDER);
+        return entries;
+    }
+
+    /**
+     * Removes entries whose score rank is within the inclusive range.
+     *
+     * @param start first rank to remove, inclusive
+     * @param stop  last rank to remove, inclusive
+     */
+    public void removeRangeByRank(int start, int stop) {
+        if (start > stop || stop < 0 || isEmpty()) {
+            return;
+        }
+        List<Map.Entry<Object, BigDecimal>> ordered = entriesByScore();
+        List<Object> members = new ArrayList<>();
+        int from = Math.max(0, start);
+        int to = Math.min(stop, ordered.size() - 1);
+        for (int rank = from; rank <= to; rank++) {
+            members.add(ordered.get(rank).getKey());
+        }
+        members.forEach(this::remove);
+    }
+
+    private static BigDecimal normalize(BigDecimal score) {
+        if (score == null) {
+            return null;
+        }
+        return new BigDecimal(score.stripTrailingZeros().toPlainString());
     }
 }

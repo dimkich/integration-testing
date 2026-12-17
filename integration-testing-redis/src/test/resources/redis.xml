@@ -3616,7 +3616,7 @@
                     <result type="Boolean">true</result>
                     <diff storage="redisson">
                         <insert key="redisson.zset.test" type="RedisZSet">
-                            <value score="10.5"/>
+                            <value type="BigDecimal">10.5</value>
                         </insert>
                     </diff>
                 </test>
@@ -3624,10 +3624,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.update" type="RedisZSet">
-                                <value>
-                                    <member>player1</member>
-                                    <score>100</score>
-                                </value>
+                                <entry>
+                                    <key>player1</key>
+                                    <value>100</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3639,7 +3639,7 @@
                     <result type="Boolean">false</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.update" type="RedisZSet">
-                            <player1 score="250"/>
+                            <player1 type="BigDecimal">250</player1>
                         </update>
                     </diff>
                 </test>
@@ -3647,10 +3647,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.nx" type="RedisZSet">
-                                <value>
-                                    <member>member1</member>
-                                    <score>10</score>
-                                </value>
+                                <entry>
+                                    <key>member1</key>
+                                    <value>10</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3673,10 +3673,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.compare" type="RedisZSet">
-                                <value>
-                                    <member>m1</member>
-                                    <score>100</score>
-                                </value>
+                                <entry>
+                                    <key>m1</key>
+                                    <value>100</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3697,7 +3697,7 @@
                         <result type="Boolean">false</result>
                         <diff storage="redisson">
                             <update key="redisson.z.compare" type="RedisZSet">
-                                <m1 score="150"/>
+                                <m1 type="BigDecimal">150</m1>
                             </update>
                         </diff>
                     </test>
@@ -3710,7 +3710,7 @@
                         <result type="Boolean">false</result>
                         <diff storage="redisson">
                             <update key="redisson.z.compare" type="RedisZSet">
-                                <m1 score="50"/>
+                                <m1 type="BigDecimal">50</m1>
                             </update>
                         </diff>
                     </test>
@@ -3719,10 +3719,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.nx.add" type="RedisZSet">
-                                <value>
-                                    <member>member1</member>
-                                    <score>10</score>
-                                </value>
+                                <entry>
+                                    <key>member1</key>
+                                    <value>10</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3734,7 +3734,7 @@
                     <result type="Boolean">true</result>
                     <diff storage="redisson">
                         <update key="redisson.z.nx.add" type="RedisZSet">
-                            <insert key="member2" score="50"/>
+                            <insert key="member2" type="BigDecimal">50</insert>
                         </update>
                     </diff>
                 </test>
@@ -3742,10 +3742,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.xx.upd" type="RedisZSet">
-                                <value>
-                                    <member>member1</member>
-                                    <score>10</score>
-                                </value>
+                                <entry>
+                                    <key>member1</key>
+                                    <value>10</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3757,7 +3757,7 @@
                     <result type="Boolean">false</result>
                     <diff storage="redisson">
                         <update key="redisson.z.xx.upd" type="RedisZSet">
-                            <member1 score="20"/>
+                            <member1 type="BigDecimal">20</member1>
                         </update>
                     </diff>
                 </test>
@@ -3765,10 +3765,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.lt.skip" type="RedisZSet">
-                                <value>
-                                    <member>member1</member>
-                                    <score>10</score>
-                                </value>
+                                <entry>
+                                    <key>member1</key>
+                                    <value>10</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3785,10 +3785,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.incr" type="RedisZSet">
-                                <value>
-                                    <member>m1</member>
-                                    <score>10</score>
-                                </value>
+                                <entry>
+                                    <key>m1</key>
+                                    <value>10</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3800,7 +3800,7 @@
                     <result type="Double">15.5</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.incr" type="RedisZSet">
-                            <m1 score="15.5"/>
+                            <m1 type="BigDecimal">15.5</m1>
                         </update>
                     </diff>
                 </test>
@@ -3813,7 +3813,7 @@
                     <result type="Double">7.0</result>
                     <diff storage="redisson">
                         <insert key="redisson.zset.incr.new" type="RedisZSet">
-                            <new_member score="7"/>
+                            <new_member type="BigDecimal">7</new_member>
                         </insert>
                     </diff>
                 </test>
@@ -3822,14 +3822,14 @@
                 <init type="KeyValueStorageInit" name="redisson">
                     <map type="LinkedHashMapStringObject">
                         <entry key="redisson.z.rem.test" type="RedisZSet">
-                            <value>
-                                <member>A</member>
-                                <score>1</score>
-                            </value>
-                            <value>
-                                <member>B</member>
-                                <score>2</score>
-                            </value>
+                            <entry>
+                                <key>A</key>
+                                <value>1</value>
+                            </entry>
+                            <entry>
+                                <key>B</key>
+                                <value>2</value>
+                            </entry>
                         </entry>
                     </map>
                 </init>
@@ -3843,7 +3843,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <update key="redisson.z.rem.test" type="RedisZSet">
-                            <delete key="A"/>
+                            <delete key="A" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -3865,22 +3865,22 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.rank" type="RedisZSet">
-                                <value>
-                                    <member>m1</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>m2</member>
-                                    <score>20</score>
-                                </value>
-                                <value>
-                                    <member>m3</member>
-                                    <score>30</score>
-                                </value>
-                                <value>
-                                    <member>m4</member>
-                                    <score>40</score>
-                                </value>
+                                <entry>
+                                    <key>m1</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>m2</key>
+                                    <value>20</value>
+                                </entry>
+                                <entry>
+                                    <key>m3</key>
+                                    <value>30</value>
+                                </entry>
+                                <entry>
+                                    <key>m4</key>
+                                    <value>40</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3892,8 +3892,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.rank" type="RedisZSet">
-                            <delete key="m2"/>
-                            <delete key="m3"/>
+                            <delete key="m2" type="BigDecimal"/>
+                            <delete key="m3" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -3901,14 +3901,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.rank.neg" type="RedisZSet">
-                                <value>
-                                    <member>low</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>high</member>
-                                    <score>100</score>
-                                </value>
+                                <entry>
+                                    <key>high</key>
+                                    <value>100</value>
+                                </entry>
+                                <entry>
+                                    <key>low</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3920,7 +3920,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.rank.neg" type="RedisZSet">
-                            <delete key="high"/>
+                            <delete key="high" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -3928,14 +3928,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.rank.extreme" type="RedisZSet">
-                                <value>
-                                    <member>m1</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>m2</member>
-                                    <score>20</score>
-                                </value>
+                                <entry>
+                                    <key>m1</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>m2</key>
+                                    <value>20</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3947,7 +3947,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.rank.extreme" type="RedisZSet">
-                            <delete key="m1"/>
+                            <delete key="m1" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -3955,10 +3955,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.rank.out" type="RedisZSet">
-                                <value>
-                                    <member>item</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>item</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3973,10 +3973,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.rank.inv" type="RedisZSet">
-                                <value>
-                                    <member>item</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>item</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -3991,18 +3991,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.rank.clamp" type="RedisZSet">
-                                <value>
-                                    <member>m0</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>m1</member>
-                                    <score>20</score>
-                                </value>
-                                <value>
-                                    <member>m2</member>
-                                    <score>30</score>
-                                </value>
+                                <entry>
+                                    <key>m0</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>m1</key>
+                                    <value>20</value>
+                                </entry>
+                                <entry>
+                                    <key>m2</key>
+                                    <value>30</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4014,8 +4014,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.rank.clamp" type="RedisZSet">
-                            <delete key="m1"/>
-                            <delete key="m2"/>
+                            <delete key="m1" type="BigDecimal"/>
+                            <delete key="m2" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -4023,14 +4023,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.rank.long" type="RedisZSet">
-                                <value>
-                                    <member>m1</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>m2</member>
-                                    <score>20</score>
-                                </value>
+                                <entry>
+                                    <key>m1</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>m2</key>
+                                    <value>20</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4050,18 +4050,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.score" type="RedisZSet">
-                                <value>
-                                    <member>cheap</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>average</member>
-                                    <score>50</score>
-                                </value>
-                                <value>
-                                    <member>luxury</member>
-                                    <score>100</score>
-                                </value>
+                                <entry>
+                                    <key>average</key>
+                                    <value>50</value>
+                                </entry>
+                                <entry>
+                                    <key>cheap</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>luxury</key>
+                                    <value>100</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4073,7 +4073,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.score" type="RedisZSet">
-                            <delete key="average"/>
+                            <delete key="average" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -4081,10 +4081,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.score.none" type="RedisZSet">
-                                <value>
-                                    <member>item</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>item</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4099,18 +4099,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.range.logic" type="RedisZSet">
-                                <value>
-                                    <member>m10</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>m20</member>
-                                    <score>20</score>
-                                </value>
-                                <value>
-                                    <member>m30</member>
-                                    <score>30</score>
-                                </value>
+                                <entry>
+                                    <key>m10</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>m20</key>
+                                    <value>20</value>
+                                </entry>
+                                <entry>
+                                    <key>m30</key>
+                                    <value>30</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4122,7 +4122,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.range.logic" type="RedisZSet">
-                            <delete key="m20"/>
+                            <delete key="m20" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -4130,14 +4130,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.inf" type="RedisZSet">
-                                <value>
-                                    <member>small</member>
-                                    <score>5</score>
-                                </value>
-                                <value>
-                                    <member>large</member>
-                                    <score>500</score>
-                                </value>
+                                <entry>
+                                    <key>large</key>
+                                    <value>500</value>
+                                </entry>
+                                <entry>
+                                    <key>small</key>
+                                    <value>5</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4150,7 +4150,7 @@
                         <result type="Long">1</result>
                         <diff storage="redisson">
                             <update key="redisson.zset.inf" type="RedisZSet">
-                                <delete key="small"/>
+                                <delete key="small" type="BigDecimal"/>
                             </update>
                         </diff>
                     </test>
@@ -4172,26 +4172,26 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.lex" type="RedisZSet">
-                                <value>
-                                    <member>apple</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>banana</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>cherry</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>date</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>eggplant</member>
-                                    <score>0</score>
-                                </value>
+                                <entry>
+                                    <key>apple</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>banana</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>cherry</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>date</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>eggplant</key>
+                                    <value>0</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4203,9 +4203,9 @@
                     <result type="Long">3</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.lex" type="RedisZSet">
-                            <delete key="banana"/>
-                            <delete key="cherry"/>
-                            <delete key="date"/>
+                            <delete key="banana" type="BigDecimal"/>
+                            <delete key="cherry" type="BigDecimal"/>
+                            <delete key="date" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -4213,14 +4213,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.lex.all" type="RedisZSet">
-                                <value>
-                                    <member>a</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>z</member>
-                                    <score>0</score>
-                                </value>
+                                <entry>
+                                    <key>a</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>z</key>
+                                    <value>0</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4238,18 +4238,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.lex.no.prefix" type="RedisZSet">
-                                <value>
-                                    <member>aaa</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>bbb</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>ccc</member>
-                                    <score>0</score>
-                                </value>
+                                <entry>
+                                    <key>aaa</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>bbb</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>ccc</key>
+                                    <value>0</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4261,8 +4261,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <update key="redisson.zset.lex.no.prefix" type="RedisZSet">
-                            <delete key="aaa"/>
-                            <delete key="bbb"/>
+                            <delete key="aaa" type="BigDecimal"/>
+                            <delete key="bbb" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -4272,24 +4272,24 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zunion.a" type="RedisZSet">
-                                <value>
-                                    <member>m1</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>m2</member>
-                                    <score>20</score>
-                                </value>
+                                <entry>
+                                    <key>m1</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>m2</key>
+                                    <value>20</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.zunion.b" type="RedisZSet">
-                                <value>
-                                    <member>m2</member>
-                                    <score>5</score>
-                                </value>
-                                <value>
-                                    <member>m3</member>
-                                    <score>30</score>
-                                </value>
+                                <entry>
+                                    <key>m2</key>
+                                    <value>5</value>
+                                </entry>
+                                <entry>
+                                    <key>m3</key>
+                                    <value>30</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4303,9 +4303,9 @@
                     <result type="Long">3</result>
                     <diff storage="redisson">
                         <insert key="redisson.zunion.result" type="RedisZSet">
-                            <m1 score="10"/>
-                            <m2 score="25"/>
-                            <m3 score="30"/>
+                            <m1 type="BigDecimal">10</m1>
+                            <m2 type="BigDecimal">25</m2>
+                            <m3 type="BigDecimal">30</m3>
                         </insert>
                     </diff>
                 </test>
@@ -4313,24 +4313,24 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zset.src.1" type="RedisZSet">
-                                <value>
-                                    <member>A</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>B</member>
-                                    <score>20</score>
-                                </value>
+                                <entry>
+                                    <key>A</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>B</key>
+                                    <value>20</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.zset.src.2" type="RedisZSet">
-                                <value>
-                                    <member>B</member>
-                                    <score>30</score>
-                                </value>
-                                <value>
-                                    <member>C</member>
-                                    <score>40</score>
-                                </value>
+                                <entry>
+                                    <key>B</key>
+                                    <value>30</value>
+                                </entry>
+                                <entry>
+                                    <key>C</key>
+                                    <value>40</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4349,9 +4349,9 @@
                     <result type="Long">3</result>
                     <diff storage="redisson">
                         <insert key="redisson.zset.union.result" type="RedisZSet">
-                            <A score="20"/>
-                            <B score="55"/>
-                            <C score="20"/>
+                            <A type="BigDecimal">20</A>
+                            <B type="BigDecimal">55</B>
+                            <C type="BigDecimal">20</C>
                         </insert>
                     </diff>
                 </test>
@@ -4359,24 +4359,24 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.minmax.1" type="RedisZSet">
-                                <value>
-                                    <member>A</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>B</member>
-                                    <score>20</score>
-                                </value>
+                                <entry>
+                                    <key>A</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>B</key>
+                                    <value>20</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.z.minmax.2" type="RedisZSet">
-                                <value>
-                                    <member>A</member>
-                                    <score>5</score>
-                                </value>
-                                <value>
-                                    <member>B</member>
-                                    <score>30</score>
-                                </value>
+                                <entry>
+                                    <key>A</key>
+                                    <value>5</value>
+                                </entry>
+                                <entry>
+                                    <key>B</key>
+                                    <value>30</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4396,8 +4396,8 @@
                         <result type="Long">2</result>
                         <diff storage="redisson">
                             <insert key="redisson.z.union.min" type="RedisZSet">
-                                <A score="5"/>
-                                <B score="20"/>
+                                <A type="BigDecimal">5</A>
+                                <B type="BigDecimal">20</B>
                             </insert>
                         </diff>
                     </test>
@@ -4417,8 +4417,8 @@
                         <result type="Long">2</result>
                         <diff storage="redisson">
                             <insert key="redisson.z.union.max" type="RedisZSet">
-                                <A score="10"/>
-                                <B score="30"/>
+                                <A type="BigDecimal">10</A>
+                                <B type="BigDecimal">30</B>
                             </insert>
                         </diff>
                     </test>
@@ -4427,10 +4427,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.union.will_be_deleted" type="RedisZSet">
-                                <value>
-                                    <member>ghost</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>ghost</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4452,24 +4452,24 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.inter.1" type="RedisZSet">
-                                <value>
-                                    <member>common</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>only1</member>
-                                    <score>20</score>
-                                </value>
+                                <entry>
+                                    <key>common</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>only1</key>
+                                    <value>20</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.z.inter.2" type="RedisZSet">
-                                <value>
-                                    <member>common</member>
-                                    <score>20</score>
-                                </value>
-                                <value>
-                                    <member>only2</member>
-                                    <score>30</score>
-                                </value>
+                                <entry>
+                                    <key>common</key>
+                                    <value>20</value>
+                                </entry>
+                                <entry>
+                                    <key>only2</key>
+                                    <value>30</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4488,7 +4488,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.z.inter.res.sum" type="RedisZSet">
-                            <common score="30"/>
+                            <common type="BigDecimal">30</common>
                         </insert>
                     </diff>
                 </test>
@@ -4496,16 +4496,16 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.inter.a" type="RedisZSet">
-                                <value>
-                                    <member>X</member>
-                                    <score>100</score>
-                                </value>
+                                <entry>
+                                    <key>X</key>
+                                    <value>100</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.z.inter.b" type="RedisZSet">
-                                <value>
-                                    <member>X</member>
-                                    <score>200</score>
-                                </value>
+                                <entry>
+                                    <key>X</key>
+                                    <value>200</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4525,7 +4525,7 @@
                         <result type="Long">1</result>
                         <diff storage="redisson">
                             <insert key="redisson.z.inter.res.min" type="RedisZSet">
-                                <X score="100"/>
+                                <X type="BigDecimal">100</X>
                             </insert>
                         </diff>
                     </test>
@@ -4545,7 +4545,7 @@
                         <result type="Long">1</result>
                         <diff storage="redisson">
                             <insert key="redisson.z.inter.res.max" type="RedisZSet">
-                                <X score="200"/>
+                                <X type="BigDecimal">200</X>
                             </insert>
                         </diff>
                     </test>
@@ -4554,22 +4554,22 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.z.inter.src.1" type="RedisZSet">
-                                <value>
-                                    <member>1</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>1</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.z.inter.src.2" type="RedisZSet">
-                                <value>
-                                    <member>2</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>2</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.z.inter.existing.dest" type="RedisZSet">
-                                <value>
-                                    <member>old</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>old</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4591,24 +4591,24 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zdiff.src1" type="RedisZSet">
-                                <value>
-                                    <member>member1</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>member2</member>
-                                    <score>20</score>
-                                </value>
-                                <value>
-                                    <member>member3</member>
-                                    <score>30</score>
-                                </value>
+                                <entry>
+                                    <key>member1</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>member2</key>
+                                    <value>20</value>
+                                </entry>
+                                <entry>
+                                    <key>member3</key>
+                                    <value>30</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.zdiff.src2" type="RedisZSet">
-                                <value>
-                                    <member>member2</member>
-                                    <score>999</score>
-                                </value>
+                                <entry>
+                                    <key>member2</key>
+                                    <value>999</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4622,8 +4622,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <insert key="redisson.zdiff.result" type="RedisZSet">
-                            <member1 score="10"/>
-                            <member3 score="30"/>
+                            <member1 type="BigDecimal">10</member1>
+                            <member3 type="BigDecimal">30</member3>
                         </insert>
                     </diff>
                 </test>
@@ -4634,16 +4634,16 @@
                                 <data>OldData</data>
                             </entry>
                             <entry key="redisson.zdiff.src.a" type="RedisZSet">
-                                <value>
-                                    <member>X</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>X</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                             <entry key="redisson.zdiff.src.b" type="RedisZSet">
-                                <value>
-                                    <member>X</member>
-                                    <score>1</score>
-                                </value>
+                                <entry>
+                                    <key>X</key>
+                                    <value>1</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4665,18 +4665,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.rank.src" type="RedisZSet">
-                                <value>
-                                    <member>first</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>second</member>
-                                    <score>20</score>
-                                </value>
-                                <value>
-                                    <member>third</member>
-                                    <score>30</score>
-                                </value>
+                                <entry>
+                                    <key>first</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>second</key>
+                                    <value>20</value>
+                                </entry>
+                                <entry>
+                                    <key>third</key>
+                                    <value>30</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4689,8 +4689,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.rank.dst" type="RedisZSet">
-                            <first score="10"/>
-                            <second score="20"/>
+                            <first type="BigDecimal">10</first>
+                            <second type="BigDecimal">20</second>
                         </insert>
                     </diff>
                 </test>
@@ -4698,18 +4698,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.score.src" type="RedisZSet">
-                                <value>
-                                    <member>low</member>
-                                    <score>1.5</score>
-                                </value>
-                                <value>
-                                    <member>mid</member>
-                                    <score>5.5</score>
-                                </value>
-                                <value>
-                                    <member>high</member>
-                                    <score>10.5</score>
-                                </value>
+                                <entry>
+                                    <key>high</key>
+                                    <value>10.5</value>
+                                </entry>
+                                <entry>
+                                    <key>low</key>
+                                    <value>1.5</value>
+                                </entry>
+                                <entry>
+                                    <key>mid</key>
+                                    <value>5.5</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4722,8 +4722,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.score.dst" type="RedisZSet">
-                            <high score="10.5"/>
-                            <mid score="5.5"/>
+                            <high type="BigDecimal">10.5</high>
+                            <mid type="BigDecimal">5.5</mid>
                         </insert>
                     </diff>
                 </test>
@@ -4731,18 +4731,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.lex.src" type="RedisZSet">
-                                <value>
-                                    <member>apple</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>banana</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>cherry</member>
-                                    <score>0</score>
-                                </value>
+                                <entry>
+                                    <key>apple</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>banana</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>cherry</key>
+                                    <value>0</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4755,8 +4755,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.lex.dst" type="RedisZSet">
-                            <apple score="0"/>
-                            <banana score="0"/>
+                            <apple type="BigDecimal">0</apple>
+                            <banana type="BigDecimal">0</banana>
                         </insert>
                     </diff>
                 </test>
@@ -4764,22 +4764,22 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.rev.src" type="RedisZSet">
-                                <value>
-                                    <member>p1</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>p2</member>
-                                    <score>2</score>
-                                </value>
-                                <value>
-                                    <member>p3</member>
-                                    <score>3</score>
-                                </value>
-                                <value>
-                                    <member>p4</member>
-                                    <score>4</score>
-                                </value>
+                                <entry>
+                                    <key>p1</key>
+                                    <value>1</value>
+                                </entry>
+                                <entry>
+                                    <key>p2</key>
+                                    <value>2</value>
+                                </entry>
+                                <entry>
+                                    <key>p3</key>
+                                    <value>3</value>
+                                </entry>
+                                <entry>
+                                    <key>p4</key>
+                                    <value>4</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4794,8 +4794,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.rev.dst" type="RedisZSet">
-                            <p2 score="2"/>
-                            <p3 score="3"/>
+                            <p2 type="BigDecimal">2</p2>
+                            <p3 type="BigDecimal">3</p3>
                         </insert>
                     </diff>
                 </test>
@@ -4803,18 +4803,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.inf.src" type="RedisZSet">
-                                <value>
-                                    <member>low</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>mid</member>
-                                    <score>5</score>
-                                </value>
-                                <value>
-                                    <member>high</member>
-                                    <score>10</score>
-                                </value>
+                                <entry>
+                                    <key>high</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>low</key>
+                                    <value>1</value>
+                                </entry>
+                                <entry>
+                                    <key>mid</key>
+                                    <value>5</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4828,9 +4828,9 @@
                     <result type="Long">3</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.inf.dst" type="RedisZSet">
-                            <high score="10"/>
-                            <low score="1"/>
-                            <mid score="5"/>
+                            <high type="BigDecimal">10</high>
+                            <low type="BigDecimal">1</low>
+                            <mid type="BigDecimal">5</mid>
                         </insert>
                     </diff>
                 </test>
@@ -4838,18 +4838,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.excl.src" type="RedisZSet">
-                                <value>
-                                    <member>low</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>mid</member>
-                                    <score>5</score>
-                                </value>
-                                <value>
-                                    <member>high</member>
-                                    <score>10</score>
-                                </value>
+                                <entry>
+                                    <key>high</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>low</key>
+                                    <value>1</value>
+                                </entry>
+                                <entry>
+                                    <key>mid</key>
+                                    <value>5</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4863,7 +4863,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.excl.dst" type="RedisZSet">
-                            <mid score="5"/>
+                            <mid type="BigDecimal">5</mid>
                         </insert>
                     </diff>
                 </test>
@@ -4871,22 +4871,22 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.neg.src" type="RedisZSet">
-                                <value>
-                                    <member>p1</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>p2</member>
-                                    <score>2</score>
-                                </value>
-                                <value>
-                                    <member>p3</member>
-                                    <score>3</score>
-                                </value>
-                                <value>
-                                    <member>p4</member>
-                                    <score>4</score>
-                                </value>
+                                <entry>
+                                    <key>p1</key>
+                                    <value>1</value>
+                                </entry>
+                                <entry>
+                                    <key>p2</key>
+                                    <value>2</value>
+                                </entry>
+                                <entry>
+                                    <key>p3</key>
+                                    <value>3</value>
+                                </entry>
+                                <entry>
+                                    <key>p4</key>
+                                    <value>4</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4901,10 +4901,10 @@
                     <result type="Long">4</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.neg.dst" type="RedisZSet">
-                            <p1 score="1"/>
-                            <p2 score="2"/>
-                            <p3 score="3"/>
-                            <p4 score="4"/>
+                            <p1 type="BigDecimal">1</p1>
+                            <p2 type="BigDecimal">2</p2>
+                            <p3 type="BigDecimal">3</p3>
+                            <p4 type="BigDecimal">4</p4>
                         </insert>
                     </diff>
                 </test>
@@ -4912,18 +4912,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.unb.src" type="RedisZSet">
-                                <value>
-                                    <member>apple</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>banana</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>cherry</member>
-                                    <score>0</score>
-                                </value>
+                                <entry>
+                                    <key>apple</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>banana</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>cherry</key>
+                                    <value>0</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4936,9 +4936,9 @@
                     <result type="Long">3</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.unb.dst" type="RedisZSet">
-                            <apple score="0"/>
-                            <banana score="0"/>
-                            <cherry score="0"/>
+                            <apple type="BigDecimal">0</apple>
+                            <banana type="BigDecimal">0</banana>
+                            <cherry type="BigDecimal">0</cherry>
                         </insert>
                     </diff>
                 </test>
@@ -4946,18 +4946,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.lexl.src" type="RedisZSet">
-                                <value>
-                                    <member>apple</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>banana</member>
-                                    <score>0</score>
-                                </value>
-                                <value>
-                                    <member>cherry</member>
-                                    <score>0</score>
-                                </value>
+                                <entry>
+                                    <key>apple</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>banana</key>
+                                    <value>0</value>
+                                </entry>
+                                <entry>
+                                    <key>cherry</key>
+                                    <value>0</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -4970,8 +4970,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.lexl.dst" type="RedisZSet">
-                            <banana score="0"/>
-                            <cherry score="0"/>
+                            <banana type="BigDecimal">0</banana>
+                            <cherry type="BigDecimal">0</cherry>
                         </insert>
                     </diff>
                 </test>
@@ -4979,18 +4979,18 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.rneg.src" type="RedisZSet">
-                                <value>
-                                    <member>first</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>second</member>
-                                    <score>20</score>
-                                </value>
-                                <value>
-                                    <member>third</member>
-                                    <score>30</score>
-                                </value>
+                                <entry>
+                                    <key>first</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>second</key>
+                                    <value>20</value>
+                                </entry>
+                                <entry>
+                                    <key>third</key>
+                                    <value>30</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5003,8 +5003,8 @@
                     <result type="Long">2</result>
                     <diff storage="redisson">
                         <insert key="redisson.zrange.rneg.dst" type="RedisZSet">
-                            <second score="20"/>
-                            <third score="30"/>
+                            <second type="BigDecimal">20</second>
+                            <third type="BigDecimal">30</third>
                         </insert>
                     </diff>
                 </test>
@@ -5013,14 +5013,14 @@
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.zrange.beyond.dst">old</entry>
                             <entry key="redisson.zrange.beyond.src" type="RedisZSet">
-                                <value>
-                                    <member>first</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>second</member>
-                                    <score>20</score>
-                                </value>
+                                <entry>
+                                    <key>first</key>
+                                    <value>10</value>
+                                </entry>
+                                <entry>
+                                    <key>second</key>
+                                    <value>20</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5063,7 +5063,7 @@
                 <result type="Long">1</result>
                 <diff storage="redisson">
                     <insert key="redisson.cities.geo" type="RedisZSet">
-                        <Saint-Petersburg score="3718996490450118"/>
+                        <Saint-Petersburg type="BigDecimal">3718996490450118</Saint-Petersburg>
                     </insert>
                 </diff>
             </test>
@@ -5072,14 +5072,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.points.src" type="RedisZSet">
-                                <value>
-                                    <member>PointFar</member>
-                                    <score>100</score>
-                                </value>
-                                <value>
-                                    <member>PointA</member>
-                                    <score>3541604136124416</score>
-                                </value>
+                                <entry>
+                                    <key>PointA</key>
+                                    <value>3541604136124416</value>
+                                </entry>
+                                <entry>
+                                    <key>PointFar</key>
+                                    <value>100</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5093,7 +5093,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.points.dst" type="RedisZSet">
-                            <PointA score="3541604136124416"/>
+                            <PointA type="BigDecimal">3541604136124416</PointA>
                         </insert>
                     </diff>
                 </test>
@@ -5101,14 +5101,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.src" type="RedisZSet">
-                                <value>
-                                    <member>FarPoint</member>
-                                    <score>4058321035651540</score>
-                                </value>
-                                <value>
-                                    <member>ClosePoint</member>
-                                    <score>4059032231940141</score>
-                                </value>
+                                <entry>
+                                    <key>ClosePoint</key>
+                                    <value>4059032231940141</value>
+                                </entry>
+                                <entry>
+                                    <key>FarPoint</key>
+                                    <value>4058321035651540</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5122,7 +5122,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.geo.dst.m" type="RedisZSet">
-                            <ClosePoint score="4059032231940141"/>
+                            <ClosePoint type="BigDecimal">4059032231940141</ClosePoint>
                         </insert>
                     </diff>
                 </test>
@@ -5140,10 +5140,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.src" type="RedisZSet">
-                                <value>
-                                    <member>InsideBox</member>
-                                    <score>4059032231940141</score>
-                                </value>
+                                <entry>
+                                    <key>InsideBox</key>
+                                    <value>4059032231940141</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5158,7 +5158,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.geo.dst.box" type="RedisZSet">
-                            <InsideBox score="4059032231940141"/>
+                            <InsideBox type="BigDecimal">4059032231940141</InsideBox>
                         </insert>
                     </diff>
                 </test>
@@ -5166,14 +5166,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.multi" type="RedisZSet">
-                                <value>
-                                    <member>Point2</member>
-                                    <score>4058321035651540</score>
-                                </value>
-                                <value>
-                                    <member>Point1</member>
-                                    <score>4059032231940141</score>
-                                </value>
+                                <entry>
+                                    <key>Point1</key>
+                                    <value>4059032231940141</value>
+                                </entry>
+                                <entry>
+                                    <key>Point2</key>
+                                    <value>4058321035651540</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5187,7 +5187,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.geo.dst.limit" type="RedisZSet">
-                            <Point1 score="4059032231940141"/>
+                            <Point1 type="BigDecimal">4059032231940141</Point1>
                         </insert>
                     </diff>
                 </test>
@@ -5196,10 +5196,10 @@
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.dst.old">should_be_deleted</entry>
                             <entry key="redisson.geo.src.empty" type="RedisZSet">
-                                <value>
-                                    <member>FarAway</member>
-                                    <score>100</score>
-                                </value>
+                                <entry>
+                                    <key>FarAway</key>
+                                    <value>100</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5219,14 +5219,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.member.src" type="RedisZSet">
-                                <value>
-                                    <member>FarPoint</member>
-                                    <score>4058321035651540</score>
-                                </value>
-                                <value>
-                                    <member>ClosePoint</member>
-                                    <score>4059032231940141</score>
-                                </value>
+                                <entry>
+                                    <key>ClosePoint</key>
+                                    <value>4059032231940141</value>
+                                </entry>
+                                <entry>
+                                    <key>FarPoint</key>
+                                    <value>4058321035651540</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5239,7 +5239,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.geo.member.dst" type="RedisZSet">
-                            <ClosePoint score="4059032231940141"/>
+                            <ClosePoint type="BigDecimal">4059032231940141</ClosePoint>
                         </insert>
                     </diff>
                 </test>
@@ -5247,14 +5247,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.box2.src" type="RedisZSet">
-                                <value>
-                                    <member>FarPoint</member>
-                                    <score>4058321035651540</score>
-                                </value>
-                                <value>
-                                    <member>ClosePoint</member>
-                                    <score>4059032231940141</score>
-                                </value>
+                                <entry>
+                                    <key>ClosePoint</key>
+                                    <value>4059032231940141</value>
+                                </entry>
+                                <entry>
+                                    <key>FarPoint</key>
+                                    <value>4058321035651540</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5269,7 +5269,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.geo.box2.dst" type="RedisZSet">
-                            <ClosePoint score="4059032231940141"/>
+                            <ClosePoint type="BigDecimal">4059032231940141</ClosePoint>
                         </insert>
                     </diff>
                 </test>
@@ -5277,14 +5277,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.mi.src" type="RedisZSet">
-                                <value>
-                                    <member>FarPoint</member>
-                                    <score>4058321035651540</score>
-                                </value>
-                                <value>
-                                    <member>ClosePoint</member>
-                                    <score>4059032231940141</score>
-                                </value>
+                                <entry>
+                                    <key>ClosePoint</key>
+                                    <value>4059032231940141</value>
+                                </entry>
+                                <entry>
+                                    <key>FarPoint</key>
+                                    <value>4058321035651540</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5299,7 +5299,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.geo.mi.dst" type="RedisZSet">
-                            <ClosePoint score="4059032231940141"/>
+                            <ClosePoint type="BigDecimal">4059032231940141</ClosePoint>
                         </insert>
                     </diff>
                 </test>
@@ -5307,14 +5307,14 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.ft.src" type="RedisZSet">
-                                <value>
-                                    <member>FarPoint</member>
-                                    <score>4058321035651540</score>
-                                </value>
-                                <value>
-                                    <member>ClosePoint</member>
-                                    <score>4059032231940141</score>
-                                </value>
+                                <entry>
+                                    <key>ClosePoint</key>
+                                    <value>4059032231940141</value>
+                                </entry>
+                                <entry>
+                                    <key>FarPoint</key>
+                                    <value>4058321035651540</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5329,7 +5329,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.geo.ft.dst" type="RedisZSet">
-                            <ClosePoint score="4059032231940141"/>
+                            <ClosePoint type="BigDecimal">4059032231940141</ClosePoint>
                         </insert>
                     </diff>
                 </test>
@@ -5337,10 +5337,10 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.geo.dist.src" type="RedisZSet">
-                                <value>
-                                    <member>ClosePoint</member>
-                                    <score>4059032231940141</score>
-                                </value>
+                                <entry>
+                                    <key>ClosePoint</key>
+                                    <value>4059032231940141</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5353,7 +5353,7 @@
                     <result type="Long">1</result>
                     <diff storage="redisson">
                         <insert key="redisson.geo.dist.dst" type="RedisZSet">
-                            <ClosePoint score="0"/>
+                            <ClosePoint type="BigDecimal">0</ClosePoint>
                         </insert>
                     </diff>
                 </test>
@@ -5440,24 +5440,15 @@
                 <init type="KeyValueStorageInit" name="redisson">
                     <map type="LinkedHashMapStringObject">
                         <entry key="redisson.stream.del" type="RedisStream">
-                            <value id="1000-0">
-                                <fields>
-                                    <key>msg</key>
-                                    <value>one</value>
-                                </fields>
-                            </value>
-                            <value id="1001-0">
-                                <fields>
-                                    <key>msg</key>
-                                    <value>two</value>
-                                </fields>
-                            </value>
-                            <value id="1002-0">
-                                <fields>
-                                    <key>msg</key>
-                                    <value>three</value>
-                                </fields>
-                            </value>
+                            <entry key="1000-0">
+                                <msg>one</msg>
+                            </entry>
+                            <entry key="1001-0">
+                                <msg>two</msg>
+                            </entry>
+                            <entry key="1002-0">
+                                <msg>three</msg>
+                            </entry>
                         </entry>
                     </map>
                 </init>
@@ -5581,24 +5572,15 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.stream.trim.len" type="RedisStream">
-                                <value id="1000-0">
-                                    <fields>
-                                        <key>n</key>
-                                        <value>1</value>
-                                    </fields>
-                                </value>
-                                <value id="2000-0">
-                                    <fields>
-                                        <key>n</key>
-                                        <value>2</value>
-                                    </fields>
-                                </value>
-                                <value id="3000-0">
-                                    <fields>
-                                        <key>n</key>
-                                        <value>3</value>
-                                    </fields>
-                                </value>
+                                <entry key="1000-0">
+                                    <n>1</n>
+                                </entry>
+                                <entry key="2000-0">
+                                    <n>2</n>
+                                </entry>
+                                <entry key="3000-0">
+                                    <n>3</n>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -5617,24 +5599,15 @@
                     <init type="KeyValueStorageInit" name="redisson">
                         <map type="LinkedHashMapStringObject">
                             <entry key="redisson.stream.trim.id" type="RedisStream">
-                                <value id="1000-0">
-                                    <fields>
-                                        <key>v</key>
-                                        <value>old</value>
-                                    </fields>
-                                </value>
-                                <value id="2000-0">
-                                    <fields>
-                                        <key>v</key>
-                                        <value>mid</value>
-                                    </fields>
-                                </value>
-                                <value id="3000-0">
-                                    <fields>
-                                        <key>v</key>
-                                        <value>new</value>
-                                    </fields>
-                                </value>
+                                <entry key="1000-0">
+                                    <v>old</v>
+                                </entry>
+                                <entry key="2000-0">
+                                    <v>mid</v>
+                                </entry>
+                                <entry key="3000-0">
+                                    <v>new</v>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -6154,7 +6127,7 @@
                     <result type="Boolean">true</result>
                     <diff storage="redisson">
                         <insert key="redisson.await.zadd.key" type="RedisZSet">
-                            <member score="1"/>
+                            <member type="BigDecimal">1</member>
                         </insert>
                     </diff>
                 </test>
@@ -6437,21 +6410,21 @@
                     <method>restoreFromObject</method>
                     <arg>redisson.restore.zset</arg>
                     <arg type="RedisZSet">
-                        <item>
-                            <member>user:1</member>
-                            <score>10.5</score>
-                        </item>
-                        <item>
-                            <member>user:2</member>
-                            <score>20</score>
-                        </item>
+                        <entry>
+                            <key>user:1</key>
+                            <value>10.5</value>
+                        </entry>
+                        <entry>
+                            <key>user:2</key>
+                            <value>20</value>
+                        </entry>
                     </arg>
                     <arg type="Long">0</arg>
                     <arg type="Boolean">true</arg>
                     <diff storage="redisson">
                         <insert key="redisson.restore.zset" type="RedisZSet">
-                            <insert key="user:1" score="10.5"/>
-                            <insert key="user:2" score="20"/>
+                            <insert key="user:1" type="BigDecimal">10.5</insert>
+                            <insert key="user:2" type="BigDecimal">20</insert>
                         </insert>
                     </diff>
                 </test>
@@ -6460,12 +6433,9 @@
                     <method>restoreFromObject</method>
                     <arg>redisson.restore.stream</arg>
                     <arg type="RedisStream">
-                        <item id="0-1">
-                            <fields>
-                                <key>sensor</key>
-                                <value>S1</value>
-                            </fields>
-                        </item>
+                        <entry key="0-1">
+                            <sensor>S1</sensor>
+                        </entry>
                     </arg>
                     <arg type="Long">0</arg>
                     <arg type="Boolean">true</arg>
@@ -6971,18 +6941,18 @@
                     <init type="KeyValueStorageInit" name="jedis">
                         <map type="LinkedHashMapStringObject">
                             <entry key="jedis.zset.popmax" type="RedisZSet">
-                                <value>
-                                    <member>member1</member>
-                                    <score>10.5</score>
-                                </value>
-                                <value>
-                                    <member>member3</member>
-                                    <score>25.2</score>
-                                </value>
-                                <value>
-                                    <member>member2</member>
-                                    <score>50</score>
-                                </value>
+                                <entry>
+                                    <key>member1</key>
+                                    <value>10.5</value>
+                                </entry>
+                                <entry>
+                                    <key>member2</key>
+                                    <value>50</value>
+                                </entry>
+                                <entry>
+                                    <key>member3</key>
+                                    <value>25.2</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -6992,7 +6962,7 @@
                     <result>member2</result>
                     <diff storage="jedis">
                         <update key="0/jedis.zset.popmax" type="RedisZSet">
-                            <delete key="member2"/>
+                            <delete key="member2" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -7000,22 +6970,22 @@
                     <init type="KeyValueStorageInit" name="jedis">
                         <map type="LinkedHashMapStringObject">
                             <entry key="jedis.zset.popmax.multi" type="RedisZSet">
-                                <value>
-                                    <member>a</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>b</member>
-                                    <score>2</score>
-                                </value>
-                                <value>
-                                    <member>c</member>
-                                    <score>3</score>
-                                </value>
-                                <value>
-                                    <member>d</member>
-                                    <score>4</score>
-                                </value>
+                                <entry>
+                                    <key>a</key>
+                                    <value>1</value>
+                                </entry>
+                                <entry>
+                                    <key>b</key>
+                                    <value>2</value>
+                                </entry>
+                                <entry>
+                                    <key>c</key>
+                                    <value>3</value>
+                                </entry>
+                                <entry>
+                                    <key>d</key>
+                                    <value>4</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -7029,8 +6999,8 @@
                     </result>
                     <diff storage="jedis">
                         <update key="0/jedis.zset.popmax.multi" type="RedisZSet">
-                            <delete key="c"/>
-                            <delete key="d"/>
+                            <delete key="c" type="BigDecimal"/>
+                            <delete key="d" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -7043,18 +7013,18 @@
                     <init type="KeyValueStorageInit" name="jedis">
                         <map type="LinkedHashMapStringObject">
                             <entry key="jedis.zset.pop.multi" type="RedisZSet">
-                                <value>
-                                    <member>a</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>b</member>
-                                    <score>2</score>
-                                </value>
-                                <value>
-                                    <member>c</member>
-                                    <score>3</score>
-                                </value>
+                                <entry>
+                                    <key>a</key>
+                                    <value>1</value>
+                                </entry>
+                                <entry>
+                                    <key>b</key>
+                                    <value>2</value>
+                                </entry>
+                                <entry>
+                                    <key>c</key>
+                                    <value>3</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -7077,18 +7047,18 @@
                     <init type="KeyValueStorageInit" name="jedis">
                         <map type="LinkedHashMapStringObject">
                             <entry key="jedis.zset.popmin" type="RedisZSet">
-                                <value>
-                                    <member>low</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>mid</member>
-                                    <score>10</score>
-                                </value>
-                                <value>
-                                    <member>high</member>
-                                    <score>100</score>
-                                </value>
+                                <entry>
+                                    <key>high</key>
+                                    <value>100</value>
+                                </entry>
+                                <entry>
+                                    <key>low</key>
+                                    <value>1</value>
+                                </entry>
+                                <entry>
+                                    <key>mid</key>
+                                    <value>10</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -7098,7 +7068,7 @@
                     <result>low</result>
                     <diff storage="jedis">
                         <update key="0/jedis.zset.popmin" type="RedisZSet">
-                            <delete key="low"/>
+                            <delete key="low" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -7106,18 +7076,18 @@
                     <init type="KeyValueStorageInit" name="jedis">
                         <map type="LinkedHashMapStringObject">
                             <entry key="jedis.zset.popmin.multi" type="RedisZSet">
-                                <value>
-                                    <member>a</member>
-                                    <score>1</score>
-                                </value>
-                                <value>
-                                    <member>b</member>
-                                    <score>2</score>
-                                </value>
-                                <value>
-                                    <member>c</member>
-                                    <score>3</score>
-                                </value>
+                                <entry>
+                                    <key>a</key>
+                                    <value>1</value>
+                                </entry>
+                                <entry>
+                                    <key>b</key>
+                                    <value>2</value>
+                                </entry>
+                                <entry>
+                                    <key>c</key>
+                                    <value>3</value>
+                                </entry>
                             </entry>
                         </map>
                     </init>
@@ -7131,8 +7101,8 @@
                     </result>
                     <diff storage="jedis">
                         <update key="0/jedis.zset.popmin.multi" type="RedisZSet">
-                            <delete key="a"/>
-                            <delete key="b"/>
+                            <delete key="a" type="BigDecimal"/>
+                            <delete key="b" type="BigDecimal"/>
                         </update>
                     </diff>
                 </test>
@@ -7480,14 +7450,14 @@
                 <init type="KeyValueStorageInit" name="jedis">
                     <map type="LinkedHashMapStringObject">
                         <entry key="jedis.sort.zset.src" type="RedisZSet">
-                            <value>
-                                <member>pear</member>
-                                <score>1</score>
-                            </value>
-                            <value>
-                                <member>apple</member>
-                                <score>2</score>
-                            </value>
+                            <entry>
+                                <key>apple</key>
+                                <value>2</value>
+                            </entry>
+                            <entry>
+                                <key>pear</key>
+                                <value>1</value>
+                            </entry>
                         </entry>
                     </map>
                 </init>
@@ -8148,7 +8118,7 @@
                 </arg>
                 <diff storage="snapshot">
                     <insert key="z" type="RedisZSet">
-                        <p1 score="10"/>
+                        <p1 type="BigDecimal">10</p1>
                     </insert>
                 </diff>
             </test>
@@ -8172,7 +8142,7 @@
                 </arg>
                 <diff storage="snapshot">
                     <update key="z" type="RedisZSet">
-                        <insert key="p2" score="20"/>
+                        <insert key="p2" type="BigDecimal">20</insert>
                     </update>
                 </diff>
             </test>
@@ -8196,7 +8166,7 @@
                 </arg>
                 <diff storage="snapshot">
                     <update key="z" type="RedisZSet">
-                        <insert key="p3" score="30"/>
+                        <insert key="p3" type="BigDecimal">30</insert>
                     </update>
                 </diff>
             </test>
@@ -8399,7 +8369,7 @@
                 </arg>
                 <diff storage="snapshot">
                     <insert key="top_players" type="RedisZSet">
-                        <player_1 score="1500"/>
+                        <player_1 type="BigDecimal">1500</player_1>
                     </insert>
                 </diff>
             </test>
@@ -8513,7 +8483,7 @@
                 </arg>
                 <diff storage="snapshot">
                     <insert key="izset" type="RedisZSet">
-                        <m1 score="1"/>
+                        <m1 type="BigDecimal">1</m1>
                     </insert>
                 </diff>
             </test>

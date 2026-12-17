@@ -263,20 +263,23 @@ lexicographically, numbers numerically. Represented by the `RedisSet` type.
 
 ### ZSET (Sorted Set)
 
-Each entry consists of a member and its numeric score, which determines sort order. Represented
-by the `RedisZSet` type, with elements of type `RedisZSetEntry`.
+Each record consists of a member and its numeric score, which determines sort order. The model is
+`RedisZSet`: a `member → score` map (`Map<Object, BigDecimal>`); the member is the record key and
+the score is its value.
+
+**Full format:**
 
 ```xml
 <entry key="leaderboard" type="RedisEntry">
     <data type="RedisZSet">
-        <value type="RedisZSetEntry">
-            <member>player_A</member>
-            <score type="BigDecimal">1500</score>
-        </value>
-        <value type="RedisZSetEntry">
-            <member>player_B</member>
-            <score type="BigDecimal">2100.50</score>
-        </value>
+        <entry>
+            <key>player_A</key>
+            <value type="BigDecimal">1500</value>
+        </entry>
+        <entry>
+            <key>player_B</key>
+            <value type="BigDecimal">2100.5</value>
+        </entry>
     </data>
 </entry>
 ```
@@ -285,69 +288,65 @@ by the `RedisZSet` type, with elements of type `RedisZSetEntry`.
 
 ```xml
 <entry key="leaderboard" type="RedisZSet">
-    <value type="RedisZSetEntry">
-        <member>player_A</member>
-        <score type="BigDecimal">1500</score>
-    </value>
-    <value type="RedisZSetEntry">
-        <member>player_B</member>
-        <score type="BigDecimal">2100.50</score>
-    </value>
+    <entry>
+        <key>player_A</key>
+        <value>1500</value>
+    </entry>
+    <entry>
+        <key>player_B</key>
+        <value>2100.5</value>
+    </entry>
 </entry>
 ```
 
-**In a diff** a sorted set is written by members: a member identifies the element, so it becomes the
-`key`, and its score is the `score` attribute. A member that appears is an `insert`, a changed score
-is an `update`, a removed member is a `delete`:
+**In a diff** the sorted set is written by the same map: a member is the key and its score is the
+value. A member that appears is a field `insert`, a changed score is a field `update`, and a
+removed member is a field `delete`:
 
 ```xml
 <insert key="leaderboard" type="RedisZSet">
-    <player_A score="1500"/>
-    <player_C score="1200"/>
+    <player_A type="BigDecimal">1500</player_A>
+    <player_C type="BigDecimal">1200</player_C>
 </insert>
 ```
 
-A score change keeps the member in place, so a sorted set update is one line rather than a new
-element. This requires a member to be expressible as an identifier: a string is defined by
-[`addDiffKeyPresenter`](../Storage-Diff-Extensibility.md#record-key--adddiffkeypresenter) returning a scalar,
-while a structured object is written as an object key by default, and its projection can be
-refined by the same method. The member is then written as a structure, while the score stays an
-attribute:
+A score change keeps the member in place, so an update is one line:
 
 ```xml
-<insert key="leaderboard" type="RedisZSet">
-    <insert score="1500">
-        <key type="MarketInstrumentKey">
-            <exchange>MOEX</exchange>
-            <ticker>SBER</ticker>
-        </key>
-    </insert>
-</insert>
+<update key="leaderboard" type="RedisZSet">
+    <player_A type="BigDecimal">1700</player_A>
+</update>
 ```
 
-If members are large values without an identifier, the sorted set is better presented as a
-collection: register a presenter for `RedisZSet` that returns the set itself and a presenter for
-`RedisZSetEntry` whose body is the member and whose attribute is the score — then the framework reads
-the value as an ordinary collection and writes `<insert score="1500">{big member}</insert>`.
+If a member is a complex object, it is written as a map key by the general rules (a complex key is a
+`<key>` element); to shorten a key to a string, register
+[`addDiffKeyPresenter`](../Storage-Diff-Extensibility.md#record-key--adddiffkeypresenter):
+
+```xml
+<entry>
+    <key type="MarketInstrumentKey">
+        <exchange>MOEX</exchange>
+        <ticker>SBER</ticker>
+    </key>
+    <value type="BigDecimal">1500</value>
+</entry>
+```
 
 ### STREAM
 
-Streams store an ordered sequence of records, each with a unique ID (e.g., `1716530000000-0`)
-and a set of fields. Represented by the `RedisStream` type, with elements of type
-`RedisStreamEntry`.
+A stream stores records with a unique ID (for example, `1716530000000-0`) and a set of fields.
+The model is `RedisStream`: an `id → fields` map (`Map<String, Map<Object, Object>>`); the ID is
+the record key and fields are its value.
+
+**Full format:**
 
 ```xml
-
 <entry key="orders:stream" type="RedisEntry">
     <data type="RedisStream">
-        <value type="RedisStreamEntry" id="1716530000000-0">
-            <fields>
-                <key>order_id</key>
-                <value>ORD-99</value>
-                <key>amount</key>
-                <value>450.00</value>
-            </fields>
-        </value>
+        <entry key="1716530000000-0">
+            <order_id>ORD-99</order_id>
+            <amount>450.00</amount>
+        </entry>
     </data>
 </entry>
 ```
@@ -356,15 +355,24 @@ and a set of fields. Represented by the `RedisStream` type, with elements of typ
 
 ```xml
 <entry key="orders:stream" type="RedisStream">
-    <value type="RedisStreamEntry" id="1716530000000-0">
-        <fields>
-            <key>order_id</key>
-            <value>ORD-99</value>
-            <key>amount</key>
-            <value>450.00</value>
-        </fields>
-    </value>
+    <entry key="1716530000000-0">
+        <order_id>ORD-99</order_id>
+        <amount>450.00</amount>
+    </entry>
 </entry>
+```
+
+**In a diff** a stream is written by the same map: the record ID is the key and fields are the
+body. A new record is an `insert`, a changed field is a field `update`, and a removed record is a
+`delete`:
+
+```xml
+<insert key="orders:stream" type="RedisStream">
+    <insert key="1716530000000-0">
+        <order_id>ORD-99</order_id>
+        <amount>450.00</amount>
+    </insert>
+</insert>
 ```
 
 ### HyperLogLog (HLL)

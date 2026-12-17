@@ -263,20 +263,22 @@ XML-представление для всех структур данных Red
 ### ZSET (Sorted Set / Упорядоченные множества)
 
 Каждая запись состоит из члена множества (`member`) и его числового балла (`score`), по которому
-элементы автоматически сортируются. Представляется типом `RedisZSet`, а элементы — типом
-`RedisZSetEntry`.
+элементы сортируются. Модель — `RedisZSet`: мапа `member → score` (`Map<Object, BigDecimal>`);
+member является ключом записи, score — значением.
+
+**Полный формат:**
 
 ```xml
 <entry key="leaderboard" type="RedisEntry">
     <data type="RedisZSet">
-        <value type="RedisZSetEntry">
-            <member>player_A</member>
-            <score type="BigDecimal">1500</score>
-        </value>
-        <value type="RedisZSetEntry">
-            <member>player_B</member>
-            <score type="BigDecimal">2100.50</score>
-        </value>
+        <entry>
+            <key>player_A</key>
+            <value type="BigDecimal">1500</value>
+        </entry>
+        <entry>
+            <key>player_B</key>
+            <value type="BigDecimal">2100.5</value>
+        </entry>
     </data>
 </entry>
 ```
@@ -285,67 +287,65 @@ XML-представление для всех структур данных Red
 
 ```xml
 <entry key="leaderboard" type="RedisZSet">
-    <value type="RedisZSetEntry">
-        <member>player_A</member>
-        <score type="BigDecimal">1500</score>
-    </value>
-    <value type="RedisZSetEntry">
-        <member>player_B</member>
-        <score type="BigDecimal">2100.50</score>
-    </value>
+    <entry>
+        <key>player_A</key>
+        <value>1500</value>
+    </entry>
+    <entry>
+        <key>player_B</key>
+        <value>2100.5</value>
+    </entry>
 </entry>
 ```
 
-**В diff** упорядоченное множество пишется по членам: член идентифицирует элемент, поэтому он
-становится `key`, а балл — атрибутом `score`. Появившийся член — это `insert`, изменившийся балл —
-`update`, исчезнувший член — `delete`:
+**В diff** упорядоченное множество пишется той же мапой: member — ключ, score — значение.
+Появившийся член — это `insert` поля, изменившийся балл — `update` поля, исчезнувший член —
+`delete` поля:
 
 ```xml
 <insert key="leaderboard" type="RedisZSet">
-    <player_A score="1500"/>
-    <player_C score="1200"/>
+    <player_A type="BigDecimal">1500</player_A>
+    <player_C type="BigDecimal">1200</player_C>
 </insert>
 ```
 
-Изменение балла не создаёт новый элемент, поэтому обновление множества — одна строка. Для этого
-член должен выражаться идентификатором: строку задаёт
-[`addDiffKeyPresenter`](../Storage-Diff-Extensibility.md#ключ-записи--adddiffkeypresenter), вернувший скаляр, а
-структурный объект пишется объектным ключом по умолчанию, и его проекцию можно уточнить тем же
-методом. Тогда member пишется структурой, а балл остаётся атрибутом:
+Изменение балла не создаёт новый элемент, поэтому обновление множества — одна строка:
 
 ```xml
-<insert key="leaderboard" type="RedisZSet">
-    <insert score="1500">
-        <key type="MarketInstrumentKey">
-            <exchange>MOEX</exchange>
-            <ticker>SBER</ticker>
-        </key>
-    </insert>
-</insert>
+<update key="leaderboard" type="RedisZSet">
+    <player_A type="BigDecimal">1700</player_A>
+</update>
 ```
 
-Если члены — большие значения без идентификатора, множество лучше представить коллекцией:
-зарегистрировать презентер `RedisZSet`, возвращающий само множество, и презентер
-`RedisZSetEntry`, у которого тело — член, а атрибут — балл. Тогда фреймворк прочитает значение как
-обычную коллекцию и напишет `<insert score="1500">{большой член}</insert>`.
+Если member — сложный объект, он пишется ключом map по общим правилам (сложный ключ — элементом
+`<key>`); для компактного строкового ключа можно зарегистрировать
+[`addDiffKeyPresenter`](../Storage-Diff-Extensibility.md#ключ-записи--adddiffkeypresenter):
+
+```xml
+<entry>
+    <key type="MarketInstrumentKey">
+        <exchange>MOEX</exchange>
+        <ticker>SBER</ticker>
+    </key>
+    <value type="BigDecimal">1500</value>
+</entry>
+```
 
 ### STREAM (Стримы)
 
-Стримы хранят упорядоченную последовательность записей, где у каждой записи есть уникальный ID
-(например, `1716530000000-0`) и набор полей. Представляется типом `RedisStream`, элементы —
-`RedisStreamEntry`.
+Стрим хранит записи с уникальным ID (например, `1716530000000-0`) и набором полей. Модель —
+`RedisStream`: мапа `id → fields` (`Map<String, Map<Object, Object>>`); ID является ключом
+записи, поля — значением.
+
+**Полный формат:**
 
 ```xml
 <entry key="orders:stream" type="RedisEntry">
     <data type="RedisStream">
-        <value type="RedisStreamEntry" id="1716530000000-0">
-            <fields>
-                <key>order_id</key>
-                <value>ORD-99</value>
-                <key>amount</key>
-                <value>450.00</value>
-            </fields>
-        </value>
+        <entry key="1716530000000-0">
+            <order_id>ORD-99</order_id>
+            <amount>450.00</amount>
+        </entry>
     </data>
 </entry>
 ```
@@ -354,15 +354,23 @@ XML-представление для всех структур данных Red
 
 ```xml
 <entry key="orders:stream" type="RedisStream">
-    <value type="RedisStreamEntry" id="1716530000000-0">
-        <fields>
-            <key>order_id</key>
-            <value>ORD-99</value>
-            <key>amount</key>
-            <value>450.00</value>
-        </fields>
-    </value>
+    <entry key="1716530000000-0">
+        <order_id>ORD-99</order_id>
+        <amount>450.00</amount>
+    </entry>
 </entry>
+```
+
+**В diff** стрим пишется той же мапой: ID записи — ключ, поля — тело. Появившаяся запись — это
+`insert`, изменившееся поле — `update` поля, исчезнувшая запись — `delete`:
+
+```xml
+<insert key="orders:stream" type="RedisStream">
+    <insert key="1716530000000-0">
+        <order_id>ORD-99</order_id>
+        <amount>450.00</amount>
+    </insert>
+</insert>
 ```
 
 ### HyperLogLog (HLL)

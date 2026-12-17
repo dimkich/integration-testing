@@ -4,7 +4,6 @@ import com.moilioncircle.redis.replicator.cmd.impl.AggregateType;
 import com.moilioncircle.redis.replicator.cmd.impl.ZUnionStoreCommand;
 import com.moilioncircle.redis.replicator.event.Event;
 import io.github.dimkich.integration.testing.redis.model.RedisZSet;
-import io.github.dimkich.integration.testing.redis.model.RedisZSetEntry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
 import io.github.dimkich.integration.testing.redis.replication.event.listener.RedisStreamHandler;
 import org.springframework.stereotype.Component;
@@ -35,18 +34,16 @@ public class ZUnionStoreCommandHandler implements RedisStreamHandler<ZUnionStore
             byte[] sourceKeyRaw = sourceKeys[i];
             double weight = (weights != null && i < weights.length) ? weights[i] : 1.0;
 
-            store.compute(sourceKeyRaw, RedisZSet.class, (schema, sourceZSet) -> {
-                for (RedisZSetEntry entry : sourceZSet) {
-                    Object member = entry.getMember();
-                    BigDecimal weightedScore = entry.getScore().multiply(BigDecimal.valueOf(weight));
+            store.compute(sourceKeyRaw, RedisZSet.class, (schema, sourceZSet) ->
+                    sourceZSet.forEach((member, score) -> {
+                        BigDecimal weightedScore = score.multiply(BigDecimal.valueOf(weight));
 
-                    unionMap.merge(member, weightedScore, (oldScore, newScore) -> switch (aggregateType) {
-                        case MIN -> oldScore.min(newScore);
-                        case MAX -> oldScore.max(newScore);
-                        default -> oldScore.add(newScore);
-                    });
-                }
-            });
+                        unionMap.merge(member, weightedScore, (oldScore, newScore) -> switch (aggregateType) {
+                            case MIN -> oldScore.min(newScore);
+                            case MAX -> oldScore.max(newScore);
+                            default -> oldScore.add(newScore);
+                        });
+                    }));
         }
 
         if (unionMap.isEmpty()) {
@@ -54,7 +51,7 @@ public class ZUnionStoreCommandHandler implements RedisStreamHandler<ZUnionStore
         } else {
             store.compute(event.getDestination(), RedisZSet.class, (schema, destZSet) -> {
                 destZSet.clear();
-                unionMap.forEach(destZSet::put);
+                destZSet.putAll(unionMap);
             });
         }
     }

@@ -3,7 +3,6 @@ package io.github.dimkich.integration.testing.redis.replication.handler.stream.s
 import com.moilioncircle.redis.replicator.cmd.impl.XAddCommand;
 import com.moilioncircle.redis.replicator.event.Event;
 import io.github.dimkich.integration.testing.redis.model.RedisStream;
-import io.github.dimkich.integration.testing.redis.model.RedisStreamEntry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
 import io.github.dimkich.integration.testing.redis.replication.event.listener.RedisStreamHandler;
 import org.springframework.stereotype.Component;
@@ -37,7 +36,7 @@ public class XAddCommandHandler implements RedisStreamHandler<XAddCommand> {
                     decodedFields.put(field, value);
                 });
             }
-            stream.add(new RedisStreamEntry(stringId, decodedFields));
+            stream.put(stringId, decodedFields);
         });
     }
 }

@@ -792,14 +792,15 @@ public class RedisTestFacade<K, V> {
 
     // --- Internals ---
     private void populateTempKey(K tempKey, Object value) {
-        if (value instanceof Map<?, ?> map) {
-            jedis.hset(serializeKey(tempKey), rawFields(map));
-        } else if (value instanceof RedisZSet zset) {
-            zset.forEach(entry -> jedis.zadd(serializeKey(tempKey), entry.getScore().doubleValue(),
-                    serializeValue(entry.getMember())));
+        if (value instanceof RedisZSet zset) {
+            zset.forEach((member, score) -> jedis.zadd(serializeKey(tempKey), score.doubleValue(),
+                    serializeValue(member)));
         } else if (value instanceof RedisStream stream) {
-            stream.forEach(entry -> jedis.xadd(serializeKey(tempKey), XAddParams.xAddParams(),
-                    rawFields(entry.getFields())));
+            for (Map.Entry<String, Map<Object, Object>> entry : stream.entrySet()) {
+                jedis.xadd(serializeKey(tempKey), XAddParams.xAddParams(), rawFields(entry.getValue()));
+            }
+        } else if (value instanceof Map<?, ?> map) {
+            jedis.hset(serializeKey(tempKey), rawFields(map));
         } else if (value instanceof Set<?> set) {
             for (Object item : set) {
                 jedis.sadd(serializeKey(tempKey), serializeValue(item));

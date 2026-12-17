@@ -19,7 +19,7 @@ public class ZPopMaxCommandHandler implements RedisStreamHandler<ZPopMaxCommand>
         store.compute(event.getKey(), RedisZSet.class, (schema, zset) -> {
             int count = event.getCount();
             for (int i = 0; i < count && !zset.isEmpty(); i++) {
-                zset.pollLast();
+                zset.removeMax();
             }
         });
     }

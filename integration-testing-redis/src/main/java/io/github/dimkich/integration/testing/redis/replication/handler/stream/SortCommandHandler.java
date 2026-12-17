@@ -41,7 +41,7 @@ public class SortCommandHandler implements RedisStreamHandler<SortCommand> {
             if (data instanceof List<?> list) {
                 rawElements.addAll(list);
             } else if (data instanceof RedisZSet zset) {
-                zset.forEach(z -> rawElements.add(z.getMember()));
+                zset.entriesByScore().forEach(z -> rawElements.add(z.getKey()));
             } else if (data instanceof Set<?> set) {
                 rawElements.addAll(set);
             } else {

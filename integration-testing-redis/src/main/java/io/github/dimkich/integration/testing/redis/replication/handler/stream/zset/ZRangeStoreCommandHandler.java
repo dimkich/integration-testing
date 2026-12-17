@@ -2,7 +2,6 @@ package io.github.dimkich.integration.testing.redis.replication.handler.stream.z
 
 import com.moilioncircle.redis.replicator.event.Event;
 import io.github.dimkich.integration.testing.redis.model.RedisZSet;
-import io.github.dimkich.integration.testing.redis.model.RedisZSetEntry;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
 import io.github.dimkich.integration.testing.redis.replication.event.listener.RedisStreamHandler;
 import org.springframework.stereotype.Component;
@@ -12,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Component
@@ -24,14 +24,14 @@ public class ZRangeStoreCommandHandler implements RedisStreamHandler<ZRangeStore
 
     @Override
     public void handle(ZRangeStoreCommand event, RedisInMemoryStore store) {
-        List<RedisZSetEntry> resultList = new ArrayList<>();
+        List<Map.Entry<Object, BigDecimal>> resultList = new ArrayList<>();
 
         store.compute(event.getSrc(), RedisZSet.class, (schema, srcZSet) -> {
             if (srcZSet.isEmpty()) {
                 return;
             }
 
-            List<RedisZSetEntry> list = new ArrayList<>(srcZSet);
+            List<Map.Entry<Object, BigDecimal>> list = srcZSet.entriesByScore();
 
             if (event.getRangeType() != ZRangeStoreCommand.RangeType.RANK) {
                 String v1 = new String(event.getMin(), StandardCharsets.UTF_8);
@@ -39,17 +39,15 @@ public class ZRangeStoreCommandHandler implements RedisStreamHandler<ZRangeStore
 
                 list = list.stream().filter(entry -> {
                     if (event.getRangeType() == ZRangeStoreCommand.RangeType.SCORE) {
-                        return isInsideScoreRange(entry.getScore(), v1, v2);
+                        return isInsideScoreRange(entry.getValue(), v1, v2);
                     } else {
-                        return isInsideLexRange(entry.getMember().toString(), v1, v2);
+                        return isInsideLexRange(entry.getKey().toString(), v1, v2);
                     }
                 }).collect(Collectors.toCollection(ArrayList::new));
             }
 
             if (event.isRev()) {
-                list.sort(Collections.reverseOrder());
-            } else {
-                Collections.sort(list);
+                Collections.reverse(list);
             }
 
             if (event.getRangeType() == ZRangeStoreCommand.RangeType.RANK) {
@@ -71,7 +69,7 @@ public class ZRangeStoreCommandHandler implements RedisStreamHandler<ZRangeStore
         } else {
             store.compute(event.getDest(), RedisZSet.class, (destSchema, destZSet) -> {
                 destZSet.clear();
-                destZSet.addAll(resultList);
+                resultList.forEach(entry -> destZSet.put(entry.getKey(), entry.getValue()));
             });
         }
     }
@@ -142,7 +140,8 @@ public class ZRangeStoreCommandHandler implements RedisStreamHandler<ZRangeStore
         }
     }
 
-    private List<RedisZSetEntry> applyRankSlice(List<RedisZSetEntry> list, ZRangeStoreCommand event) {
+    private List<Map.Entry<Object, BigDecimal>> applyRankSlice(List<Map.Entry<Object, BigDecimal>> list,
+                                                               ZRangeStoreCommand event) {
         int size = list.size();
         try {
             int start = Integer.parseInt(new String(event.getMin(), StandardCharsets.UTF_8));

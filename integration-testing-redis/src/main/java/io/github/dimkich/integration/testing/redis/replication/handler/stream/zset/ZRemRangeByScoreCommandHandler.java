@@ -28,8 +28,8 @@ public class ZRemRangeByScoreCommandHandler implements RedisStreamHandler<ZRemRa
             }
             ScoreBoundary minBoundary = ScoreBoundary.parse(new String(event.getMin(), StandardCharsets.UTF_8), true);
             ScoreBoundary maxBoundary = ScoreBoundary.parse(new String(event.getMax(), StandardCharsets.UTF_8), false);
-            zset.removeIf(entry -> {
-                BigDecimal score = entry.getScore();
+            zset.entrySet().removeIf(entry -> {
+                BigDecimal score = entry.getValue();
                 return minBoundary.test(score) && maxBoundary.test(score);
             });
         });
