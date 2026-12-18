@@ -4,6 +4,7 @@ import io.github.dimkich.integration.testing.config.PropertyInheritanceExclusive
 import lombok.Data;
 
 import java.lang.reflect.Type;
+import java.util.Map;
 
 /**
  * Serde configuration of the Kafka {@code headers} component: a projection of the core
@@ -25,4 +26,5 @@ public class KafkaHeaderComponentProperties implements KafkaHeaderProperties {
     private Boolean addTypeInfoHeaders;
     private Boolean useTypeInfoHeaders;
     private String trustedPackages;
+    private Map<String, Object> properties;
 }

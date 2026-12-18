@@ -285,6 +285,170 @@
                 </test>
             </test>
         </test>
+        <test type="Container" name="Bean-ref (Serde)">
+            <test type="Container" name="Base">
+                <test type="Case" name="Framework to SUT">
+                    <inboundMessage type="KafkaRecord" connection="kafka1" topic="text-serde-record-in">
+                        <key>serde-base-1</key>
+                        <value>serde record value</value>
+                        <headers/>
+                    </inboundMessage>
+                    <diff storage="receivedMessages">
+                        <insert key="msg-0" type="KafkaRecord" topic="text-serde-record-in">
+                            <key>serde-base-1</key>
+                            <value>serde record value</value>
+                            <headers type="org.springframework.util.LinkedMultiValueMap"/>
+                        </insert>
+                    </diff>
+                    <outboundMessage type="KafkaRecord" connection="monitor" topic="text-serde-record-in">
+                        <key>serde-base-1</key>
+                        <value>serde record value</value>
+                        <headers/>
+                    </outboundMessage>
+                </test>
+                <test type="Case" name="SUT to Framework">
+                    <bean>testBean</bean>
+                    <method>sendOutbound</method>
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-serde-record-out</arg>
+                    <arg>serde-base-1</arg>
+                    <arg>serde record value-processed</arg>
+                    <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-serde-record-out">
+                        <key>serde-base-1</key>
+                        <value>serde record value-processed</value>
+                        <headers/>
+                    </outboundMessage>
+                    <outboundMessage type="KafkaRecord" connection="monitor" topic="text-serde-record-out">
+                        <key>serde-base-1</key>
+                        <value>serde record value-processed</value>
+                        <headers/>
+                    </outboundMessage>
+                </test>
+            </test>
+        </test>
+        <test type="Container" name="Configured FQCN Value">
+            <test type="Container" name="Base">
+                <test type="Case" name="Framework to SUT">
+                    <inboundMessage type="KafkaRecord" connection="kafka1" topic="text-configured-in">
+                        <key>conf-base-1</key>
+                        <value>configured record value</value>
+                        <headers/>
+                    </inboundMessage>
+                    <diff storage="receivedMessages">
+                        <insert key="msg-0" type="KafkaRecord" topic="text-configured-in">
+                            <key>conf-base-1</key>
+                            <value>configured record value</value>
+                            <headers type="org.springframework.util.LinkedMultiValueMap"/>
+                        </insert>
+                    </diff>
+                    <outboundMessage type="KafkaRecord" connection="monitor" topic="text-configured-in">
+                        <key>conf-base-1</key>
+                        <value>configured record value</value>
+                        <headers/>
+                    </outboundMessage>
+                </test>
+                <test type="Case" name="SUT to Framework">
+                    <bean>testBean</bean>
+                    <method>sendOutbound</method>
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-configured-out</arg>
+                    <arg>conf-base-1</arg>
+                    <arg>configured record value-processed</arg>
+                    <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-configured-out">
+                        <key>conf-base-1</key>
+                        <value>configured record value-processed</value>
+                        <headers/>
+                    </outboundMessage>
+                    <outboundMessage type="KafkaRecord" connection="monitor" topic="text-configured-out">
+                        <key>conf-base-1</key>
+                        <value>configured record value-processed</value>
+                        <headers/>
+                    </outboundMessage>
+                </test>
+            </test>
+        </test>
+        <test type="Container" name="Configured FQCN Key">
+            <test type="Container" name="Base">
+                <test type="Case" name="Framework to SUT">
+                    <inboundMessage type="KafkaRecord" connection="kafka1" topic="text-configured-key-in">
+                        <key>conf-key-base-1</key>
+                        <value>configured key record value</value>
+                        <headers/>
+                    </inboundMessage>
+                    <diff storage="receivedMessages">
+                        <insert key="msg-0" type="KafkaRecord" topic="text-configured-key-in">
+                            <key>conf-key-base-1</key>
+                            <value>configured key record value</value>
+                            <headers type="org.springframework.util.LinkedMultiValueMap"/>
+                        </insert>
+                    </diff>
+                    <outboundMessage type="KafkaRecord" connection="monitor" topic="text-configured-key-in">
+                        <key>conf-key-base-1</key>
+                        <value>configured key record value</value>
+                        <headers/>
+                    </outboundMessage>
+                </test>
+                <test type="Case" name="SUT to Framework">
+                    <bean>testBean</bean>
+                    <method>sendOutbound</method>
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-configured-key-out</arg>
+                    <arg>conf-key-base-1</arg>
+                    <arg>configured key record value-processed</arg>
+                    <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-configured-key-out">
+                        <key>conf-key-base-1</key>
+                        <value>configured key record value-processed</value>
+                        <headers/>
+                    </outboundMessage>
+                    <outboundMessage type="KafkaRecord" connection="monitor" topic="text-configured-key-out">
+                        <key>conf-key-base-1</key>
+                        <value>configured key record value-processed</value>
+                        <headers/>
+                    </outboundMessage>
+                </test>
+            </test>
+        </test>
+        <test type="Container" name="Configured FQCN Serde">
+            <test type="Container" name="Base">
+                <test type="Case" name="Framework to SUT">
+                    <inboundMessage type="KafkaRecord" connection="kafka1" topic="text-configured-serde-in">
+                        <key>conf-serde-base-1</key>
+                        <value>configured serde record value</value>
+                        <headers/>
+                    </inboundMessage>
+                    <diff storage="receivedMessages">
+                        <insert key="msg-0" type="KafkaRecord" topic="text-configured-serde-in">
+                            <key>conf-serde-base-1</key>
+                            <value>configured serde record value</value>
+                            <headers type="org.springframework.util.LinkedMultiValueMap"/>
+                        </insert>
+                    </diff>
+                    <outboundMessage type="KafkaRecord" connection="monitor" topic="text-configured-serde-in">
+                        <key>conf-serde-base-1</key>
+                        <value>configured serde record value</value>
+                        <headers/>
+                    </outboundMessage>
+                </test>
+                <test type="Case" name="SUT to Framework">
+                    <bean>testBean</bean>
+                    <method>sendOutbound</method>
+                    <arg>textKafkaTemplate</arg>
+                    <arg>text-configured-serde-out</arg>
+                    <arg>conf-serde-base-1</arg>
+                    <arg>configured serde record value-processed</arg>
+                    <outboundMessage type="KafkaRecord" connection="kafka1" topic="text-configured-serde-out">
+                        <key>conf-serde-base-1</key>
+                        <value>configured serde record value-processed</value>
+                        <headers/>
+                    </outboundMessage>
+                    <outboundMessage type="KafkaRecord" connection="monitor" topic="text-configured-serde-out">
+                        <key>conf-serde-base-1</key>
+                        <value>configured serde record value-processed</value>
+                        <headers/>
+                    </outboundMessage>
+                </test>
+            </test>
+        </test>
         <test type="Container" name="Default (no config)">
             <test type="Container" name="Base">
                 <test type="Case" name="Framework to SUT">
@@ -1908,7 +2072,7 @@ b25UZXN0RHRv</__TypeId__>
                 <headers/>
             </inboundMessage>
             <result type="IllegalArgumentException">
-                <message>No adapter from [java.util.ArrayList] to [java.nio.ByteBuffer] under config [KafkaComponentProperties]. Known adapters: [io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaDeserializerToRecordPartDeserializerAdapter [org.apache.kafka.common.serialization.Deserializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaSerializerToRecordPartSerializerAdapter [org.apache.kafka.common.serialization.Serializer -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.serde.codec.SerdeCodecDeserializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.serde.codec.SerdeCodecSerializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.lang.Object/java.nio.ByteBuffer]]</message>
+                <message>No adapter from [java.util.ArrayList] to [java.nio.ByteBuffer] under config [KafkaComponentProperties]. Known adapters: [io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaDeserializerToRecordPartDeserializerAdapter [org.apache.kafka.common.serialization.Deserializer -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaSerdeToRecordPartDeserializerAdapter [org.apache.kafka.common.serialization.Serde -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaSerdeToRecordPartSerializerAdapter [org.apache.kafka.common.serialization.Serde -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.kafka.serde.adapter.KafkaSerializerToRecordPartSerializerAdapter [org.apache.kafka.common.serialization.Serializer -> java.lang.Object/java.nio.ByteBuffer], io.github.dimkich.integration.testing.serde.codec.SerdeCodecDeserializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.nio.ByteBuffer/java.lang.Object], io.github.dimkich.integration.testing.serde.codec.SerdeCodecSerializerAdapter [io.github.dimkich.integration.testing.serde.codec.SerdeCodec -> java.lang.Object/java.nio.ByteBuffer]]</message>
             </result>
         </test>
         <test type="Container" name="Transactions">

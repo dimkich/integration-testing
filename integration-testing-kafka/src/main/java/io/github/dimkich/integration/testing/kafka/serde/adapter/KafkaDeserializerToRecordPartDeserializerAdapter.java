@@ -1,10 +1,11 @@
 package io.github.dimkich.integration.testing.kafka.serde.adapter;
 
+import io.github.dimkich.integration.testing.kafka.config.KafkaComponentProperties;
+import io.github.dimkich.integration.testing.kafka.serde.KafkaComponentRole;
 import io.github.dimkich.integration.testing.kafka.serde.KafkaSerdeContext;
 import io.github.dimkich.integration.testing.serde.ComponentRole;
 import io.github.dimkich.integration.testing.serde.TestSerdeAdapter;
 import io.github.dimkich.integration.testing.serde.TestSerdeConverter;
-import io.github.dimkich.integration.testing.serde.TestSerdeProperties;
 import lombok.Getter;
 import org.apache.kafka.common.serialization.Deserializer;
 import org.springframework.lang.Nullable;
@@ -20,7 +21,7 @@ import java.nio.ByteBuffer;
 @SuppressWarnings("rawtypes")
 public class KafkaDeserializerToRecordPartDeserializerAdapter
         implements TestSerdeAdapter<Deserializer, ByteBuffer, Object, KafkaSerdeContext, ComponentRole,
-        TestSerdeProperties> {
+        KafkaComponentProperties> {
 
     private final Class<Deserializer> sourceClass = Deserializer.class;
 
@@ -30,13 +31,15 @@ public class KafkaDeserializerToRecordPartDeserializerAdapter
 
     private final Class<KafkaSerdeContext> contextClass = KafkaSerdeContext.class;
 
-    private final Class<TestSerdeProperties> propertiesClass = TestSerdeProperties.class;
+    private final Class<KafkaComponentProperties> propertiesClass = KafkaComponentProperties.class;
 
     @Override
     @Nullable
     public TestSerdeConverter<ByteBuffer, Object, KafkaSerdeContext> adapt(
-            Deserializer source, TestSerdeProperties properties, Class<ByteBuffer> inputClass,
+            Deserializer source, KafkaComponentProperties properties, Class<ByteBuffer> inputClass,
             Class<Object> outputClass, Class<KafkaSerdeContext> contextClass, @Nullable ComponentRole role) {
+        KafkaSerdeConfigurer.configure(source, properties.getProperties(), properties.getType(),
+                properties.getBeanRef(), KafkaComponentRole.KEY == role);
         return TestSerdeConverter.of(inputClass, outputClass, KafkaSerdeContext.class,
                 (input, context) -> source.deserialize(context.getTopic(), context.getHeaders(),
                         TestSerdeConverter.toByteArray(input)));

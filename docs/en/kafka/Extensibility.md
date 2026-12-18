@@ -169,6 +169,10 @@ connections:
       acks: all
 ```
 
+Properties of a native `Serializer`/`Deserializer`/`Serde` configured by a fully qualified class
+name in `type` are passed through `properties` in the `serializer`/`deserializer` settings (not in
+`connections.<name>.properties`) — see [Serde](Serde.md).
+
 Custom message subtypes
 -----------------------
 

@@ -7,16 +7,18 @@ import lombok.Data;
 import org.springframework.util.StringUtils;
 
 import java.lang.reflect.Type;
+import java.util.Map;
 
 /**
  * Kafka record-level serde configuration: the base settings for the {@code value}, {@code key}
  * and {@code headers} components.
  * <p>
  * The record-level fields ({@code type}, {@code beanRef}, {@code targetClass},
- * {@code objectMapperRef} and the Spring Kafka type-info settings) are a base for every
- * component: {@link #prepare(PropertyInheritanceMerger)} merges them into the components when
- * the configuration is loaded, and a component overrides the fields it defines itself. There is
- * no record-level converter: the record is assembled strictly from the three components.
+ * {@code objectMapperRef}, {@code properties} and the Spring Kafka type-info settings) are a
+ * base for every component: {@link #prepare(PropertyInheritanceMerger)} merges them into the
+ * components when the configuration is loaded, and a component overrides the fields it defines
+ * itself. There is no record-level converter: the record is assembled strictly from the three
+ * components.
  * <p>
  * The {@code headers} component is typed as {@link KafkaHeaderComponentProperties}: a projection
  * of the core source interfaces without the binary envelope, so {@code binary-envelope} cannot be
@@ -43,6 +45,7 @@ public class RecordProperties {
     private Boolean addTypeInfoHeaders;
     private Boolean useTypeInfoHeaders;
     private String trustedPackages;
+    private Map<String, Object> properties;
 
     /**
      * Materializes the components and merges the record-level base into each of them; a

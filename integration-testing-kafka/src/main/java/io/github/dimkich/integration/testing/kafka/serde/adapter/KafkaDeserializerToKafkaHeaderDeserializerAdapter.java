@@ -39,6 +39,8 @@ public class KafkaDeserializerToKafkaHeaderDeserializerAdapter
             Deserializer source, KafkaHeaderProperties properties, Class<Headers> inputClass,
             Class<MultiValueMap> outputClass, Class<TestSerdeContext> contextClass,
             @Nullable ComponentRole role) {
+        KafkaSerdeConfigurer.configure(source, properties.getProperties(), properties.getType(),
+                properties.getBeanRef(), false);
         TestSerdeConverter<ByteBuffer, Object, TestSerdeContext> bytes =
                 TestSerdeConverter.of(ByteBuffer.class, Object.class, TestSerdeContext.class,
                         (input, context) -> source.deserialize(null, null, TestSerdeConverter.toByteArray(input)));

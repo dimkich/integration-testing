@@ -19,7 +19,8 @@
  * <p>{@link io.github.dimkich.integration.testing.kafka.serde.KafkaRecordSerdeFactory}
  * assembles the record converter from the key, value and headers components, resolving each
  * of them through the core serde pipeline. The {@code adapter} package adapts native Kafka
- * {@code Serializer}/{@code Deserializer} beans to serde converters, {@code provider} contains
+ * {@code Serializer}/{@code Deserializer}/{@code Serde} beans to serde converters and applies
+ * {@code configure(Map)} properties to FQCN sources, {@code provider} contains
  * the record-level {@code spring-json} and {@code spring-xml} providers,
  * {@link io.github.dimkich.integration.testing.kafka.serde.KafkaHeaderSerializerConverterFactory}
  * and

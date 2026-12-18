@@ -169,6 +169,10 @@ connections:
       acks: all
 ```
 
+Свойства нативного `Serializer`/`Deserializer`/`Serde`, заданного полным именем класса в `type`,
+передаются через `properties` в настройке `serializer`/`deserializer` (а не в
+`connections.<имя>.properties`) — см. [Serde](Serde.md).
+
 Свои подтипы сообщений
 ----------------------
 

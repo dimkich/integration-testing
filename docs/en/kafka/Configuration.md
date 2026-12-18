@@ -93,9 +93,15 @@ Kafka specifics only:
 | Field                       | Description                                                                   |
 |-----------------------------|-------------------------------------------------------------------------------|
 | `key` / `value` / `headers` | separate Serde settings for key, value and headers                            |
+| `properties`                | `configure(Map)` parameters for an FQCN source (`type` with a dot)            |
 | `add-type-info-headers`     | `spring-json`/`spring-xml`: add the type to headers during serialization      |
 | `use-type-info-headers`     | `spring-json`/`spring-xml`: read the type from headers during deserialization |
 | `trusted-packages`          | `spring-json`/`spring-xml`: packages allowed for type resolution (`*` — all)  |
+
+`properties` are inherited and merged by key across global → connection → topic → record → part. They
+belong to the serializer/deserializer/`Serde`, not to Kafka clients; use
+`connections.<name>.properties` for client properties. With `bean-ref`, `properties` are not applied
+(validation error).
 
 The `spring-json` and `spring-xml` providers can be applied to individual parts as well: in
 `key`/`value` they work as Spring `JsonSerializer`/`JsonDeserializer` (`__KeyTypeId__` for the key),
@@ -115,6 +121,8 @@ bean, a standard mapper is created, so a separate bean is optional.
 | `type` (provider) + `value`                                                   | allowed: the base fills the undefined part fields (e.g. `binary-envelope`)               |
 | `bean-ref` + `type` at one level                                              | forbidden: mutually exclusive ways to select the source                                  |
 | `bean-ref` or fully qualified class name + `target-class`/`object-mapper-ref` | forbidden: these fields are not applied to them                                          |
+| `properties` + `bean-ref`                                                     | forbidden: an existing bean is not reconfigured                                          |
+| fully qualified class name in `type` + `properties`                           | allowed: `properties` are passed to `configure`                                          |
 | `binary-envelope` in the whole-record `serializer`/`deserializer`             | forbidden: the envelope is applied to parts only (`key`/`value`)                         |
 
 An invalid combination fails at context startup, for example:

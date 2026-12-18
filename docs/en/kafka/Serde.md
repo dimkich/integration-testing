@@ -25,11 +25,11 @@ This is enough for a quick start and text messages.
 Two configuration styles
 ------------------------
 
-**Record base.** The record-level fields `type`, `bean-ref`, `target-class`, `object-mapper-ref`
-and the `spring-json`/`spring-xml` settings are a base for all parts: when the configuration is
-loaded they are merged into the `value`, `key` and `headers` components, and a value configured
-in a component overrides the base. When the base does not define a format, the parts use the
-defaults: `key` and `value` are strings, `headers` are plain.
+**Record base.** The record-level fields `type`, `bean-ref`, `target-class`, `object-mapper-ref`,
+`properties` and the `spring-json`/`spring-xml` settings are a base for all parts: when the
+configuration is loaded they are merged into the `value`, `key` and `headers` components, and a value
+configured in a component overrides the base. When the base does not define a format, the parts use
+the defaults: `key` and `value` are strings, `headers` are plain.
 
 ```yaml
 "order-out":
@@ -73,9 +73,9 @@ record and as parts; the table lists their roles:
 | fully qualified class name               | record and parts | the class is created and used as is                                                                                 |
 | `bean-ref`                               | record and parts | a ready Spring bean is used as is                                                                                   |
 
-At the record level, `type`/`bean-ref` may also point to a native Kafka `Serializer`/`Deserializer`:
-after the merge it becomes the serde of every part, unless the part is overridden by its own
-configuration.
+At the record level, `type`/`bean-ref` may also point to a native Kafka `Serializer`/`Deserializer`
+or `Serde` (for `Serde` its `serializer()` and `deserializer()` are used): after the merge it becomes
+the serde of every part, unless the part is overridden by its own configuration.
 
 `spring-json`/`spring-xml` can be applied to individual parts as well: in `key`/`value` they work as
 `JsonSerializer`/`JsonDeserializer` (`__KeyTypeId__` for the key, `__TypeId__` for the value), and in
@@ -90,6 +90,36 @@ can be added only to the `key`/`value` parts: a core provider (`json`/`xml`/…)
 supported: to wrap the value, configure the envelope on `value` (for example,
 `value: {binary-envelope: ...}` together with the record-level `type: json`). `binary-envelope`
 is not supported for `headers`: headers are serialized per value.
+
+Passing parameters to a native serializer (`properties`)
+--------------------------------------------------------
+
+For a source configured by a fully qualified class name in `type`, parameters can be passed to
+`configure`:
+
+```yaml
+integration:
+  testing:
+    kafka:
+      connections:
+        platform:
+          serializer:
+            type: com.example.serde.CustomSerializer
+            properties:
+              custom.format: JSON
+              custom.types: com.example.Letter
+```
+
+`properties` can be set at any Serde configuration level — globally, on a connection, topic, record
+or individual part (`key`/`value`/`headers`). Maps are inherited and merged by key, a child value
+wins; `deserializer` is configured separately. Keys containing dots are passed to `configure` as is.
+
+The parameters apply only to an FQCN source (`type` with a dot): `Serializer`/`Deserializer` receive
+`configure(Map, boolean)`, `Serde` receives its `configure`, `Configurable` or a source with a
+single-argument `configure(Map)` receives the matching call. `isKey` is `true` for `key` and `false`
+for `value`/`headers`. A `bean-ref` source is not reconfigured — the bean belongs to the application
+and is already configured by it. Named providers (`spring-json`/`spring-xml`, etc.) use their own
+settings.
 
 The `spring-json` and `spring-xml` settings
 -------------------------------------------
@@ -201,6 +231,18 @@ topics:
   "custom-in":
     serializer:
       bean-ref: myCustomRecordSerializer
+
+  # A ready Serde bean
+  "serde-in":
+    serializer:
+      bean-ref: customSerde
+
+  # FQCN with configure parameters
+  "configured-in":
+    serializer:
+      type: com.example.serde.CustomSerializer
+      properties:
+        custom.format: JSON
 ```
 
 If you need a custom format

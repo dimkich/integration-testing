@@ -74,6 +74,62 @@ integration:
               deserializer:
                 bean-ref: textStringDeserializer
 
+            "text-serde-record-in":
+              serializer:
+                value:
+                  bean-ref: textStringSerde
+            "text-serde-record-out":
+              deserializer:
+                value:
+                  bean-ref: textStringSerde
+
+            "text-configured-in":
+              serializer:
+                properties:
+                  test.marker: configured
+                value:
+                  type: io.github.dimkich.integration.testing.kafka.serde.text.ConfiguredStringSerializer
+                  properties:
+                    test.isKey: "false"
+            "text-configured-out":
+              deserializer:
+                properties:
+                  test.marker: configured
+                value:
+                  type: io.github.dimkich.integration.testing.kafka.serde.text.ConfiguredStringDeserializer
+                  properties:
+                    test.isKey: "false"
+
+            "text-configured-key-in":
+              serializer:
+                key:
+                  type: io.github.dimkich.integration.testing.kafka.serde.text.ConfiguredStringSerializer
+                  properties:
+                    test.marker: configured
+                    test.isKey: "true"
+            "text-configured-key-out":
+              deserializer:
+                key:
+                  type: io.github.dimkich.integration.testing.kafka.serde.text.ConfiguredStringDeserializer
+                  properties:
+                    test.marker: configured
+                    test.isKey: "true"
+
+            "text-configured-serde-in":
+              serializer:
+                value:
+                  type: io.github.dimkich.integration.testing.kafka.serde.text.ConfiguredStringSerde
+                  properties:
+                    test.marker: configured
+                    test.isKey: "false"
+            "text-configured-serde-out":
+              deserializer:
+                value:
+                  type: io.github.dimkich.integration.testing.kafka.serde.text.ConfiguredStringSerde
+                  properties:
+                    test.marker: configured
+                    test.isKey: "false"
+
             "error-in":
               serializer:
                 type: java.util.ArrayList

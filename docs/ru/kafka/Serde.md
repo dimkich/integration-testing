@@ -25,7 +25,7 @@
 Две схемы настройки
 -------------------
 
-**База записи.** Поля `type`, `bean-ref`, `target-class`, `object-mapper-ref` и настройки
+**База записи.** Поля `type`, `bean-ref`, `target-class`, `object-mapper-ref`, `properties` и настройки
 `spring-json`/`spring-xml` на уровне записи — это база для всех частей: при загрузке
 конфигурации они вливаются в компоненты `value`, `key` и `headers`, а заданное в компоненте
 значение перекрывает базу. Если база не задаёт формат, части используют значения по умолчанию:
@@ -72,8 +72,9 @@
 | полное имя класса                        | запись и части | указанный класс создаётся и используется как есть                                                                          |
 | `bean-ref`                               | запись и части | готовый Spring-бин используется как есть                                                                                   |
 
-На уровне записи в `type`/`bean-ref` можно указать и нативный Kafka `Serializer`/`Deserializer`:
-после мержа он станет serde всех частей, если часть не перекрыта своей конфигурацией.
+На уровне записи в `type`/`bean-ref` можно указать и нативный Kafka `Serializer`/`Deserializer` или
+`Serde` (для `Serde` используются его `serializer()` и `deserializer()`): после мержа он станет
+serde всех частей, если часть не перекрыта своей конфигурацией.
 
 `spring-json`/`spring-xml` можно применять и к отдельным частям: в `key`/`value` он работает как
 `JsonSerializer`/`JsonDeserializer` (в `key` пишется `__KeyTypeId__`, в `value` — `__TypeId__`),
@@ -88,6 +89,36 @@
 не поддерживается: чтобы обернуть значение, задайте конверт в `value` (например,
 `value: {binary-envelope: ...}` рядом с `type: json` на уровне записи). В `headers` конверт
 не поддерживается: заголовки сериализуются по значению.
+
+Передача параметров в нативный сериализатор (`properties`)
+-----------------------------------------------------------
+
+Для источника, заданного полным именем класса в `type`, можно передать параметры в `configure`:
+
+```yaml
+integration:
+  testing:
+    kafka:
+      connections:
+        platform:
+          serializer:
+            type: com.example.serde.CustomSerializer
+            properties:
+              custom.format: JSON
+              custom.types: com.example.Letter
+```
+
+`properties` можно задавать на любом уровне настройки Serde — глобально, на подключении, топике,
+записи или отдельной части (`key`/`value`/`headers`). Карты наследуются и мержатся по ключам,
+значение дочернего уровня побеждает; `deserializer` настраивается отдельно. Ключи с точкой
+передаются в `configure` как есть.
+
+Параметры применяются только к FQCN-источнику (`type` с точкой): для `Serializer`/`Deserializer`
+вызывается `configure(Map, boolean)`, для `Serde` — его `configure`, для `Configurable` или
+источника с одноаргументным `configure(Map)` — соответствующий вызов. Флаг `isKey` равен `true`
+для `key` и `false` для `value`/`headers`. Для `bean-ref` `configure` не вызывается — бин
+принадлежит приложению и уже настроен им. Именованные провайдеры (`spring-json`/`spring-xml` и
+т.п.) используют собственные поля настройки.
 
 Настройки `spring-json` и `spring-xml`
 --------------------------------------
@@ -199,6 +230,18 @@ topics:
   "custom-in":
     serializer:
       bean-ref: myCustomRecordSerializer
+
+  # Готовый бин Serde
+  "serde-in":
+    serializer:
+      bean-ref: customSerde
+
+  # FQCN с параметрами configure
+  "configured-in":
+    serializer:
+      type: com.example.serde.CustomSerializer
+      properties:
+        custom.format: JSON
 ```
 
 Если нужен свой формат

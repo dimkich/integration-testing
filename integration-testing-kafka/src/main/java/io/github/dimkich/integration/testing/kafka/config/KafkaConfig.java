@@ -71,8 +71,12 @@ import java.util.stream.Collectors;
 
         KafkaSerializerToRecordPartSerializerAdapter.class,
         KafkaDeserializerToRecordPartDeserializerAdapter.class,
+        KafkaSerdeToRecordPartSerializerAdapter.class,
+        KafkaSerdeToRecordPartDeserializerAdapter.class,
         KafkaSerializerToKafkaHeaderSerializerAdapter.class,
         KafkaDeserializerToKafkaHeaderDeserializerAdapter.class,
+        KafkaSerdeToKafkaHeaderSerializerAdapter.class,
+        KafkaSerdeToKafkaHeaderDeserializerAdapter.class,
         KafkaHeaderMapperToKafkaHeaderSerializerAdapter.class,
         KafkaHeaderMapperToKafkaHeaderDeserializerAdapter.class,
         TestSerdeConverterToKafkaHeaderSerializerAdapter.class,

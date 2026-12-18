@@ -51,6 +51,7 @@ public class SerdeRoleCollector {
     private final String path;
     private SourceDesc source;
     private final List<String> optionNames = new ArrayList<>();
+    private final List<String> typeOptionNames = new ArrayList<>();
     private DecoratorDesc decorator;
 
     /**
@@ -96,6 +97,16 @@ public class SerdeRoleCollector {
     }
 
     /**
+     * Registers an option applied only to a source configured in {@code type} (a named provider
+     * or a fully qualified class name). Such an option has no effect with a bean reference.
+     *
+     * @param propertyName the configuration field holding the option
+     */
+    public void addTypeOption(String propertyName) {
+        typeOptionNames.add(propertyName);
+    }
+
+    /**
      * Registers a decorator that requires a source to wrap.
      *
      * @param propertyName the configuration field holding the decorator
@@ -117,12 +128,29 @@ public class SerdeRoleCollector {
                     "Field '%s' has no effect when '%s' %s: these fields are applied only to a provider.",
                     String.join("'/'", optionNames), source.propertyName(), source.condition())));
         }
+        if (!typeOptionNames.isEmpty() && !isTypeSource()) {
+            String options = String.join("'/'", typeOptionNames);
+            if (source == null) {
+                throw new IllegalArgumentException(message(String.format(
+                        "Field '%s' has no effect without a source: these fields are applied only to a "
+                                + "source in 'type'.",
+                        options)));
+            }
+            throw new IllegalArgumentException(message(String.format(
+                    "Field '%s' has no effect when '%s' %s: these fields are applied only to a source "
+                            + "in 'type'.",
+                    options, source.propertyName(), source.condition())));
+        }
         if (decorator != null && source == null) {
             throw new IllegalArgumentException(message(String.format(
                     "Field '%s' has no effect without a source at the same config level: %s, "
                             + "and there is no source to resolve. Put it next to the source it should wrap.",
                     decorator.propertyName(), decorator.description())));
         }
+    }
+
+    private boolean isTypeSource() {
+        return source != null && "type".equals(source.propertyName());
     }
 
     private void registerSource(SourceDesc newSource) {

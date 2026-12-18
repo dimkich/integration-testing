@@ -64,4 +64,40 @@ public class TextProcessor {
         receivedMessageStorage.storeReceived("text-default-in", key, payload, headers);
     }
 
+    @KafkaListener(topics = "text-serde-record-in", groupId = "text-serde-record-group",
+            containerFactory = "textListenerContainerFactory")
+    public void listenSerdeRecord(@Payload(required = false) String payload,
+                                  @Header(name = KafkaHeaders.RECEIVED_KEY, required = false) String key,
+                                  @Headers Map<String, Object> headers) {
+        log.debug("listenSerdeRecord: received [key={}, payload={}]", key, payload);
+        receivedMessageStorage.storeReceived("text-serde-record-in", key, payload, headers);
+    }
+
+    @KafkaListener(topics = "text-configured-in", groupId = "text-configured-group",
+            containerFactory = "textListenerContainerFactory")
+    public void listenConfigured(@Payload(required = false) String payload,
+                                 @Header(name = KafkaHeaders.RECEIVED_KEY, required = false) String key,
+                                 @Headers Map<String, Object> headers) {
+        log.debug("listenConfigured: received [key={}, payload={}]", key, payload);
+        receivedMessageStorage.storeReceived("text-configured-in", key, payload, headers);
+    }
+
+    @KafkaListener(topics = "text-configured-key-in", groupId = "text-configured-key-group",
+            containerFactory = "textListenerContainerFactory")
+    public void listenConfiguredKey(@Payload(required = false) String payload,
+                                    @Header(name = KafkaHeaders.RECEIVED_KEY, required = false) String key,
+                                    @Headers Map<String, Object> headers) {
+        log.debug("listenConfiguredKey: received [key={}, payload={}]", key, payload);
+        receivedMessageStorage.storeReceived("text-configured-key-in", key, payload, headers);
+    }
+
+    @KafkaListener(topics = "text-configured-serde-in", groupId = "text-configured-serde-group",
+            containerFactory = "textListenerContainerFactory")
+    public void listenConfiguredSerde(@Payload(required = false) String payload,
+                                      @Header(name = KafkaHeaders.RECEIVED_KEY, required = false) String key,
+                                      @Headers Map<String, Object> headers) {
+        log.debug("listenConfiguredSerde: received [key={}, payload={}]", key, payload);
+        receivedMessageStorage.storeReceived("text-configured-serde-in", key, payload, headers);
+    }
+
 }

@@ -6,6 +6,8 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.header.Headers;
+import org.apache.kafka.common.serialization.Serde;
+import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
@@ -146,6 +148,10 @@ public class TextSerDeConfig {
         return new StringDeserializer();
     }
 
+    @Bean
+    public Serde<String> textStringSerde() {
+        return Serdes.serdeFrom(new StringSerializer(), new StringDeserializer());
+    }
 
     @Bean
     public KafkaAdmin.NewTopics topics() {
@@ -154,6 +160,10 @@ public class TextSerDeConfig {
                 topic("text-parts-in"), topic("text-parts-out"),
                 topic("text-native-in"), topic("text-native-out"),
                 topic("text-string-record-in"), topic("text-string-record-out"),
+                topic("text-serde-record-in"), topic("text-serde-record-out"),
+                topic("text-configured-in"), topic("text-configured-out"),
+                topic("text-configured-key-in"), topic("text-configured-key-out"),
+                topic("text-configured-serde-in"), topic("text-configured-serde-out"),
                 topic("text-default-in"), topic("text-default-out")
         );
     }

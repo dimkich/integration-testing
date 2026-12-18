@@ -40,6 +40,8 @@ public class KafkaSerializerToKafkaHeaderSerializerAdapter
             Serializer source, KafkaHeaderProperties properties, Class<MultiValueMap> inputClass,
             Class<Headers> outputClass, Class<TestSerdeContext> contextClass,
             @Nullable ComponentRole role) {
+        KafkaSerdeConfigurer.configure(source, properties.getProperties(), properties.getType(),
+                properties.getBeanRef(), false);
         TestSerdeConverter<Object, ByteBuffer, TestSerdeContext> bytes =
                 TestSerdeConverter.of(Object.class, ByteBuffer.class, TestSerdeContext.class,
                         (input, context) -> TestSerdeConverter.wrap(source.serialize(null, null, input)));
