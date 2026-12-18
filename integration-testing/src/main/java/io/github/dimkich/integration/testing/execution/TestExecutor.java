@@ -59,11 +59,6 @@ public class TestExecutor {
      */
     private static boolean testsTempDirCleared = false;
     /**
-     * Available argument matchers by expected argument class.
-     */
-    private static final Map<Class<?>, StubArgMatcher> ARG_MATCHERS =
-            Map.of(AnyArg.class, AnyArg.INSTANCE);
-    /**
      * Invoker used to resolve beans and invoke their methods during test execution.
      */
     private final BeanMethodInvoker beanMethodInvoker;
@@ -104,6 +99,10 @@ public class TestExecutor {
      * Service for comparing stub arguments during stub call matching.
      */
     private final ObjectComparisonService objectComparisonService;
+    /**
+     * Active registry of regular stub calls indexed by stub name and method.
+     */
+    private final StubCallRegistry stubCallRegistry;
     /**
      * Service for initializing and cleaning up test state before and after tests.
      */
@@ -217,6 +216,7 @@ public class TestExecutor {
      * @throws Exception if an error occurs during initialization
      */
     private void beforeConsumer(Test t) throws Exception {
+        stubCallRegistry.add(t);
         if (t.getParentTest() == null) {
             lastTest = executionListener.findLastTest(t);
             testsDir = null;
@@ -314,6 +314,7 @@ public class TestExecutor {
         testConverters.forEach(c -> c.convertNoException(test));
         TestTimings.stop("case.run.converters", convertersStart);
         long postStart = TestTimings.start();
+        stubCallRegistry.removeUnused(test);
         test.removeUnusedStubCalls();
         if (test.getOutboundMessages() != null) {
             test.setOutboundMessages(alignActualToExpected(expectedOutboundMessages, test.getOutboundMessages()));
@@ -369,21 +370,25 @@ public class TestExecutor {
      */
     private void afterConsumer(Test t) throws Exception {
         Failure failures = new Failure();
-        failures.run(() -> initializationService.afterTest(t));
-        for (AfterTest afterTest : afterTests) {
-            failures.run(() -> afterTest.after(t));
-        }
-        failures.throwIfFailed();
-        if (t.getParentTest() == null) {
-            assertion.afterTests(t);
+        try {
+            failures.run(() -> initializationService.afterTest(t));
+            for (AfterTest afterTest : afterTests) {
+                failures.run(() -> afterTest.after(t));
+            }
+            failures.throwIfFailed();
+            if (t.getParentTest() == null) {
+                assertion.afterTests(t);
+            }
+        } finally {
+            stubCallRegistry.remove(t);
         }
     }
 
     /**
-     * Searches for a stub call matching the specified criteria in the test hierarchy.
+     * Searches for a stub call matching the specified criteria in the active stub map.
      * <p>
-     * The search traverses the test hierarchy from the current test up to the root,
-     * looking for a StubCall that matches the given stub name, method name, and arguments.
+     * The map looks for a StubCall with the given stub name and method name, checking blocks
+     * from the current test up to the root and preserving declaration order inside each test.
      * Arguments are compared with {@link ObjectComparisonService} unless argument matching is
      * disabled for the stub call. The first matching stub call found is returned and marked as used.
      *
@@ -393,21 +398,21 @@ public class TestExecutor {
      * @return the matching StubCall if found, or null if no match is found
      */
     public StubCall search(String stubName, String method, List<Object> args) {
-        StubCall result = test.getParentsAndItselfDesc()
-                .flatMap(t -> t.getStubCall().stream())
-                .filter(stub -> matches(stub, stubName, method, args))
-                .findFirst()
-                .orElse(null);
-        if (result != null) {
-            result.setUsed(true);
+        List<StubCall> stubCalls = stubCallRegistry.get(stubName, method);
+        if (stubCalls == null) {
+            return null;
         }
-        return result;
+        for (int i = stubCalls.size() - 1; i >= 0; i--) {
+            StubCall stubCall = stubCalls.get(i);
+            if (matchesArguments(stubCall, args)) {
+                stubCall.setUsed(true);
+                return stubCall;
+            }
+        }
+        return null;
     }
 
-    private boolean matches(StubCall stub, String stubName, String method, List<Object> args) {
-        if (!Objects.equals(stub.getName(), stubName) || !Objects.equals(stub.getMethod(), method)) {
-            return false;
-        }
+    private boolean matchesArguments(StubCall stub, List<Object> args) {
         if (stub.isDisabled() || stub.isAnyArgs()) {
             return true;
         }
@@ -420,12 +425,12 @@ public class TestExecutor {
         }
         for (int i = 0; i < expected.size(); i++) {
             Object expectedArg = expected.get(i);
-            StubArgMatcher matcher = expectedArg == null ? null : ARG_MATCHERS.get(expectedArg.getClass());
-            if (matcher != null) {
-                if (!matcher.matches(args.get(i))) {
+            Object actualArg = args.get(i);
+            if (expectedArg instanceof StubArgMatcher matcher) {
+                if (!matcher.matches(actualArg)) {
                     return false;
                 }
-            } else if (!objectComparisonService.isEquals(expectedArg, args.get(i))) {
+            } else if (expectedArg != actualArg && !objectComparisonService.isEquals(expectedArg, actualArg)) {
                 return false;
             }
         }
@@ -442,6 +447,7 @@ public class TestExecutor {
      */
     public void addStubCall(StubCall stubCall) {
         test.getStubCall().add(stubCall);
+        stubCallRegistry.append(stubCall);
     }
 
     /**

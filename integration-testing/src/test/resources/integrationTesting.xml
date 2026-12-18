@@ -328,4 +328,62 @@
             <result>real no args</result>
         </test>
     </test>
+    <test type="Container" name="stubCall recording">
+        <test type="Case" name="recorded call is reused">
+            <bean>spyConverter</bean>
+            <method>convertTwice</method>
+            <arg type="Integer">1</arg>
+            <result>real 1,real 1</result>
+        </test>
+    </test>
+    <test type="Container" name="stubCall index order">
+        <stubCall name="converter" method="charge">
+            <arg type="BigDecimal">1</arg>
+            <result>parent first</result>
+        </stubCall>
+        <stubCall name="converter" method="charge">
+            <arg type="BigDecimal">1</arg>
+            <result>parent second</result>
+        </stubCall>
+        <test type="Case" name="parent declaration order">
+            <bean>converter</bean>
+            <method>charge</method>
+            <arg type="BigDecimal">1</arg>
+            <result>parent first</result>
+        </test>
+        <test type="Case" name="child overrides parent for same args">
+            <stubCall name="converter" method="charge">
+                <arg type="BigDecimal">1</arg>
+                <result>child result</result>
+            </stubCall>
+            <bean>converter</bean>
+            <method>charge</method>
+            <arg type="BigDecimal">1</arg>
+            <result>child result</result>
+        </test>
+        <test type="Case" name="child wildcard wins over parent exact">
+            <stubCall name="converter" method="charge" anyArgs="true">
+                <result>child wildcard</result>
+            </stubCall>
+            <bean>converter</bean>
+            <method>charge</method>
+            <arg type="BigDecimal">1</arg>
+            <result>child wildcard</result>
+        </test>
+        <test type="Case" name="child declaration order">
+            <stubCall name="converter" method="charge" anyArgs="true">
+                <result>child first wildcard</result>
+            </stubCall>
+            <stubCall name="converter" method="charge">
+                <arg type="BigDecimal">2</arg>
+                <result>child exact</result>
+            </stubCall>
+            <test type="Part" name="first wildcard wins">
+                <bean>converter</bean>
+                <method>charge</method>
+                <arg type="BigDecimal">2</arg>
+                <result>child first wildcard</result>
+            </test>
+        </test>
+    </test>
 </test>

@@ -3,104 +3,77 @@ package io.github.dimkich.integration.testing.web.dispatch;
 import io.github.dimkich.integration.testing.AfterTest;
 import io.github.dimkich.integration.testing.BeforeTest;
 import io.github.dimkich.integration.testing.Test;
+import io.github.dimkich.integration.testing.execution.StubMap;
 import io.github.dimkich.integration.testing.web.stub.WebStubCall;
-import io.github.dimkich.integration.testing.web.stub.WebStubRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
- * Registry of web stubs active for the current test-node scope.
+ * Registry of web stubs active for the current test nodes.
  * <p>
- * Exact-path stubs are grouped by request path; AntPath stubs, stubs with an empty path and stubs
- * without a request or URL are kept in a separate fallback queue. A test node adds its stubs on
- * {@link #before(Test)} and removes them on {@link #after(Test)}. Scopes are strictly nested,
- * so the stubs of one node always form a contiguous block at the tail of each queue. Matching
- * walks a queue from the tail, therefore the deepest node wins. Exact paths are matched before
- * the fallback queue.
- * <p>
- * The request criteria of a stub are compiled once, when the node starts. The map is mutated by
- * the test thread only, while requests are served by embedded server threads. The read-write
- * lock makes the hand-off explicit: mutations take the write lock, matching takes the read lock.
+ * Each test node validates and compiles its stubs once into an entry list. The node appends
+ * its entries in reverse declaration order to one shared stub map on {@link #before(Test)} and
+ * removes the same entries on {@link #after(Test)}. Exact paths are stored in the map by path
+ * and fallback stubs under a reserved key; lookup scans the list backward so child tests win
+ * over parents.
  */
 @Slf4j
 @RequiredArgsConstructor
 public class WebStubRegistry implements BeforeTest, AfterTest {
+    private static final String FALLBACK_KEY = "";
+
     private final WebStubMatcher matcher;
 
-    private final Map<String, ArrayDeque<RegisteredStub>> byPath = new HashMap<>();
-    private final ArrayDeque<RegisteredStub> fallback = new ArrayDeque<>();
-    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+    private final StubMap<String, Entry> stubs = new StubMap<>();
+    private final Map<Test, List<Entry>> active = new IdentityHashMap<>();
 
     /**
      * Adds the stubs of the given test node.
      * <p>
      * Stubs are validated and compiled before the map is touched, so a misconfigured stub fails
-     * the test without leaving partially added entries. Within one node stubs are inserted in
-     * reverse declaration order: matching walks the queue from the tail, which restores the XML
-     * order.
+     * the test without leaving partially added entries.
      *
      * @param test test node that is about to start
      */
     @Override
     public void before(Test test) {
-        List<WebStubCall> stubs = test.getWebStubCall();
-        if (stubs.isEmpty()) {
+        List<WebStubCall> webStubs = test.getWebStubCall();
+        if (webStubs.isEmpty()) {
             return;
         }
-        List<RegisteredStub> registered = new ArrayList<>(stubs.size());
-        for (WebStubCall stub : stubs) {
+        for (WebStubCall stub : webStubs) {
             stub.validate();
-            registered.add(new RegisteredStub(stub, WebStubCriteria.of(stub)));
         }
-        lock.writeLock().lock();
-        try {
-            for (int i = registered.size() - 1; i >= 0; i--) {
-                add(registered.get(i));
-            }
-        } finally {
-            lock.writeLock().unlock();
+        List<Entry> entries = new ArrayList<>(webStubs.size());
+        for (WebStubCall stub : webStubs) {
+            entries.add(new Entry(stub, WebStubCriteria.of(stub)));
         }
-        log.trace("Added {} web stubs of {}", stubs.size(), test.getFullName());
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            Entry entry = entries.get(i);
+            stubs.addLast(key(entry), entry);
+        }
+        active.put(test, entries);
+        log.trace("Added {} web stubs of {}", webStubs.size(), test.getFullName());
     }
 
     /**
      * Removes the stubs added by the given test node.
-     * <p>
-     * The node's block is at the tail of each queue: all nested scopes have already been
-     * removed. The tail is checked by identity against the node declarations, so a node whose
-     * {@code before} did not run cannot remove its parent's stubs.
      *
      * @param test test node that has just finished
      */
     @Override
     public void after(Test test) {
-        List<WebStubCall> stubs = test.getWebStubCall();
-        if (stubs.isEmpty()) {
+        List<Entry> entries = active.remove(test);
+        if (entries == null) {
             return;
         }
-        lock.writeLock().lock();
-        try {
-            for (WebStubCall stub : stubs) {
-                ArrayDeque<RegisteredStub> queue = queue(stub);
-                if (queue == null) {
-                    continue;
-                }
-                RegisteredStub last;
-                while ((last = queue.peekLast()) != null && containsIdentity(stubs, last.call())) {
-                    queue.removeLast();
-                }
-            }
-            byPath.values().removeIf(ArrayDeque::isEmpty);
-        } finally {
-            lock.writeLock().unlock();
+        for (Entry entry : entries) {
+            stubs.remove(key(entry), entry);
         }
     }
 
@@ -111,22 +84,19 @@ public class WebStubRegistry implements BeforeTest, AfterTest {
      * @return matching stub or {@code null}
      */
     public WebStubCall find(WebExchange exchange) {
-        lock.readLock().lock();
-        try {
-            WebStubCall stub = find(exchange, byPath.get(exchange.path()));
-            return stub == null ? find(exchange, fallback) : stub;
-        } finally {
-            lock.readLock().unlock();
+        WebStubCall stub = find(exchange, stubs.get(exchange.path()));
+        if (stub == null) {
+            stub = find(exchange, stubs.get(FALLBACK_KEY));
         }
+        return stub;
     }
 
-    private WebStubCall find(WebExchange exchange, ArrayDeque<RegisteredStub> queue) {
-        if (queue == null) {
+    private WebStubCall find(WebExchange exchange, List<Entry> entries) {
+        if (entries == null) {
             return null;
         }
-        Iterator<RegisteredStub> iterator = queue.descendingIterator();
-        while (iterator.hasNext()) {
-            RegisteredStub entry = iterator.next();
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            Entry entry = entries.get(i);
             if (matcher.matches(entry.criteria(), exchange)) {
                 entry.call().markUsed();
                 return entry.call();
@@ -135,48 +105,11 @@ public class WebStubRegistry implements BeforeTest, AfterTest {
         return null;
     }
 
-    private ArrayDeque<RegisteredStub> queue(WebStubCall stub) {
-        String path = exactPath(stub);
-        return path == null ? fallback : byPath.get(path);
+    private static String key(Entry entry) {
+        String path = entry.criteria().exactPath();
+        return path == null ? FALLBACK_KEY : path;
     }
 
-    private void add(RegisteredStub stub) {
-        String path = stub.criteria().exactPath();
-        if (path == null) {
-            fallback.addLast(stub);
-            return;
-        }
-        byPath.computeIfAbsent(path, key -> new ArrayDeque<>()).addLast(stub);
-    }
-
-    /**
-     * Returns the exact request path of a stub, or {@code null} when the stub belongs to the
-     * fallback queue: it has no request, no URL, an empty path or an AntPath pattern.
-     */
-    private String exactPath(WebStubCall stub) {
-        WebStubRequest request = stub.getRequest();
-        if (stub.isAnyArgs() || request == null || request.getUrl() == null) {
-            return null;
-        }
-        String path = request.getUrl().getPath();
-        if (path == null || path.isEmpty() || PathPattern.isPattern(path)) {
-            return null;
-        }
-        return path;
-    }
-
-    private static boolean containsIdentity(List<WebStubCall> stubs, WebStubCall candidate) {
-        if (candidate == null) {
-            return false;
-        }
-        for (WebStubCall stub : stubs) {
-            if (stub == candidate) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private record RegisteredStub(WebStubCall call, WebStubCriteria criteria) {
+    private record Entry(WebStubCall call, WebStubCriteria criteria) {
     }
 }
