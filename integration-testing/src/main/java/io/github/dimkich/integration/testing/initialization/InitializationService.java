@@ -1,28 +1,23 @@
 package io.github.dimkich.integration.testing.initialization;
 
 import io.github.dimkich.integration.testing.Test;
+import io.github.dimkich.integration.testing.execution.TestHookRunner;
 import io.github.dimkich.integration.testing.util.Failure;
-import io.github.dimkich.integration.testing.util.TestTimings;
 import org.springframework.stereotype.Service;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class InitializationService {
     private final Map<Class<? extends TestInit>, InitStateBuilder<TestInit, ?>> inits;
+    private final InitializationPlan plan;
 
-    @SuppressWarnings("unchecked")
     public InitializationService(List<InitSetup<? extends TestInit,
-            ? extends TestInitState<?>>> initSetups) {
-        this.inits = initSetups.stream()
-                .sorted()
-                .collect(Collectors.toMap(InitSetup::getTestCaseInitClass,
-                        is -> new InitStateBuilder<>((InitSetup<TestInit, ?>) is),
-                        (v1, v2) -> v2, LinkedHashMap::new));
+            ? extends TestInitState<?>>> initSetups, TestHookRunner testHookRunner) {
+        this.plan = new InitializationPlan(initSetups, testHookRunner);
+        this.inits = plan.getInits();
     }
 
     public void beforeTest(Test test) throws Exception {
@@ -49,19 +44,7 @@ public class InitializationService {
                 builder.getAddBuilder().add(init);
             }
         }
-        for (Map.Entry<Class<? extends TestInit>, InitStateBuilder<TestInit, ?>> entry : inits.entrySet()) {
-            InitStateBuilder<TestInit, ?> builder = entry.getValue();
-            if (TestTimings.isEnabled()) {
-                long setupStart = TestTimings.start();
-                try {
-                    builder.getAddBuilder().build(test);
-                } finally {
-                    TestTimings.stop("case.before.init.setup." + entry.getKey().getSimpleName(), setupStart);
-                }
-            } else {
-                builder.getAddBuilder().build(test);
-            }
-        }
+        plan.beforeTest(test);
     }
 
     @SuppressWarnings("unchecked")

@@ -6,9 +6,11 @@ import eu.ciechanowiec.sneakyfun.SneakyConsumer;
 import io.github.dimkich.integration.testing.execution.BeanMethodCall;
 import io.github.dimkich.integration.testing.execution.BeanMethodInvoker;
 import io.github.dimkich.integration.testing.execution.StubCall;
+import io.github.dimkich.integration.testing.execution.TestHook;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import io.github.dimkich.integration.testing.message.AbstractMessage;
 import io.github.dimkich.integration.testing.storage.diff.model.StorageDiff;
+import io.github.dimkich.integration.testing.util.Failure;
 import io.github.dimkich.integration.testing.web.stub.WebStubCall;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -25,12 +27,14 @@ import java.util.stream.Stream;
 /**
  * Abstract base class representing a test in the integration testing framework.
  * <p>
- * This class supports a hierarchical test structure with three types:
+ * This class supports a hierarchical test structure with three structural test types:
  * <ul>
  *   <li><b>{@link TestContainer}</b> - A container that groups test cases or other containers. Can be the root or a child of another TestContainer</li>
  *   <li><b>{@link TestCase}</b> - A test case that must be a child of a TestContainer</li>
  *   <li><b>{@link TestPart}</b> - A test part that must be a child of a TestCase</li>
  * </ul>
+ * The {@link Scope} enum additionally provides {@link Scope#TestLeaf} as a selector for every
+ * executable leaf (a standalone test case or a test part).
  * Each test can:
  * <ul>
  *   <li>Execute methods on Spring beans using reflection</li>
@@ -49,6 +53,7 @@ import java.util.stream.Stream;
  *
  * @author dimkich
  * @see TestInit
+ * @see TestHook
  * @see StubCall
  * @see WebStubCall
  * @see AbstractMessage
@@ -59,16 +64,19 @@ import java.util.stream.Stream;
 @Getter
 @Setter
 @FieldNameConstants
+@JsonIgnoreProperties("type")
 @JsonRootName(value = "test")
-@JsonPropertyOrder({"name", "init", "bean", "method", "args", "inboundMessage", "stubCall", "webStubCall",
-        "result", "custom", "diff", "outboundMessages", "test"})
+@JsonPropertyOrder({"name", "init", "before", "bean", "method", "args", "inboundMessage", "stubCall", "webStubCall",
+        "result", "custom", "diff", "outboundMessages", "after", "test"})
 public abstract class Test extends BeanMethodCall {
     /**
-     * Enumeration of test types in the hierarchical test structure.
+     * Enumeration of test scopes in the hierarchical test structure.
      * <p>
-     * The hierarchy must follow: {@link TestContainer} → ({@link TestContainer} | {@link TestCase}) → {@link TestCase} → {@link TestPart}
+     * The structural hierarchy must follow: {@link TestContainer} → ({@link TestContainer} | {@link TestCase}) → {@link TestCase} → {@link TestPart}.
+     * {@link #TestLeaf} is a scope selector for every executable leaf (a standalone {@link TestCase} or a {@link TestPart});
+     * a test node itself never returns it.
      */
-    public enum Type {
+    public enum Scope {
         /**
          * Container that groups test cases or other containers. Can be the root or a child of another {@link TestContainer}
          */
@@ -80,7 +88,11 @@ public abstract class Test extends BeanMethodCall {
         /**
          * Test part that must be a child of a {@link TestCase}
          */
-        TestPart
+        TestPart,
+        /**
+         * Every executable leaf: a standalone test case or a test part
+         */
+        TestLeaf
     }
 
     @JacksonXmlProperty(isAttribute = true)
@@ -92,6 +104,8 @@ public abstract class Test extends BeanMethodCall {
     @JsonManagedReference
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<TestInit> inits = new ArrayList<>();
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private List<TestHook> before = new ArrayList<>();
     private AbstractMessage inboundMessage;
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<StubCall> stubCall = new ArrayList<>();
@@ -106,6 +120,8 @@ public abstract class Test extends BeanMethodCall {
     private List<StorageDiff> diff;
     @JsonProperty("outboundMessage")
     private List<AbstractMessage> outboundMessages;
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private List<TestHook> after = new ArrayList<>();
     @JsonBackReference
     private Test parentTest;
     @JsonManagedReference
@@ -133,12 +149,166 @@ public abstract class Test extends BeanMethodCall {
     }
 
     /**
-     * Returns the type of this test.
+     * Returns the scope of this test.
      *
-     * @return the test type ({@link TestContainer}, {@link TestCase}, or {@link TestPart})
+     * @return the test scope ({@link TestContainer}, {@link TestCase}, or {@link TestPart} as a test node)
      */
     @JsonIgnore
-    public abstract Type getType();
+    public abstract Scope getScope();
+
+    /**
+     * Returns the declaration of one-time before hooks owned by this test element.
+     *
+     * @return hooks without {@code applyTo}
+     */
+    @JsonIgnore
+    public List<TestHook> getOwnBeforeHooks() {
+        return before == null ? List.of() : before.stream().filter(TestHook::isOneTime).toList();
+    }
+
+    /**
+     * Returns before hooks expanded to the given scope.
+     *
+     * @param scope target scope
+     * @return hooks with {@code applyTo} equal to the scope
+     */
+    @JsonIgnore
+    public List<TestHook> getScopedBeforeHooks(Scope scope) {
+        return before == null ? List.of() : before.stream().filter(hook -> hook.appliesTo(scope)).toList();
+    }
+
+    /**
+     * Returns the declaration of one-time after hooks owned by this test element.
+     *
+     * @return hooks without {@code applyTo}
+     */
+    @JsonIgnore
+    public List<TestHook> getOwnAfterHooks() {
+        return after == null ? List.of() : after.stream().filter(TestHook::isOneTime).toList();
+    }
+
+    /**
+     * Returns after hooks expanded to the given scope.
+     *
+     * @param scope target scope
+     * @return hooks with {@code applyTo} equal to the scope
+     */
+    @JsonIgnore
+    public List<TestHook> getScopedAfterHooks(Scope scope) {
+        return after == null ? List.of() : after.stream().filter(hook -> hook.appliesTo(scope)).toList();
+    }
+
+    /**
+     * Whether this test element has a before hook without {@code applyTo}.
+     *
+     * @return {@code true} when there is a one-time before hook
+     */
+    @JsonIgnore
+    public boolean hasOneTimeBefore() {
+        return !getOwnBeforeHooks().isEmpty();
+    }
+
+    /**
+     * Returns the scopes whose before hooks run on this executable leaf, in execution order.
+     *
+     * @param testCaseEntered whether entering this leaf also enters a new test case
+     * @return active scopes in execution order
+     */
+    @JsonIgnore
+    public List<Scope> getBeforeHookScopes(boolean testCaseEntered) {
+        List<Scope> scopes = new ArrayList<>();
+        if (testCaseEntered) {
+            scopes.add(Scope.TestCase);
+        }
+        if (matchesScope(Scope.TestPart)) {
+            scopes.add(Scope.TestPart);
+        }
+        scopes.add(Scope.TestLeaf);
+        return scopes;
+    }
+
+    /**
+     * Returns the scopes whose after hooks run when this test element is left, in reverse order.
+     *
+     * @return active scopes in execution order
+     */
+    @JsonIgnore
+    public List<Scope> getAfterHookScopes() {
+        List<Scope> scopes = new ArrayList<>();
+        for (Scope scope : List.of(Scope.TestLeaf, Scope.TestPart, Scope.TestCase)) {
+            if (matchesScope(scope)) {
+                scopes.add(scope);
+            }
+        }
+        return scopes;
+    }
+
+    /**
+     * Executes the one-time before hooks declared on this test element.
+     *
+     * @param beanMethodInvoker invoker resolving beans and methods
+     * @throws InvocationTargetException if a hook method throws an exception
+     */
+    public void invokeOwnBefore(BeanMethodInvoker beanMethodInvoker) throws InvocationTargetException {
+        for (TestHook hook : getOwnBeforeHooks()) {
+            hook.invoke(beanMethodInvoker, this);
+        }
+    }
+
+    /**
+     * Executes the before hooks of active ancestors matching the given scope.
+     *
+     * @param scope             active scope
+     * @param beanMethodInvoker invoker resolving beans and methods
+     * @throws InvocationTargetException if a hook method throws an exception
+     */
+    public void invokeScopedBefore(Scope scope, BeanMethodInvoker beanMethodInvoker) throws InvocationTargetException {
+        for (TestHook hook : getScopedBeforeHooks(scope)) {
+            hook.invoke(beanMethodInvoker, this);
+        }
+    }
+
+    /**
+     * Executes the one-time after hooks declared on this test element, collecting failures.
+     *
+     * @param beanMethodInvoker invoker resolving beans and methods
+     * @param failures          shared failure collector
+     */
+    public void invokeOwnAfter(BeanMethodInvoker beanMethodInvoker, Failure failures) {
+        for (TestHook hook : getOwnAfterHooks()) {
+            failures.run(() -> hook.invoke(beanMethodInvoker, this));
+        }
+    }
+
+    /**
+     * Executes the after hooks matching the given scope, collecting failures.
+     *
+     * @param scope             active scope
+     * @param beanMethodInvoker invoker resolving beans and methods
+     * @param failures          shared failure collector
+     */
+    public void invokeScopedAfter(Scope scope, BeanMethodInvoker beanMethodInvoker, Failure failures) {
+        for (TestHook hook : getScopedAfterHooks(scope)) {
+            failures.run(() -> hook.invoke(beanMethodInvoker, this));
+        }
+    }
+
+    /**
+     * Checks whether this test element matches the given scope. {@link Scope#TestLeaf} matches
+     * every executable leaf, including standalone cases and every part.
+     *
+     * @param scope scope to check
+     * @return {@code true} when the test matches the scope
+     */
+    @JsonIgnore
+    public boolean matchesScope(Scope scope) {
+        return switch (scope) {
+            case TestCase -> getScope() == Scope.TestCase;
+            case TestPart -> getScope() == Scope.TestPart;
+            case TestLeaf -> !isContainer();
+            case TestContainer -> false;
+        };
+    }
 
     /**
      * Checks if this test is a container (has subtests).
@@ -165,13 +335,13 @@ public abstract class Test extends BeanMethodCall {
      */
     @JsonIgnore
     public void check() {
-        if (parentTest == null && getType() != Type.TestContainer) {
+        if (parentTest == null && getScope() != Scope.TestContainer) {
             throw new RuntimeException("Root <test> must be of type=\"Container\"");
         }
-        if (getType() == Type.TestCase && parentTest.getType() != Type.TestContainer) {
+        if (getScope() == Scope.TestCase && parentTest.getScope() != Scope.TestContainer) {
             throw new RuntimeException("<test type=\"Case\"> can only be a child of <test type=\"Container\">");
         }
-        if (getType() == Type.TestPart && parentTest.getType() != Type.TestCase) {
+        if (getScope() == Scope.TestPart && parentTest.getScope() != Scope.TestCase) {
             throw new RuntimeException("<test type=\"Part\"> can only be a child of <test type=\"Case\">");
         }
     }
@@ -197,7 +367,7 @@ public abstract class Test extends BeanMethodCall {
                 parentTest.before(before, after);
             }
             check();
-            if (getType() == Type.TestCase) {
+            if (getScope() == Scope.TestCase) {
                 resetStubs();
             }
             try {
@@ -220,7 +390,7 @@ public abstract class Test extends BeanMethodCall {
         }
     }
 
-    private void fixAfter(SneakyConsumer<Test, Exception> after) throws Exception {
+    private void fixAfter(SneakyConsumer<Test, Exception> after) {
         for (Test test : subTests) {
             if (test.initialized) {
                 test.fixAfter(after);
@@ -240,16 +410,26 @@ public abstract class Test extends BeanMethodCall {
      *
      * @param after the consumer to execute after the test runs
      * @param lastTest the last test that was executed, used to determine if parent should be called
-     * @throws Exception if an error occurs during execution
      */
-    public void after(SneakyConsumer<Test, Exception> after, Test lastTest) throws Exception {
+    public void after(SneakyConsumer<Test, Exception> after, Test lastTest) {
+        Throwable failure = null;
         if (initialized) {
-            after.accept(this);
-            initialized = false;
+            try {
+                after.accept(this);
+            } catch (Throwable t) {
+                failure = t;
+            } finally {
+                initialized = false;
+            }
         }
         if ((lastTest == this || isLastLeaf()) && parentTest != null) {
-            parentTest.after(after, lastTest == this ? parentTest : lastTest);
+            try {
+                parentTest.after(after, lastTest == this ? parentTest : lastTest);
+            } catch (Throwable t) {
+                failure = Failure.combine(failure, t);
+            }
         }
+        Failure.rethrow(failure);
     }
 
     /**
@@ -331,7 +511,7 @@ public abstract class Test extends BeanMethodCall {
      * Executes the bean method call described by this test.
      * <p>
      * The actual lookup and invocation are delegated to {@link BeanMethodInvoker}, so tests,
-     * {@code BeanInit} and {@code OnTableChangeInit} share the same invocation rules.
+     * {@code <before>}/{@code <after>} hooks and {@code OnTableChangeInit} share the same invocation rules.
      * If the method throws an exception, the exception is passed to the result converter instead
      * of being propagated; the converter is applied to the method return value otherwise.
      *

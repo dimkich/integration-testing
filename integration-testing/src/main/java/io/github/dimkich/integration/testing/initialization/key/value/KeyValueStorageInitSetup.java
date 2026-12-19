@@ -95,7 +95,7 @@ public class KeyValueStorageInitSetup implements InitSetup<KeyValueStorageInit, 
      * @return true for a container/case boundary, false for a part declaration
      */
     private static boolean isFullApply(Test test) {
-        if (test.getType() != Test.Type.TestPart) {
+        if (test.getScope() != Test.Scope.TestPart) {
             return true;
         }
         if (!test.isFirstLeaf()) {

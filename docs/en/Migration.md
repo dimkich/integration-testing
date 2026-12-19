@@ -12,6 +12,9 @@ probe from the ordinary local configuration.
 * The `@MockJavaTime#dockerImages` attribute: libfaketime is now enabled per container.
 * The `StubInit` initialization (and its former name `mockInit`): stub result and response counters
   are now reset automatically at the start of every `Case`.
+* The `BeanInit` initialization: replaced by declarative `<before>` and `<after>` hooks directly on
+  a `<test>` element (see below). `Test.Type` was renamed to `Test.Scope` and extended with
+  `TestLeaf`, supported by both hooks and initializations through `applyTo`.
 
 ## What to Move
 
@@ -85,6 +88,22 @@ result and web stub response counters are now reset automatically at the start o
 Inside one `Case`, all `Part` elements continue the shared sequence. If several sibling `Case`
 elements intentionally consumed one result sequence, combine them into one `Case` with `Part`
 elements.
+
+### Replacing `BeanInit` with `<before>`/`<after>`
+
+`<init type="BeanInit"><call .../></init>` is no longer supported. Replace it with hooks:
+
+* on a container — `<before applyTo="TestCase" bean="..." method="..."/>` (the old `BeanInit`
+  without `applyTo` on a container ran before every `TestCase`);
+* on a `Case` or `Part` — `<before bean="..." method="..."/>` (without `applyTo` the hook runs once
+  for the declaring element);
+* several `<call>` elements become several `<before>` elements in the same order; `<arg>` children
+  are preserved;
+* use `<after .../>` for cleanup; hooks without `applyTo` run once for the declaring element, while
+  `applyTo="TestCase"`/`"TestPart"`/`"TestLeaf"` apply to every node of that scope.
+
+`V0_4Migration` performs this conversion automatically (it also converts `call` to `before`).
+`BeforeTest` and `AfterTest` remain programmatic hooks for logic depending on `Test` metadata.
 
 ## Where Containers May Be Declared
 

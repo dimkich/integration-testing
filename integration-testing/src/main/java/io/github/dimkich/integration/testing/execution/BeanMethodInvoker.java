@@ -16,7 +16,8 @@ import java.util.List;
  * Single entry point for invoking a method on a Spring bean by name.
  * <p>
  * The invoker is used by test execution ({@link io.github.dimkich.integration.testing.Test}) and
- * by initializations that call bean methods ({@code BeanInit}, {@code OnTableChangeInit}).
+ * by test execution ({@link io.github.dimkich.integration.testing.Test}), declarative test hooks
+ * and initializations that call bean methods ({@code OnTableChangeInit}).
  * It provides one set of rules for all of them:
  * <ul>
  *   <li>the bean is resolved from the {@link BeanFactory} by name;</li>

@@ -13,7 +13,6 @@ Supported Initialization Types
 
 | Type                | Class               | Description                                                         |
 |---------------------|---------------------|---------------------------------------------------------------------|
-| `BeanInit`          | `BeanInit`          | Invokes methods on Spring beans for setup/teardown                  |
 | `BeanPropertyInit`  | `BeanPropertyInit`  | Sets bean fields/properties for a test and restores them afterward  |
 | `DateTimeInit`      | `DateTimeInit`      | Sets or shifts the mocked system time (requires `@MockJavaTime`)    |
 | `LocaleInit`        | `LocaleInit`        | Sets the default JVM locale and restores it afterward               |
@@ -21,58 +20,75 @@ Supported Initialization Types
 | `SqlStorageInit`    | `SqlStorageInit`    | Configures SQL storage: table clearing, data loading, SQL execution |
 | `OnTableChangeInit` | `OnTableChangeInit` | Refreshes the application cache of stale tables                     |
 
+Lifecycle hooks (`<before>` / `<after>`) are declared directly on a test element instead of
+`<init>`; see `Lifecycle Hooks` below.
+
 Common Attributes
 -----------------
 
-| Attribute | Type   | Description                                                                                                                                        | Default      |
-|-----------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------|--------------|
-| `type`    | String | **Required** . Initialization type: `BeanInit`, `DateTimeInit`, `LocaleInit`, `SqlStorageSetup`, `SqlStorageInit`, `OnTableChangeInit`             | ---          |
-| `applyTo` | String | Scope of application: `TestContainer`, `TestCase`, or `TestPart`                                                                                   | Not set      |
-| `name`    | String | Storage name (for `SqlStorageInit` only)                                                                                                           | `dataSource` |
+| Attribute | Type   | Description                                                                                                                | Default      |
+|-----------|--------|----------------------------------------------------------------------------------------------------------------------------|--------------|
+| `type`    | String | **Required** . Initialization type: `DateTimeInit`, `LocaleInit`, `SqlStorageSetup`, `SqlStorageInit`, `OnTableChangeInit` | ---          |
+| `applyTo` | String | Scope of application: `TestContainer`, `TestCase`, `TestPart`, or `TestLeaf`                                               | Not set      |
+| `name`    | String | Storage name (for `SqlStorageInit` only)                                                                                   | `dataSource` |
 
-BeanInit
---------
+Lifecycle Hooks
+---------------
 
 ### Description
 
-Invokes specified methods on Spring beans before test execution.
+`<before>` and `<after>` invoke methods on Spring beans at fixed points of the test lifecycle
+without keeping state or rolling anything back. Each element is a flat `BeanMethodCall`:
+`bean`, `method` and optional `applyTo` are attributes; arguments are repeated `<arg>` children
+(`<arg type="...">` and `xsi:nil="true"` are supported).
 
 ### XML Structure
 
 ```
-xml  
-<init type="BeanInit">  
-    <call bean="beanName" method="methodName"/>  
-    <call bean="anotherBean" method="setup"/>  
-</init>  
+xml
+<test type="Container">
+    <!-- Once when this container is entered (at the root: once per test run) -->
+    <before bean="seedService" method="initOnce"/>
 
+    <!-- Before every TestCase in the subtree -->
+    <before applyTo="TestCase" bean="instrumentRepo" method="reload"/>
+    <before applyTo="TestCase" bean="bean1" method="initWithArgs">
+        <arg>hello</arg>
+        <arg type="Integer">7</arg>
+    </before>
+
+    <!-- Before/after every executable leaf (standalone Case or each Part) -->
+    <before applyTo="TestLeaf" bean="captureService" method="reset"/>
+    <after applyTo="TestLeaf" bean="authSession" method="clear"/>
+
+    <!-- Once when the container is left -->
+    <after bean="cleanupService" method="finish"/>
+</test>
 ```
 
-### Attributes for `<bean>`
-
-| Attribute | Required | Description           |
-|-----------|----------|-----------------------|
-| `name`    | **Yes**  | Spring bean name      |
-| `method`  | **Yes**  | Method name to invoke |
-
-### Example
-
-```
-xml  
-<test type="Container">  
-    <init type="BeanInit">  
-        <call bean="databaseCleaner" method="clearAll"/>  
-        <call bean="testDataLoader" method="loadFixtures"/>  
-    </init>  
-    <test type="Case" name="testCase">  
-        <!-- Methods are invoked before this test -->  
-        <bean>service</bean>  
-        <method>run</method>  
-        <result>ok</result>  
-    </test>  
-</test>  
-
-```
+* Without `applyTo` the hook belongs exactly to the test element where it is declared and runs
+  once on entering it (`<before>`) or leaving it (`<after>`): root container once per run, nested
+  container once, `Case` with parts before the first active `Part` and after the last one, `Part`
+  once, standalone `Case` once.
+* `applyTo` values: `TestCase` (every case in the subtree, not between parts of one case),
+  `TestPart` (every part), `TestLeaf` (standalone `Case` and every `Part`).
+* Order of `<before>` on a leaf: one-time hooks top-down (`Root → Container → Case → Part`), then
+  active `TestCase`, then `TestPart`, then `TestLeaf` (outer to inner within each level, declaration
+  order within a node; duplicates are not deduplicated). All `<before>` hooks run inside
+  `StubAnswer.enable(...)` at `order = 10000` (after state initializations and before
+  `OnTableChangeInit`).
+* Order of `<after>` on leaving a node: own hooks without `applyTo`, then active `applyTo` rules
+  in reverse order (`TestLeaf → TestPart → TestCase`, inner node to outer node, declaration order
+  within a node). `<after>` runs outside `StubAnswer.enable(...)` and before state rollback
+  (`initializationService.afterTest`).
+* Every `<after>` runs through the shared `Failure`: a failing test or hook does not prevent other
+  hooks, `AfterTest` beans, state rollback and `stubCallRegistry` cleanup; later errors are attached
+  as `suppressed`.
+* Disabled nodes do not run hooks. When an initialization fails before `order = 10000`, one-time
+  `<before>` hooks that have not run yet are cleared and do not leak to the next case. When the
+  root is left, every queue and stack of the hook engine is cleared.
+* In JSON the same fields are used: `before` after `init` and `after` before `test`; empty lists
+  are not serialized.
 
 BeanPropertyInit
 ----------------
@@ -80,7 +96,7 @@ BeanPropertyInit
 ### Description
 
 Sets fields and JavaBean properties of Spring beans for the time of a test and restores the original values
-afterward. Unlike `BeanInit`, this initialization is a **state**: the original value is captured before the first
+afterward. Unlike `<before>` hooks, this initialization is a **state**: the original value is captured before the first
 modification and written back when the declaration leaves the scope (test case or container).
 
 ### XML Structure
@@ -438,10 +454,10 @@ state: it runs every time it is in scope and does nothing when no table is stale
 
 ### Attributes
 
-| Attribute | Required | Description                                                             |
-|-----------|----------|-------------------------------------------------------------------------|
-| `name`    | **Yes**  | Storage name (must match configured `SQLDataStorage`)                   |
-| `applyTo` | No       | Level the action expands to (`TestContainer` / `TestCase` / `TestPart`) |
+| Attribute | Required | Description                                                                          |
+|-----------|----------|--------------------------------------------------------------------------------------|
+| `name`    | **Yes**  | Storage name (must match configured `SQLDataStorage`)                                |
+| `applyTo` | No       | Level the action expands to (`TestContainer` / `TestCase` / `TestPart` / `TestLeaf`) |
 
 ### Child Elements
 
@@ -472,8 +488,8 @@ whole, so an `OnTableChangeInit` with an empty list disables the actions for its
 storages do not clash — each is overridden by its own `name`.
 
 Actions are invoked only for tables whose cache is stale (see "Table cache synchronization"); when
-nothing changed no action is invoked. The initialization runs after `SqlStorageInit` and `BeanInit`,
-so it sees the data of every storage already applied.
+nothing changed no action is invoked. The initialization runs after `SqlStorageInit` and `<before>`
+hooks, so it sees the data of every storage already applied.
 
 > **Limitation.** Two operations on the same table in one test — first with an action, then without —
 > cannot be expressed: the states of same-type inits are merged. For that rare case use two
@@ -491,6 +507,7 @@ test levels receive the initialization:
 | `TestContainer`   | Only containers                                                |
 | `TestCase`        | Only cases                                                     |
 | `TestPart`        | Only parts                                                     |
+| `TestLeaf`        | Every executable leaf (standalone `Case` and every `Part`)     |
 
 ### State Reset Behavior
 
@@ -504,32 +521,23 @@ test levels receive the initialization:
 ```
 xml  
 <test type="Container">  
-    <!-- BeanInit is an action: applied to every case of this container -->
-    <init type="BeanInit">
-        <call bean="globalSetup" method="init"/>
-    </init>
+    <!-- A <before> hook is an action: runs before every case of this container -->
+    <before applyTo="TestCase" bean="globalSetup" method="init"/>
 
-    <!-- Applied only to cases -->
-    <init type="BeanInit" applyTo="TestCase">
-        <call bean="caseSetup" method="prepare"/>
-    </init>
+        <test type="Case" name="multiStep">
+            <before applyTo="TestLeaf" bean="caseSetup" method="prepare"/>
+            <before applyTo="TestPart" bean="partSetup" method="stepInit"/>
 
-    <test type="Case" name="multiStep">
-        <!-- Applied only to parts -->
-        <init type="BeanInit" applyTo="TestPart">
-            <call bean="partSetup" method="stepInit"/>
-        </init>
-
-        <test type="Part" name="step1">
-            <!-- Receives: partSetup only -->
+            <test type="Part" name="step1">
+                <!-- Receives: globalSetup, caseSetup, partSetup -->
+            </test>
+            <test type="Part" name="step2">
+                <!-- Receives: globalSetup, caseSetup again, partSetup again -->
+            </test>
         </test>
-        <test type="Part" name="step2">
-            <!-- Receives: partSetup only (state NOT reset between parts) -->
-        </test>
-    </test>
 
     <test type="Case" name="independent">
-        <!-- Receives: globalSetup, caseSetup (state IS reset) -->
+        <before applyTo="TestLeaf" bean="caseSetup" method="prepare"/>
     </test>
 </test> 
 
@@ -540,7 +548,7 @@ Priority Rules
 
 When multiple `<init>` elements target the same test:
 
-1. **More specific scope wins** : `TestPart` > `TestCase` > `TestContainer`
+1. **More specific scope wins** : `TestPart` / `TestLeaf` > `TestCase` > `TestContainer`
 2. **Later declaration wins** within the same scope
 3. **Absolute values are hard resets** : `dateTime` overrides `addDuration` and discards the accumulated shift
 
@@ -549,7 +557,7 @@ Best Practices
 
 1. **Set time once in root Container** --- avoids redundant reinitialization
 2. **Use `applyTo` for granular control** --- prevents unnecessary setup overhead
-3. **Group related initializations** --- keep `BeanInit`, `SqlStorageInit` logically separated
+3. **Group related initializations** --- keep bean hooks, `SqlStorageInit` logically separated
 4. **Keep an `OnTableChangeInit` in scope unless you need a stale cache** --- actions ensure data consistency
 5. **Use `tablesToLoad` instead of `loadAllTables`** --- faster test execution
 6. **Document custom SQL** --- add comments explaining non-obvious `sql` statements

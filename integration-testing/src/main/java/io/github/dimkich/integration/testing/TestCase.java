@@ -7,7 +7,7 @@ package io.github.dimkich.integration.testing;
  * an individual test case. It must be a child of a {@link TestContainer} and may
  * contain {@link TestPart} instances as its children, or may not contain any children.
  * <p>
- * This class overrides {@link Test#getType()} to return {@link Test.Type#TestCase},
+ * This class overrides {@link Test#getScope()} to return {@link Test.Scope#TestCase},
  * which identifies this test instance as a test case in the hierarchy.
  *
  * @author dimkich
@@ -17,7 +17,7 @@ package io.github.dimkich.integration.testing;
  */
 public class TestCase extends Test {
     @Override
-    public Type getType() {
-        return Type.TestCase;
+    public Scope getScope() {
+        return Scope.TestCase;
     }
 }

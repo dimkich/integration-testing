@@ -2,6 +2,9 @@
 <!-- @formatter:off -->
 <test type="Container">
     <init type="LocaleInit" locale="en-US"/>
+    <after bean="consumer" method="accept">
+        <arg>after root hook</arg>
+    </after>
     <test type="Case" name="#1">
         <bean>consumer</bean>
         <method>accept</method>
@@ -14,6 +17,9 @@
             <arg>#2#1</arg>
         </test>
         <test type="Case" name="#2#2">
+            <after bean="consumer" method="accept">
+                <arg>after #2#2 hook</arg>
+            </after>
             <test type="Part" name="#2#2#1">
                 <bean>consumer</bean>
                 <method>accept</method>

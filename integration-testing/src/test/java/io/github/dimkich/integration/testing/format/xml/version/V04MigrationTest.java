@@ -66,6 +66,34 @@ class V04MigrationTest {
         assertFalse(migration.migrate(root));
     }
 
+    @Test
+    void migratesBeanInitToBeforeHooks() {
+        TNode root = create("<test type=\"Container\">"
+                + "<init type=\"BeanInit\">"
+                + "<call bean=\"b1\" method=\"m1\"/>"
+                + "<call bean=\"b2\" method=\"m2\"><arg>hello</arg><arg type=\"Integer\">7</arg></call>"
+                + "</init>"
+                + "<test type=\"Case\"><init type=\"BeanInit\"><call bean=\"b3\" method=\"m3\"/></init></test>"
+                + "<test type=\"Case\"><test type=\"Part\">"
+                + "<init type=\"BeanInit\" applyTo=\"TestPart\"><call bean=\"b4\" method=\"m4\"/></init>"
+                + "</test></test>"
+                + "</test>");
+
+        assertTrue(migration.migrate(root));
+        List<TNode> hooks = root.findNodes("before").toList();
+        assertEquals(4, hooks.size());
+        assertEquals(java.util.Arrays.asList("TestCase", "TestCase", null, "TestPart"),
+                hooks.stream().map(node -> node.getAttributeValue("applyTo")).toList());
+        assertEquals(List.of("b1", "b2", "b3", "b4"),
+                hooks.stream().map(node -> node.getAttributeValue("bean")).toList());
+        assertEquals(List.of("m1", "m2", "m3", "m4"),
+                hooks.stream().map(node -> node.getAttributeValue("method")).toList());
+        assertEquals(List.of("hello", "7"),
+                hooks.get(1).findChildNodes("arg").map(TNode::getValue).toList());
+        assertTrue(root.findNodes("init").toList().isEmpty());
+        assertFalse(migration.migrate(root));
+    }
+
     private static TNode create(String xml) {
         return TNode.create(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
     }

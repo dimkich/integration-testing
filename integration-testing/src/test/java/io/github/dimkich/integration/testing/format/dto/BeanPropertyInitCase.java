@@ -20,7 +20,7 @@ public final class BeanPropertyInitCase {
         testCase.setName("case");
 
         BeanPropertyInit beanPropertyInit = new BeanPropertyInit();
-        beanPropertyInit.setApplyTo(Test.Type.TestCase);
+        beanPropertyInit.setApplyTo(Test.Scope.TestCase);
         beanPropertyInit.getProperties().add(entry("fieldAccessBean", "activeFlag", true));
         beanPropertyInit.getProperties().add(entry("fieldAccessBean", "duration", PeriodDuration.valueOf("PT5M")));
         beanPropertyInit.getProperties().add(entry("fieldAccessBean", "text", "case"));
@@ -49,7 +49,7 @@ public final class BeanPropertyInitCase {
         first.getProperties().add(entry(null, "optional", null));
 
         BeanPropertyInit second = new BeanPropertyInit();
-        second.setApplyTo(Test.Type.TestCase);
+        second.setApplyTo(Test.Scope.TestCase);
         second.getProperties().add(entry("propertyAccessBean", "label", "case"));
 
         testCase.getInits().add(first);

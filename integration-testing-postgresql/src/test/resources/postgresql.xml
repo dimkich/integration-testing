@@ -1375,9 +1375,7 @@
             <init type="SqlStorageInit" name="dataSource">
                 <tablesToLoad>users</tablesToLoad>
             </init>
-            <init type="BeanInit">
-                <call bean="clearTablesHook" method="insertAndClearUsers"/>
-            </init>
+            <before bean="clearTablesHook" method="insertAndClearUsers"/>
             <test type="Part" name="no diff after the clear">
                 <bean>postgresqlFacade</bean>
                 <method>countRows</method>
@@ -1389,9 +1387,7 @@
             <init type="SqlStorageInit" name="dataSource">
                 <tablesToLoad>users</tablesToLoad>
             </init>
-            <init type="BeanInit">
-                <call bean="clearTablesHook" method="insertAndClearUsers"/>
-            </init>
+            <before bean="clearTablesHook" method="insertAndClearUsers"/>
             <bean>postgresqlFacade</bean>
             <method>execute</method>
             <arg>INSERT INTO users (id, name, email) VALUES (11, 'Carol', 'carol@test.com')</arg>

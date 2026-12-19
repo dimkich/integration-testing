@@ -36,6 +36,8 @@ public class V0_4Migration implements XmlMigration {
     private static final String STUB_CALL_ELEMENT = "stubCall";
     private static final Set<String> STUB_INIT_TYPES = Set.of("mockInit", "MockInit", "StubInit");
 
+    private final V0_4BeanInitMigration beanInitMigration = new V0_4BeanInitMigration();
+
     @Override
     public void migrate(String path) {
         migrate(TestUtils.getTestResourceFile(path));
@@ -75,6 +77,9 @@ public class V0_4Migration implements XmlMigration {
             changed = true;
         }
         if (normalizeTypes(root)) {
+            changed = true;
+        }
+        if (beanInitMigration.migrate(root)) {
             changed = true;
         }
         return changed;

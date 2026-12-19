@@ -142,16 +142,17 @@ public class JunitIntegrationTest {
             int testInitsSegments = 0;
             int currentStates = 0;
             for (Object builder : inits.values()) {
-                stateStack += size(ReflectionTestUtils.getField(builder, "stateStack"));
-                testStack += size(ReflectionTestUtils.getField(builder, "testStack"));
-                initsToStatesCache += size(ReflectionTestUtils.getField(builder, "initsToStatesCache"));
+                Object states = Objects.requireNonNull(ReflectionTestUtils.getField(builder, "states"));
+                stateStack += size(ReflectionTestUtils.getField(states, "stateStack"));
+                testStack += size(ReflectionTestUtils.getField(states, "testStack"));
+                initsToStatesCache += size(ReflectionTestUtils.getField(states, "initsToStatesCache"));
                 containerInits += cursorSize(ReflectionTestUtils.getField(builder, "testContainerInits"));
                 caseInits += cursorSize(ReflectionTestUtils.getField(builder, "testCaseInits"));
                 partInits += cursorSize(ReflectionTestUtils.getField(builder, "testPartInits"));
                 Object testInits = Objects.requireNonNull(ReflectionTestUtils.getField(builder, "testInits"));
                 testInitsElements += size(ReflectionTestUtils.getField(testInits, "elements"));
                 testInitsSegments += size(ReflectionTestUtils.getField(testInits, "segmentData"));
-                if (ReflectionTestUtils.getField(builder, "currentState") != null) {
+                if (ReflectionTestUtils.getField(states, "currentState") != null) {
                     currentStates++;
                 }
             }

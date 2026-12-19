@@ -23,7 +23,7 @@ public final class SequenceResetScheduler {
         if (sequenceResetPending) {
             restartSequences();
         }
-        sequenceResetPending = test.getType() != Test.Type.TestPart || test.isLastLeaf();
+        sequenceResetPending = test.getScope() != Test.Scope.TestPart || test.isLastLeaf();
     }
 
     String pendingResetSql() {

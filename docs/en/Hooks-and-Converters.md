@@ -428,7 +428,7 @@ public class TestHooksConfig {
     BeforeTest logAllTests() {  
         // Executed for Container, Case, Part  
         return test -> System.out.println("Before: " + test.getName() +  
-                                          " (type=" + test.getType() + ")");  
+                                          " (type=" + test.getScope() + ")");  
     }  
     
     @Bean  

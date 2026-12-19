@@ -16,11 +16,12 @@ import lombok.Setter;
 @Setter
 public abstract class TestInit {
     /**
-     * The type of test that this initialization configuration applies to.
+     * The scope of tests that this initialization configuration applies to, including
+     * {@link Test.Scope#TestLeaf} for every executable leaf.
      * This is serialized as an XML attribute when using Jackson XML serialization.
      */
     @JacksonXmlProperty(isAttribute = true)
-    private Test.Type applyTo;
+    private Test.Scope applyTo;
 
     /**
      * Reference to the parent test that contains this initialization configuration.
@@ -39,10 +40,10 @@ public abstract class TestInit {
      * @return the level used for cursor routing
      */
     @JsonIgnore
-    public Test.Type getApplyToOrDefault() {
+    public Test.Scope getApplyToOrDefault() {
         if (applyTo != null) {
             return applyTo;
         }
-        return test.getType() == Test.Type.TestPart ? Test.Type.TestPart : Test.Type.TestCase;
+        return test.getScope() == Test.Scope.TestPart ? Test.Scope.TestPart : Test.Scope.TestCase;
     }
 }

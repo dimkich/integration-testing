@@ -104,6 +104,10 @@ public class TestExecutor {
      */
     private final StubCallRegistry stubCallRegistry;
     /**
+     * Executes declarative {@code <before>}/{@code <after>} hooks of test elements.
+     */
+    private final TestHookRunner testHookRunner;
+    /**
      * Service for initializing and cleaning up test state before and after tests.
      */
     @Setter(onMethod_ = {@Autowired, @Lazy})
@@ -216,6 +220,7 @@ public class TestExecutor {
      * @throws Exception if an error occurs during initialization
      */
     private void beforeConsumer(Test t) throws Exception {
+        testHookRunner.enter(t);
         stubCallRegistry.add(t);
         if (t.getParentTest() == null) {
             lastTest = executionListener.findLastTest(t);
@@ -236,8 +241,14 @@ public class TestExecutor {
         }
         t.clearCustom();
         long setupsStart = TestTimings.start();
-        initializationService.beforeTest(t);
-        TestTimings.stop("case.before.init.setups", setupsStart);
+        try {
+            initializationService.beforeTest(t);
+        } catch (Exception e) {
+            testHookRunner.beforeFailed(t);
+            throw e;
+        } finally {
+            TestTimings.stop("case.before.init.setups", setupsStart);
+        }
         for (BeforeTest beforeTest : beforeTests) {
             if (TestTimings.isEnabled()) {
                 long hookStart = TestTimings.start();
@@ -339,10 +350,8 @@ public class TestExecutor {
      * </ul>
      * <p>
      * The test reference is always cleared, even if an exception occurs during the hooks.
-     *
-     * @throws Exception if an error occurs during cleanup
      */
-    public void after() throws Exception {
+    public void after() {
         long timingStart = TestTimings.start();
         Test finished = test;
         Test root = rootOf(finished);
@@ -386,6 +395,7 @@ public class TestExecutor {
     private void afterConsumer(Test t) throws Exception {
         Failure failures = new Failure();
         try {
+            testHookRunner.after(t, failures);
             failures.run(() -> initializationService.afterTest(t));
             for (AfterTest afterTest : afterTests) {
                 failures.run(() -> afterTest.after(t));

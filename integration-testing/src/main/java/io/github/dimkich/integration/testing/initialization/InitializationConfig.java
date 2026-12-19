@@ -1,8 +1,7 @@
 package io.github.dimkich.integration.testing.initialization;
 
 import io.github.dimkich.integration.testing.TestSetupModule;
-import io.github.dimkich.integration.testing.initialization.bean.BeanInit;
-import io.github.dimkich.integration.testing.initialization.bean.BeanInitSetup;
+import io.github.dimkich.integration.testing.execution.TestHookRunner;
 import io.github.dimkich.integration.testing.initialization.bean.property.BeanPropertyInit;
 import io.github.dimkich.integration.testing.initialization.bean.property.BeanPropertyInitSetup;
 import io.github.dimkich.integration.testing.initialization.date.time.DateTimeInit;
@@ -22,7 +21,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration
-@Import({InitializationService.class, BeanInitSetup.class, DateTimeInitSetup.class, KeyValueStorageInitSetup.class,
+@Import({InitializationService.class, TestHookRunner.class, DateTimeInitSetup.class, KeyValueStorageInitSetup.class,
         LocaleInitSetup.class, SqlStorageInitSetup.class, SqlStorageSetupSetup.class,
         OnTableChangeInitSetup.class, BeanPropertyInitSetup.class})
 public class InitializationConfig {
@@ -30,7 +29,7 @@ public class InitializationConfig {
     TestSetupModule initializationTestSetupModule() {
         return new TestSetupModule()
                 .addParentType(TestInit.class)
-                .addSubTypes(DateTimeInit.class, KeyValueStorageInit.class, LocaleInit.class, BeanInit.class,
+                .addSubTypes(DateTimeInit.class, KeyValueStorageInit.class, LocaleInit.class,
                         SqlStorageSetup.class, SqlStorageInit.class, OnTableChangeInit.class,
                         BeanPropertyInit.class);
     }

@@ -34,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * </init>
  * }</pre>
  *
- * <p>The setup runs after the date/time initialization and before storages and {@code BeanInit},
+ * <p>The setup runs after the date/time initialization and before storages and test hooks,
  * so beans read the overridden values when other initializations invoke their methods.
  * <p>A {@code null} value is written as is. A primitive field or setter cannot hold it, so such
  * a declaration fails with an {@link IllegalArgumentException}.
@@ -81,7 +81,7 @@ public class BeanPropertyInitSetup implements InitSetup<BeanPropertyInit, BeanPr
 
     /**
      * Runs after the date/time initialization and before the storage initializations and
-     * {@code BeanInit}, so other initializations see the overridden values.
+     * test hooks, so other initializations and hooks see the overridden values.
      *
      * @return the order value {@code 1000}
      */

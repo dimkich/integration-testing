@@ -10,6 +10,7 @@ import io.github.dimkich.integration.testing.TestPart;
 import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.date.time.DateTimeConfig;
 import io.github.dimkich.integration.testing.date.time.PeriodDuration;
+import io.github.dimkich.integration.testing.execution.TestHook;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapObjectObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapStringObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringObject;
@@ -188,6 +189,7 @@ class JsonTestMapperTest {
                 {TestMessage.testCase2(), "{\"type\":\"Case\",\"name\":\"EmptyByteKey\",\"inboundMessage\":{\"type\":\"TestMessage\",\"connection\":\"conn1\",\"key\":[\"byte[]\",\"\"],\"headers\":{}},\"outboundMessage\":[{\"type\":\"TestMessage\",\"connection\":\"conn1\",\"key\":[\"byte[]\",\"AQID\"],\"headers\":{}}]}"},
                 {BeanPropertyInitCase.testCase(), "{\"type\":\"Case\",\"name\":\"case\",\"init\":[{\"type\":\"BeanPropertyInit\",\"applyTo\":\"TestCase\",\"property\":[{\"bean\":\"fieldAccessBean\",\"name\":\"activeFlag\",\"value\":true},{\"bean\":\"fieldAccessBean\",\"name\":\"duration\",\"value\":[\"PeriodDuration\",\"PT5M\"]},{\"bean\":\"fieldAccessBean\",\"name\":\"text\",\"value\":\"case\"},{\"bean\":\"fieldAccessBean\",\"name\":\"currencies\",\"value\":[\"ArrayList\",[\"RUB\",\"USD\"]]},{\"bean\":\"fieldAccessBean\",\"name\":\"optional\"},{\"bean\":\"propertyAccessBean\",\"name\":\"label\",\"value\":\"case\"}]}]}"},
                 {BeanPropertyInitCase.testCaseWithTwoInits(), "{\"type\":\"Case\",\"name\":\"twoInits\",\"init\":[{\"type\":\"BeanPropertyInit\",\"bean\":\"fieldAccessBean\",\"property\":[{\"name\":\"activeFlag\",\"value\":true},{\"name\":\"duration\",\"value\":[\"PeriodDuration\",\"PT5M\"]},{\"name\":\"text\",\"value\":\"case\"},{\"name\":\"optional\"}]},{\"type\":\"BeanPropertyInit\",\"applyTo\":\"TestCase\",\"property\":[{\"bean\":\"propertyAccessBean\",\"name\":\"label\",\"value\":\"case\"}]}]}"},
+                {testHooks(), "{\"type\":\"Case\",\"name\":\"testHooks\",\"before\":[{\"bean\":\"b\",\"method\":\"m\"},{\"applyTo\":\"TestLeaf\",\"bean\":\"b2\",\"method\":\"m2\",\"args\":[\"hello\",7]}],\"bean\":\"b\",\"method\":\"m\",\"after\":[{\"bean\":\"cleanup\",\"method\":\"clean\"},{\"applyTo\":\"TestPart\",\"bean\":\"cleanup2\",\"method\":\"clean2\"}]}"},
                 {FormatTestUtils.stubCallCase(), "{\"type\":\"Case\",\"name\":\"stub call options\",\"stubCall\":[{\"name\":\"converter\",\"method\":\"convert\",\"args\":[\"value\",{\"any\":true}],\"anyArgs\":true,\"repeatLast\":true,\"result\":[{\"type\":\"CallRealMethod\"}]}],\"webStubCall\":[{\"name\":\"default\",\"anyArgs\":true,\"repeatLast\":true,\"response\":[{\"status\":200,\"body\":\"ok\"}]}]}"},
                 {FormatTestUtils.diffInsertUpdateDelete(), "{\"type\":\"Case\",\"name\":\"diff insert, update and delete\",\"diff\":[{\"storage\":\"dataSource\",\"entries\":[{\"operation\":\"insert\",\"key\":\"users/1\",\"type\":\"User\",\"attributes\":{},\"value\":{\"type\":\"DiffObjectValue\",\"fields\":[{\"operation\":\"update\",\"key\":\"name\",\"attributes\":{},\"value\":{\"type\":\"DiffScalarValue\",\"text\":\"Ivan\"}}]}},{\"operation\":\"update\",\"key\":\"orders/100\",\"attributes\":{},\"value\":{\"type\":\"DiffObjectValue\",\"fields\":[{\"operation\":\"update\",\"key\":\"status\",\"attributes\":{},\"value\":{\"type\":\"DiffScalarValue\",\"text\":\"PAID\"}}]}},{\"operation\":\"delete\",\"key\":\"orders/101\",\"attributes\":{}}]}]}"},
                 {FormatTestUtils.diffNullValue(), "{\"type\":\"Case\",\"name\":\"diff null value\",\"diff\":[{\"storage\":\"dataSource\",\"entries\":[{\"operation\":\"update\",\"key\":\"orders/100\",\"attributes\":{},\"value\":{\"type\":\"DiffObjectValue\",\"fields\":[{\"operation\":\"update\",\"key\":\"note\",\"attributes\":{},\"value\":{\"type\":\"DiffNullValue\"}}]}}]}]}"},
@@ -211,6 +213,28 @@ class JsonTestMapperTest {
     @MethodSource("data")
     void deserialize(Object o, String json) throws JsonProcessingException {
         assertThat(o).usingRecursiveComparison(compConfig).isEqualTo(jsonMapper.readValue(json, o.getClass()));
+    }
+
+    static TestCase testHooks() {
+        TestCase testCase = new TestCase();
+        testCase.setName("testHooks");
+        testCase.setBean("b");
+        testCase.setMethod("m");
+        testCase.getBefore().add(testHook(null, "b", "m"));
+        TestHook withArgs = testHook(Test.Scope.TestLeaf, "b2", "m2");
+        withArgs.setArgs(List.of("hello", 7));
+        testCase.getBefore().add(withArgs);
+        testCase.getAfter().add(testHook(null, "cleanup", "clean"));
+        testCase.getAfter().add(testHook(Test.Scope.TestPart, "cleanup2", "clean2"));
+        return testCase;
+    }
+
+    static TestHook testHook(Test.Scope applyTo, String name, String method) {
+        TestHook hook = new TestHook();
+        hook.setApplyTo(applyTo);
+        hook.setBean(name);
+        hook.setMethod(method);
+        return hook;
     }
 
     @Configuration

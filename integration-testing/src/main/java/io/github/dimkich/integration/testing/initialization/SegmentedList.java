@@ -117,6 +117,22 @@ public class SegmentedList<T, D> {
     }
 
     /**
+     * Drops segments after the first {@code segmentCount} segments together with their elements.
+     *
+     * @param segmentCount number of segments to keep
+     * @throws IndexOutOfBoundsException if {@code segmentCount} is outside the current range
+     */
+    public void truncateToSegments(int segmentCount) {
+        if (segmentCount < 0 || segmentCount > segmentEnds.size()) {
+            throw new IndexOutOfBoundsException("Invalid segment count: " + segmentCount);
+        }
+        int end = segmentCount == 0 ? 0 : segmentEnds.get(segmentCount - 1);
+        elements.subList(end, elements.size()).clear();
+        segmentEnds.subList(segmentCount, segmentEnds.size()).clear();
+        segmentData.subList(segmentCount, segmentData.size()).clear();
+    }
+
+    /**
      * Returns the number of segments in this segmented list.
      * Note: This count includes only completed segments (segments that have been finalized
      * with finishSegment()). Elements added after the last call to finishSegment() belong

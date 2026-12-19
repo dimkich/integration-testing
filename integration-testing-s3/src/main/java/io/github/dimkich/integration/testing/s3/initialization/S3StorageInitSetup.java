@@ -61,7 +61,7 @@ public class S3StorageInitSetup implements InitSetup<S3StorageInit, S3StorageIni
      */
     @Override
     public void apply(S3StorageInitState oldState, S3StorageInitState newState, Test test) throws Exception {
-        boolean part = test.getType() == Test.Type.TestPart;
+        boolean part = test.getScope() == Test.Scope.TestPart;
         StubAnswer.enable(() -> newState.apply(oldState, !part));
     }
 

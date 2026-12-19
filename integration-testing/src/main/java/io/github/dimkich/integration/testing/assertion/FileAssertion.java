@@ -101,10 +101,11 @@ public class FileAssertion implements Assertion {
         for (int i = 0; i < test.getSubTests().size(); i++) {
             Test sub = test.getSubTests().get(i);
             if (map.containsKey(sub)) {
-                Test link = switch (sub.getType()) {
+                Test link = switch (sub.getScope()) {
                     case TestContainer -> new TestContainer();
                     case TestCase -> new TestCase();
                     case TestPart -> new TestPart();
+                    case TestLeaf -> throw new IllegalStateException("Test node cannot have scope TestLeaf");
                 };
                 link.setName(map.get(sub));
                 test.getSubTests().set(i, link);

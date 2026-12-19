@@ -127,13 +127,20 @@ public class InitializationTest {
         }
 
         @Bean
-        BeanInitCount beanInitCount() {
-            return new BeanInitCount(bean1(), bean2());
+        BeanCount beanCount() {
+            return new BeanCount(bean1(), bean2());
         }
 
         @Bean
         StubProbe stubProbe() {
             return new StubProbe();
+        }
+
+        @Bean
+        HookProbe hookProbe(@Qualifier("fieldAccessBean") FieldAccessBean fieldAccessBean,
+                            StubProbe stubProbe,
+                            @Qualifier("testSQLDataStorage") TestSQLDataStorage testSQLDataStorage) {
+            return new HookProbe(fieldAccessBean, stubProbe, testSQLDataStorage);
         }
 
         @Bean
@@ -339,7 +346,7 @@ public class InitializationTest {
     }
 
     @RequiredArgsConstructor
-    public static class BeanInitCount {
+    public static class BeanCount {
         private final Bean1 bean1;
         private final Bean2 bean2;
 
@@ -394,6 +401,50 @@ public class InitializationTest {
         public String next() {
             calls++;
             return "real " + calls;
+        }
+    }
+
+    @RequiredArgsConstructor
+    public static class HookProbe {
+        private final FieldAccessBean fieldAccessBean;
+        private final StubProbe stubProbe;
+        private final TestSQLDataStorage testSQLDataStorage;
+        private final List<String> events = new ArrayList<>();
+
+        public void record(String event) {
+            events.add(event);
+        }
+
+        public void recordFieldText() {
+            events.add("text=" + fieldAccessBean.text);
+        }
+
+        public void recordDefaultLocale() {
+            events.add("locale=" + Locale.getDefault());
+        }
+
+        public void recordStub() {
+            String value = stubProbe.next();
+            events.add(value.startsWith("stubbed") ? "stubbed" : "real");
+        }
+
+        public void recordStorageOperations() {
+            List<String> operations = new ArrayList<>(testSQLDataStorage.operations());
+            events.add(operations.contains("Load t1") ? "storage=Load t1" : "storage=" + operations);
+        }
+
+        public String events() {
+            String result = String.join(",", events);
+            events.clear();
+            return result;
+        }
+
+        public String eventsOrNone() {
+            return events.isEmpty() ? "none" : events();
+        }
+
+        public void clear() {
+            events.clear();
         }
     }
 

@@ -57,4 +57,31 @@ public class Failure {
             primary.addSuppressed(t);
         }
     }
+
+    /**
+     * Combines a primary failure with a subsequent one, attaching the latter as suppressed.
+     *
+     * @param primary the first failure, may be {@code null}
+     * @param next    the following failure
+     * @return the primary failure, or {@code next} when there was no primary one
+     */
+    public static Throwable combine(Throwable primary, Throwable next) {
+        if (primary == null) {
+            return next;
+        }
+        primary.addSuppressed(next);
+        return primary;
+    }
+
+    /**
+     * Rethrows the accumulated failure preserving its checked or unchecked type.
+     *
+     * @param failure failure to rethrow, may be {@code null}
+     */
+    @SneakyThrows
+    public static void rethrow(Throwable failure) {
+        if (failure != null) {
+            throw failure;
+        }
+    }
 }

@@ -2,9 +2,7 @@
 <!-- @formatter:off -->
 <test type="Container">
     <init type="DateTimeInit" dateTime="2026-01-01T00:00:00.001Z"/>
-    <init type="BeanInit">
-        <call bean="redisReplicationMockFacade" method="init"/>
-    </init>
+    <before applyTo="TestCase" bean="redisReplicationMockFacade" method="init"/>
     <test type="Container" name="redisson">
         <init type="KeyValueStorageInit" name="redisson"/>
         <test type="Case" name="testRedisTemplate">
@@ -5495,9 +5493,7 @@
                 </test>
             </test>
             <test type="Case" name="XDELEX: Remove entry via extended delete">
-                <init type="BeanInit" applyTo="TestCase">
-                    <call bean="redisReplicationMockFacade" method="init"/>
-                </init>
+                <before applyTo="TestCase" bean="redisReplicationMockFacade" method="init"/>
                 <test type="Part" name="KeyStringValueStream">
                     <bean>redisReplicationMockFacade</bean>
                     <method>event</method>
@@ -5624,9 +5620,7 @@
                 </test>
             </test>
             <test type="Case" name="XSetIdCommand">
-                <init type="BeanInit">
-                    <call bean="redisReplicationMockFacade" method="init"/>
-                </init>
+                <before bean="redisReplicationMockFacade" method="init"/>
                 <bean>redisReplicationMockFacade</bean>
                 <method>event</method>
                 <arg type="XSetIdCommand">
@@ -7647,9 +7641,7 @@
         </test>
     </test>
     <test type="Container" name="snapshot tests">
-        <init type="BeanInit" applyTo="TestCase">
-            <call bean="redisReplicationMockFacade" method="init"/>
-        </init>
+        <before applyTo="TestCase" bean="redisReplicationMockFacade" method="init"/>
         <test type="Case" name="Batched">
             <test type="Part" name="BatchedKeyStringValueHash">
                 <bean>redisReplicationMockFacade</bean>
@@ -8497,9 +8489,7 @@
         </test>
     </test>
     <test type="Container" name="synthetic command replication">
-        <init type="BeanInit" applyTo="TestCase">
-            <call bean="redisReplicationMockFacade" method="init"/>
-        </init>
+        <before applyTo="TestCase" bean="redisReplicationMockFacade" method="init"/>
         <test type="Case" name="SetExCommand">
             <init type="DateTimeInit" dateTime="2026-01-01T00:00:00Z"/>
             <bean>redisReplicationMockFacade</bean>
@@ -8721,9 +8711,7 @@
         </test>
     </test>
     <test type="Container" name="push messages">
-        <init type="BeanInit" applyTo="TestCase">
-            <call bean="redisPushTestFacade" method="clear"/>
-        </init>
+        <before applyTo="TestCase" bean="redisPushTestFacade" method="clear"/>
         <test type="Case" name="SUT publishes string push">
             <bean>redisPushTestFacade</bean>
             <method>publishString</method>
@@ -8828,9 +8816,7 @@
             </test>
         </test>
         <test type="Case" name="Invalid typed payload stores exception">
-            <init type="BeanInit">
-                <call bean="redisPushTestFacade" method="clear"/>
-            </init>
+            <before bean="redisPushTestFacade" method="clear"/>
             <bean>redisPushTestFacade</bean>
             <method>publishRaw</method>
             <arg>redisson.TestRedisDto.push</arg>

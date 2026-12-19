@@ -7,12 +7,14 @@ import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.fasterxml.jackson.databind.util.TokenBuffer;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.fasterxml.jackson.dataformat.xml.ser.ToXmlGenerator;
+import io.github.dimkich.integration.testing.Test;
 import io.github.dimkich.integration.testing.TestCase;
 import io.github.dimkich.integration.testing.TestContainer;
 import io.github.dimkich.integration.testing.TestPart;
 import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.date.time.DateTimeConfig;
 import io.github.dimkich.integration.testing.date.time.PeriodDuration;
+import io.github.dimkich.integration.testing.execution.TestHook;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapObjectObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapStringObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedMultiValueMapStringObject;
@@ -25,7 +27,6 @@ import io.github.dimkich.integration.testing.format.dto.map.*;
 import io.github.dimkich.integration.testing.format.xml.XmlConfig;
 import io.github.dimkich.integration.testing.format.xml.XmlTestMapper;
 import io.github.dimkich.integration.testing.initialization.TestInit;
-import io.github.dimkich.integration.testing.initialization.bean.BeanInit;
 import io.github.dimkich.integration.testing.initialization.bean.property.BeanPropertyInit;
 import io.github.dimkich.integration.testing.message.AbstractMessage;
 import lombok.AllArgsConstructor;
@@ -842,14 +843,17 @@ class XmlTestMapperTest {
     </init>
 </test>
 """},
-                {twoBeanInits(), """
-<test type="Case" name="twoBeanInits">
-    <init type="BeanInit">
-        <call bean="b" method="m"/>
-    </init>
-    <init type="BeanInit">
-        <call bean="b2" method="m2"/>
-    </init>
+                {testHooks(), """
+<test type="Case" name="testHooks">
+    <before bean="b" method="m"/>
+    <before applyTo="TestLeaf" bean="b2" method="m2">
+        <arg>hello</arg>
+        <arg type="Integer">7</arg>
+    </before>
+    <bean>b</bean>
+    <method>m</method>
+    <after bean="cleanup" method="clean"/>
+    <after applyTo="TestPart" bean="cleanup2" method="clean2"/>
 </test>
 """},
                 {new UnwrappedTypeHolder(new UnwrappedTypeField("k", 1),
@@ -1046,28 +1050,33 @@ class XmlTestMapperTest {
                     .addParentType(AbstractMessage.class)
                     .addParentType(TestInit.class)
                     .addSubTypes(MapElemNotWrapped.class, MapAttrNotWrapped.class, TypeTest.class, Value.class,
-                            ConverterToList.class, TestMessage.class, BeanPropertyInit.class, BeanInit.class,
+                            ConverterToList.class, TestMessage.class, BeanPropertyInit.class,
                             ToStringScalar.class)
                     .addJacksonModule(new SimpleModule()
                             .addSerializer(ToStringScalar.class, ToStringSerializer.instance));
         }
     }
 
-    static TestCase twoBeanInits() {
+    static TestCase testHooks() {
         TestCase testCase = new TestCase();
-        testCase.setName("twoBeanInits");
-        testCase.getInits().add(beanInit("b", "m"));
-        testCase.getInits().add(beanInit("b2", "m2"));
+        testCase.setName("testHooks");
+        testCase.setBean("b");
+        testCase.setMethod("m");
+        testCase.getBefore().add(testHook(null, "b", "m"));
+        TestHook withArgs = testHook(Test.Scope.TestLeaf, "b2", "m2");
+        withArgs.setArgs(List.of("hello", 7));
+        testCase.getBefore().add(withArgs);
+        testCase.getAfter().add(testHook(null, "cleanup", "clean"));
+        testCase.getAfter().add(testHook(Test.Scope.TestPart, "cleanup2", "clean2"));
         return testCase;
     }
 
-    static BeanInit beanInit(String name, String method) {
-        BeanInit.BeanMethod beanMethod = new BeanInit.BeanMethod();
-        beanMethod.setBean(name);
-        beanMethod.setMethod(method);
-        BeanInit beanInit = new BeanInit();
-        beanInit.setCalls(List.of(beanMethod));
-        return beanInit;
+    static TestHook testHook(Test.Scope applyTo, String name, String method) {
+        TestHook hook = new TestHook();
+        hook.setApplyTo(applyTo);
+        hook.setBean(name);
+        hook.setMethod(method);
+        return hook;
     }
 
     @Data

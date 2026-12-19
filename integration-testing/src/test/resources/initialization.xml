@@ -2,139 +2,348 @@
 <!-- @formatter:off -->
 <test type="Container">
     <init type="LocaleInit" locale="en-US"/>
-    <test type="Container" name="beanInit">
-        <test type="Container" name="do not rollback beanInit after test case">
-            <init type="BeanInit">
-                <call bean="bean1" method="init"/>
-            </init>
-            <test type="Case" name="{bean1=1, bean2=0}">
-                <bean>beanInitCount</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <bean1 type="Integer">1</bean1>
-                    <bean2 type="Integer">0</bean2>
-                </result>
+    <before bean="hookProbe" method="record">
+        <arg>root once</arg>
+    </before>
+    <test type="Container" name="before once">
+        <before bean="hookProbe" method="record">
+            <arg>container once</arg>
+        </before>
+        <test type="Container" name="nested one">
+            <before bean="hookProbe" method="record">
+                <arg>nested one</arg>
+            </before>
+            <test type="Case" name="root once,container once,nested one">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>root once,container once,nested one</result>
             </test>
-            <test type="Case" name="{bean1=1, bean2=1}">
-                <init type="BeanInit">
-                    <call bean="bean2" method="init"/>
-                </init>
-                <bean>beanInitCount</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <bean1 type="Integer">1</bean1>
-                    <bean2 type="Integer">1</bean2>
-                </result>
-            </test>
-            <test type="Case" name="{bean1=1, bean2=0}">
-                <bean>beanInitCount</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <bean1 type="Integer">1</bean1>
-                    <bean2 type="Integer">0</bean2>
-                </result>
+            <test type="Case" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
             </test>
         </test>
-        <test type="Case" name="do not rollback beanInit after test part">
-            <init type="BeanInit">
-                <call bean="bean1" method="init"/>
-            </init>
-            <test type="Part" name="{bean1=1, bean2=0}">
-                <bean>beanInitCount</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <bean1 type="Integer">1</bean1>
-                    <bean2 type="Integer">0</bean2>
-                </result>
-            </test>
-            <test type="Part" name="{bean1=0, bean2=1}">
-                <init type="BeanInit">
-                    <call bean="bean2" method="init"/>
-                </init>
-                <bean>beanInitCount</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <bean1 type="Integer">0</bean1>
-                    <bean2 type="Integer">1</bean2>
-                </result>
-            </test>
-            <test type="Part" name="{bean1=0, bean2=0}">
-                <bean>beanInitCount</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <bean1 type="Integer">0</bean1>
-                    <bean2 type="Integer">0</bean2>
-                </result>
+        <test type="Container" name="nested two">
+            <before bean="hookProbe" method="record">
+                <arg>nested two</arg>
+            </before>
+            <test type="Case" name="nested two">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>nested two</result>
             </test>
         </test>
-        <test type="Container" name="beanInit init priority">
-            <init type="BeanInit" applyTo="TestCase">
-                <call bean="bean1" method="init"/>
-            </init>
-            <init type="BeanInit" applyTo="TestPart">
-                <call bean="bean2" method="init"/>
-            </init>
-            <test type="Case" name="{bean1=1, bean2=0}">
-                <bean>beanInitCount</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <bean1 type="Integer">1</bean1>
-                    <bean2 type="Integer">0</bean2>
-                </result>
+    </test>
+    <test type="Container" name="before applyTo test case">
+        <before bean="hookProbe" method="record">
+            <arg>container once</arg>
+        </before>
+        <before applyTo="TestCase" bean="hookProbe" method="record">
+            <arg>case rule</arg>
+        </before>
+        <test type="Case" name="container once,case rule">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>container once,case rule</result>
+        </test>
+        <test type="Case" name="case rule">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>case rule</result>
+        </test>
+        <test type="Case" name="parts share case entry">
+            <before bean="hookProbe" method="record">
+                <arg>case once</arg>
+            </before>
+            <before applyTo="TestCase" bean="hookProbe" method="record">
+                <arg>case inner</arg>
+            </before>
+            <test type="Part" name="case once,case rule,case inner">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>case once,case rule,case inner</result>
             </test>
-            <test type="Case" name="{bean1=1, bean2=1}">
-                <init type="BeanInit">
-                    <call bean="bean2" method="init"/>
-                </init>
-                <bean>beanInitCount</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <bean1 type="Integer">1</bean1>
-                    <bean2 type="Integer">1</bean2>
-                </result>
-            </test>
-            <test type="Case" name="beanInit test part priority">
-                <test type="Part" name="{bean1=1, bean2=1}">
-                    <bean>beanInitCount</bean>
-                    <method>count</method>
-                    <result type="LinkedHashMap">
-                        <bean1 type="Integer">1</bean1>
-                        <bean2 type="Integer">1</bean2>
-                    </result>
-                </test>
-                <test type="Part" name="{bean1=1, bean2=1}">
-                    <init type="BeanInit">
-                        <call bean="bean1" method="init"/>
-                    </init>
-                    <bean>beanInitCount</bean>
-                    <method>count</method>
-                    <result type="LinkedHashMap">
-                        <bean1 type="Integer">1</bean1>
-                        <bean2 type="Integer">1</bean2>
-                    </result>
-                </test>
-                <test type="Part" name="{bean1=0, bean2=1}">
-                    <bean>beanInitCount</bean>
-                    <method>count</method>
-                    <result type="LinkedHashMap">
-                        <bean1 type="Integer">0</bean1>
-                        <bean2 type="Integer">1</bean2>
-                    </result>
-                </test>
+            <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
             </test>
         </test>
-        <test type="Container" name="beanInit call arguments">
-            <init type="BeanInit">
-                <call bean="bean1" method="initWithArgs">
-                    <arg>hello</arg>
-                    <arg type="Integer">7</arg>
-                </call>
-            </init>
-            <test type="Case" name="hello:7">
-                <bean>bean1</bean>
-                <method>lastArgs</method>
-                <result>hello:7</result>
+    </test>
+    <test type="Container" name="before applyTo test part">
+        <before applyTo="TestPart" bean="hookProbe" method="record">
+            <arg>part rule</arg>
+        </before>
+        <test type="Case" name="none">
+            <bean>hookProbe</bean>
+            <method>eventsOrNone</method>
+            <result>none</result>
+        </test>
+        <test type="Case" name="with parts">
+            <test type="Part" name="part rule">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>part rule</result>
             </test>
+            <test type="Part" name="part rule">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>part rule</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="before applyTo test leaf">
+        <before applyTo="TestLeaf" bean="hookProbe" method="record">
+            <arg>leaf rule</arg>
+        </before>
+        <test type="Case" name="leaf rule">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>leaf rule</result>
+        </test>
+        <test type="Case" name="with parts">
+            <test type="Part" name="leaf rule">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>leaf rule</result>
+            </test>
+            <test type="Part" name="leaf rule">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>leaf rule</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="before disabled first part">
+        <before applyTo="TestCase" bean="hookProbe" method="record">
+            <arg>case rule</arg>
+        </before>
+        <test type="Case" name="disabled first part">
+            <before bean="hookProbe" method="record">
+                <arg>case once</arg>
+            </before>
+            <test type="Part" name="disabled" disabled="true">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+            </test>
+            <test type="Part" name="case once,case rule">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>case once,case rule</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="before duplicate hooks">
+        <before applyTo="TestCase" bean="hookProbe" method="record">
+            <arg>dup</arg>
+        </before>
+        <before applyTo="TestCase" bean="hookProbe" method="record">
+            <arg>dup</arg>
+        </before>
+        <test type="Case" name="dup,dup">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>dup,dup</result>
+        </test>
+    </test>
+    <test type="Container" name="before arguments">
+        <before applyTo="TestCase" bean="bean1" method="initWithArgs">
+            <arg>hello</arg>
+            <arg type="Integer">7</arg>
+        </before>
+        <test type="Case" name="hello:7">
+            <bean>bean1</bean>
+            <method>lastArgs</method>
+            <result>hello:7</result>
+        </test>
+    </test>
+    <test type="Container" name="before once case and part">
+        <test type="Case" name="case with parts">
+            <before bean="hookProbe" method="record">
+                <arg>case once</arg>
+            </before>
+            <test type="Part" name="case once">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>case once</result>
+            </test>
+            <test type="Part" name="part two">
+                <before bean="hookProbe" method="record">
+                    <arg>part two</arg>
+                </before>
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>part two</result>
+            </test>
+            <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="before order bean property">
+        <init type="BeanPropertyInit" applyTo="TestCase" bean="fieldAccessBean">
+            <property name="text">case</property>
+        </init>
+        <before applyTo="TestCase" bean="hookProbe" method="recordFieldText"/>
+        <test type="Case" name="text=case">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>text=case</result>
+        </test>
+    </test>
+    <test type="Container" name="before stub answer">
+        <stubCall name="stubProbe" method="next">
+            <result>stubbed</result>
+        </stubCall>
+        <before applyTo="TestCase" bean="hookProbe" method="recordStub"/>
+        <test type="Case" name="stubbed">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>stubbed</result>
+        </test>
+    </test>
+    <test type="Container" name="after once part">
+        <before bean="hookProbe" method="clear"/>
+        <test type="Case" name="parts">
+            <test type="Part" name="none">
+                <after bean="hookProbe" method="record">
+                    <arg>part after</arg>
+                </after>
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+            <test type="Part" name="part after">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>part after</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="after once case">
+        <before bean="hookProbe" method="clear"/>
+        <test type="Case" name="with parts">
+            <after bean="hookProbe" method="record">
+                <arg>case after</arg>
+            </after>
+            <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+            <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+        </test>
+        <test type="Case" name="case after">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>case after</result>
+        </test>
+    </test>
+    <test type="Container" name="after once container">
+        <before bean="hookProbe" method="clear"/>
+        <test type="Container" name="inner">
+            <after bean="hookProbe" method="record">
+                <arg>container after</arg>
+            </after>
+            <test type="Case" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+        </test>
+        <test type="Case" name="container after">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>container after</result>
+        </test>
+    </test>
+    <test type="Container" name="after applyTo order">
+        <before bean="hookProbe" method="clear"/>
+        <after applyTo="TestCase" bean="hookProbe" method="record">
+            <arg>container testcase</arg>
+        </after>
+        <after applyTo="TestLeaf" bean="hookProbe" method="record">
+            <arg>container leaf</arg>
+        </after>
+        <test type="Case" name="with parts">
+            <after bean="hookProbe" method="record">
+                <arg>case own</arg>
+            </after>
+            <after applyTo="TestCase" bean="hookProbe" method="record">
+                <arg>case testcase</arg>
+            </after>
+            <after applyTo="TestLeaf" bean="hookProbe" method="record">
+                <arg>case leaf</arg>
+            </after>
+            <test type="Part" name="none">
+                <after bean="hookProbe" method="record">
+                    <arg>part own</arg>
+                </after>
+                <after applyTo="TestLeaf" bean="hookProbe" method="record">
+                    <arg>part leaf</arg>
+                </after>
+                <after applyTo="TestPart" bean="hookProbe" method="record">
+                    <arg>part part</arg>
+                </after>
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+            <test type="Part" name="part own,part leaf,case leaf,container leaf,part part">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>part own,part leaf,case leaf,container leaf,part part</result>
+            </test>
+        </test>
+        <test type="Case" name="case leaf,container leaf,case own,case testcase,container testcase">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>case leaf,container leaf,case own,case testcase,container testcase</result>
+        </test>
+    </test>
+    <test type="Container" name="after sees active state">
+        <before bean="hookProbe" method="clear"/>
+        <test type="Case" name="with state">
+            <init type="LocaleInit" locale="fr-FR"/>
+            <init type="BeanPropertyInit" bean="fieldAccessBean">
+                <property name="text">case</property>
+            </init>
+            <after applyTo="TestLeaf" bean="hookProbe" method="recordFieldText"/>
+            <after applyTo="TestLeaf" bean="hookProbe" method="recordDefaultLocale"/>
+            <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+            <test type="Part" name="text=case,locale=fr_FR">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>text=case,locale=fr_FR</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="after outside stub answer">
+        <before bean="hookProbe" method="clear"/>
+        <stubCall name="stubProbe" method="next">
+            <result>stubbed</result>
+        </stubCall>
+        <after applyTo="TestLeaf" bean="hookProbe" method="recordStub"/>
+        <test type="Case" name="none">
+            <bean>hookProbe</bean>
+            <method>eventsOrNone</method>
+            <result>none</result>
+        </test>
+        <test type="Case" name="real">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>real</result>
         </test>
     </test>
     <test type="Container" name="dateTimeInit">
@@ -277,6 +486,37 @@
                 <bean>dateTime</bean>
                 <method>getDateTime</method>
                 <result type="ZonedDateTime">2025-01-01T00:10:00Z</result>
+            </test>
+        </test>
+        <test type="Container" name="dateTime applyTo TestLeaf">
+            <init type="DateTimeInit" dateTime="2025-01-01T00:00:00Z"/>
+            <init type="DateTimeInit" applyTo="TestLeaf" addDuration="PT1M"/>
+            <test type="Case" name="2025-01-01T00:01Z[UTC]">
+                <bean>dateTime</bean>
+                <method>getDateTime</method>
+                <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>
+            </test>
+            <test type="Case" name="2025-01-01T00:01Z[UTC]">
+                <bean>dateTime</bean>
+                <method>getDateTime</method>
+                <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>
+            </test>
+            <test type="Case" name="parts">
+                <test type="Part" name="2025-01-01T00:01Z[UTC]">
+                    <bean>dateTime</bean>
+                    <method>getDateTime</method>
+                    <result type="ZonedDateTime">2025-01-01T00:01:00Z</result>
+                </test>
+                <test type="Part" name="2025-01-01T00:02Z[UTC]">
+                    <bean>dateTime</bean>
+                    <method>getDateTime</method>
+                    <result type="ZonedDateTime">2025-01-01T00:02:00Z</result>
+                </test>
+                <test type="Part" name="2025-01-01T00:03Z[UTC]">
+                    <bean>dateTime</bean>
+                    <method>getDateTime</method>
+                    <result type="ZonedDateTime">2025-01-01T00:03:00Z</result>
+                </test>
             </test>
         </test>
         <test type="Container" name="apply once per declaring container">
@@ -942,27 +1182,6 @@
                     <count>7</count>
                 </result>
             </test>
-            <test type="Case" name="applyTo TestPart on the part itself">
-                <test type="Part" name="{bean1=1, bean2=0}">
-                    <init type="BeanInit" applyTo="TestPart">
-                        <call bean="bean1" method="init"/>
-                    </init>
-                    <bean>beanInitCount</bean>
-                    <method>count</method>
-                    <result type="LinkedHashMap">
-                        <bean1 type="Integer">1</bean1>
-                        <bean2 type="Integer">0</bean2>
-                    </result>
-                </test>
-                <test type="Part" name="{bean1=0, bean2=0}">
-                    <bean>beanInitCount</bean>
-                    <method>count</method>
-                    <result type="LinkedHashMap">
-                        <bean1 type="Integer">0</bean1>
-                        <bean2 type="Integer">0</bean2>
-                    </result>
-                </test>
-            </test>
             <test type="Container" name="applyTo TestContainer on the container itself">
                 <init type="BeanPropertyInit" applyTo="TestContainer" bean="fieldAccessBean">
                     <property name="text">container</property>
@@ -1130,6 +1349,31 @@
             <method>defaultLocale</method>
             <result>en_US</result>
         </test>
+        <test type="Container" name="locale applyTo TestLeaf">
+            <init type="LocaleInit" applyTo="TestLeaf" locale="fr-FR"/>
+            <test type="Case" name="fr_FR">
+                <bean>localeProbe</bean>
+                <method>defaultLocale</method>
+                <result>fr_FR</result>
+            </test>
+            <test type="Case" name="parts">
+                <test type="Part" name="fr_FR">
+                    <bean>localeProbe</bean>
+                    <method>defaultLocale</method>
+                    <result>fr_FR</result>
+                </test>
+                <test type="Part" name="fr_FR">
+                    <bean>localeProbe</bean>
+                    <method>defaultLocale</method>
+                    <result>fr_FR</result>
+                </test>
+            </test>
+        </test>
+        <test type="Case" name="en_US">
+            <bean>localeProbe</bean>
+            <method>defaultLocale</method>
+            <result>en_US</result>
+        </test>
         <test type="Container" name="turkish locale">
             <init type="LocaleInit" locale="tr-TR"/>
             <test type="Case" name="LITTLE_ENDIAN,INT">
@@ -1175,6 +1419,43 @@
                 <result>public.t8: id=2 name=Bob note=&lt;null&gt;</result>
                 <result>public.t9: id=1 name=Custom</result>
             </result>
+        </test>
+    </test>
+    <test type="Container" name="before order sql storage">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <init type="SqlStorageInit" name="dataSource">
+            <tablesToLoad>t1</tablesToLoad>
+        </init>
+        <before bean="hookProbe" method="clear"/>
+        <before bean="hookProbe" method="recordStorageOperations"/>
+        <test type="Case" name="storage=Load t1">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>storage=Load t1</result>
+        </test>
+    </test>
+    <test type="Container" name="before order on table change">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <init type="SqlStorageInit" name="dataSource">
+            <tablesToClear>t1</tablesToClear>
+        </init>
+        <init type="OnTableChangeInit" applyTo="TestCase" name="dataSource">
+            <onTableChange tableName="t1" bean="hookProbe" method="record">
+                <arg>onTableChange</arg>
+            </onTableChange>
+        </init>
+        <before bean="hookProbe" method="clear"/>
+        <before applyTo="TestCase" bean="hookProbe" method="record">
+            <arg>before</arg>
+        </before>
+        <test type="Case" name="before,onTableChange">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>before,onTableChange</result>
         </test>
     </test>
 </test>

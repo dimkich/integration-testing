@@ -11,7 +11,7 @@ package io.github.dimkich.integration.testing;
  * for hierarchical organization of test cases, providing logical grouping and structure
  * to the test suite.
  * <p>
- * This class overrides {@link Test#getType()} to return {@link Test.Type#TestContainer},
+ * This class overrides {@link Test#getScope()} to return {@link Test.Scope#TestContainer},
  * which identifies this test instance as a test container in the hierarchy.
  *
  * @author dimkich
@@ -21,7 +21,7 @@ package io.github.dimkich.integration.testing;
  */
 public class TestContainer extends Test {
     @Override
-    public Type getType() {
-        return Type.TestContainer;
+    public Scope getScope() {
+        return Scope.TestContainer;
     }
 }

@@ -18,7 +18,8 @@ import java.util.stream.Stream;
  *   <li>test arguments {@code <request>} become {@code <arg>};</li>
  *   <li>test result {@code <response>} becomes {@code <result>};</li>
  *   <li>{@code BeanInit} elements {@code <bean name="..." method="..."/>} become
- *       {@code <call bean="..." method="..."/>};</li>
+ *       {@code <call bean="..." method="..."/>}; these declarations are then converted to
+ *       {@code <before>} hooks by {@link V0_4Migration};</li>
  *   <li>{@code OnTableChangeInit} attributes {@code beanName}/{@code beanMethod} become
  *       {@code bean}/{@code method}; the attributes are written in the canonical order
  *       {@code tableName}, {@code bean}, {@code method}.</li>

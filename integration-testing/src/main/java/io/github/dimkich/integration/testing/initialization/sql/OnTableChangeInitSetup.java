@@ -19,9 +19,9 @@ import java.util.Map;
  * the acknowledged cache revision it invokes the configured bean method and acknowledges the
  * synchronization.
  *
- * <p>Runs after {@link SqlStorageInitSetup} (order 3000) and after {@link
- * io.github.dimkich.integration.testing.initialization.bean.BeanInitSetup} (order 10000), so the
- * actions see the data of all storages already applied.
+ * <p>Runs after {@link SqlStorageInitSetup} (order 3000) and after the declarative
+ * {@code <before>} hooks (order 10000), so the actions see the data of all storages already
+ * applied and hooks already executed.
  */
 @Slf4j
 @RequiredArgsConstructor

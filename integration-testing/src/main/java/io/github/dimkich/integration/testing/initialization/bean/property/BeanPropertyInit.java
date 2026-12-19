@@ -39,9 +39,8 @@ import java.util.List;
  * </init>
  * }</pre>
  *
- * Unlike {@link io.github.dimkich.integration.testing.initialization.bean.BeanInit}, this
- * initialization keeps the original values of the modified properties and restores them when
- * the declaration goes out of scope: the baselines are captured before the first modification
+ * Unlike declarative {@code <before>} hooks, this initialization keeps the original values
+ * of the modified properties and restores them when the declaration goes out of scope: the baselines are captured before the first modification
  * and the property returns to its Spring value when the enclosing test case or container ends.
  *
  * @author dimkich
