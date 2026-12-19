@@ -192,7 +192,8 @@ A leading `/` in a request URL replaces the path of `baseUrl` instead of appendi
 prefix such as `/admin/`, use request paths without a leading `/`.
 
 Statuses `4xx` and `5xx` throw an exception, as with `RestTemplate`; the response body and headers
-are available in the exception.
+are available in the exception. Both `4xx` and `5xx` exception subtypes are restored from expected
+XML by `statusCode`, `responseHeaders` and `message`.
 
 In the `MOCK` environment HTTP requests go through `MockMvc` (`@AutoConfigureMockMvc` is required).
 SSE and WebSocket need a real server (`RANDOM_PORT` or `DEFINED_PORT`); in `MOCK` they fail with a

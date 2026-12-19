@@ -199,6 +199,7 @@ Data Types for Args and Result
 | `Long`       | `<arg type="Long">1</arg>`                | required                   |
 | `Boolean`    | `<arg type="Boolean">true</arg>`          | required                   |
 | `BigDecimal` | `<arg type="BigDecimal">1.23</arg>`       | required                   |
+| `InetAddress` | `<arg type="InetAddress">localhost/127.0.0.1</arg>` | required (hostname preserved) |
 | `null`       | `<arg xmlns:xsi="..." xsi:nil="true"/>`   | not required               |
 
 💡 **Rule:** If `type` is not specified, the framework treats the value as `String`.

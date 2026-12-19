@@ -98,6 +98,14 @@ public class CursorStack<T> {
     }
 
     /**
+     * Removes all elements and resets the cursor.
+     */
+    public void clear() {
+        elements.clear();
+        cursor = 0;
+    }
+
+    /**
      * Checks whether there are any elements available to read from the
      * current cursor position. This returns {@code true} if the cursor
      * is positioned before at least one element (cursor < size).

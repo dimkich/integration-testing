@@ -86,4 +86,13 @@ public class TestMessages {
     public synchronized void resetInbound() {
         inboundIdentities.clear();
     }
+
+    /**
+     * Clears messages and registered identities before a new test starts, including messages
+     * left from a previous test that failed before polling.
+     */
+    public synchronized void reset() {
+        messages.clear();
+        inboundIdentities.clear();
+    }
 }

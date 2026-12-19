@@ -386,4 +386,14 @@
             </test>
         </test>
     </test>
+    <test type="Container" name="exception with cause-only constructor">
+        <test type="Case" name="message is restored">
+            <bean>causeOnlyConverter</bean>
+            <method>fail</method>
+            <arg type="String">cause-only boom</arg>
+            <result type="CauseOnlyException">
+                <message>cause-only boom</message>
+            </result>
+        </test>
+    </test>
 </test>

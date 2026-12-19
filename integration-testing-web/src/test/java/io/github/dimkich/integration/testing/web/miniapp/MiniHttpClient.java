@@ -159,6 +159,13 @@ public class MiniHttpClient {
     }
 
     /**
+     * Calls an endpoint that fails with a server error. The exception is asserted by XML tests.
+     */
+    public void serverError() {
+        client.exchange(RequestEntity.get(URI.create("/mini/fail")).build(), String.class);
+    }
+
+    /**
      * Returns the session cookie or {@code none}.
      *
      * @return cookie value

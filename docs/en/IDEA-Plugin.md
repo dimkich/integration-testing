@@ -28,6 +28,12 @@ Defines how test results are verified:
 * **Once** : Standard single run.
 * **UntilStopped** : Infinite execution loop. This is the primary mode for **Live Coding** new tests.
 
+**Memory in UntilStopped mode.** On JUnit Platform 6.1+ (for example, Spring Boot 4.2), the framework automatically
+enables JUnit's built-in `TestPlan` cleanup (`junit.platform.execution.memory.cleanup.enabled=true`), so finished
+dynamic tests are not retained in memory. Cleanup can be disabled with the system property
+`-Djunit.platform.execution.memory.cleanup.enabled=false`. Older JUnit versions (5.x and 6.0) do not provide this
+cleanup, and `TestPlan` retains finished dynamic tests until the end of the run.
+
 *** ** * ** ***
 
 ## 2. Live Test Development

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.TestFactory;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -27,6 +28,8 @@ import static org.mockito.ArgumentMatchers.any;
 public class SimpleTest {
     private final DynamicTestBuilder dynamicTestBuilder;
     private final Assertion assertion;
+    @Getter
+    private final ApplicationContext applicationContext;
     @Getter
     private static SimpleTest instance;
     @Getter

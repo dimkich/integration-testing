@@ -44,6 +44,8 @@ import java.io.IOException;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.security.SecureRandom;
 import java.time.ZoneId;
 import java.util.*;
@@ -63,7 +65,7 @@ class XmlTestMapperTest {
         xmlMapper = (XmlMapper) (xmlTestMapper.unwrap()).disable(ToXmlGenerator.Feature.WRITE_XML_1_1);
     }
 
-    static Object[][] data() {
+    static Object[][] data() throws UnknownHostException {
         return new Object[][]{
                 {1, "\n<Integer>1</Integer>"},
                 {"str", "\n<String>str</String>"},
@@ -178,6 +180,11 @@ class XmlTestMapperTest {
                 {new Value(ZoneId.of("Europe/Moscow")), """
 <Value>
     <value type="ZoneId">Europe/Moscow</value>
+</Value>
+"""},
+                {new Value(InetAddress.getByAddress("pinned-host", new byte[]{127, 0, 0, 1})), """
+<Value>
+    <value type="InetAddress">pinned-host/127.0.0.1</value>
 </Value>
 """},
                 {new Value(ZoneId.of("Z")), """

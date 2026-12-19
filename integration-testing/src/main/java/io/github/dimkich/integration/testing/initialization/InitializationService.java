@@ -26,6 +26,11 @@ public class InitializationService {
     }
 
     public void beforeTest(Test test) throws Exception {
+        if (test.getParentTest() == null) {
+            for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
+                builder.clear();
+            }
+        }
         // Inits expanded through level cursors must be pushed before the cursors are read:
         // otherwise the declaring element would not see its own init.
         for (TestInit init : test.getInits()) {
@@ -80,6 +85,11 @@ public class InitializationService {
         failures.run(() -> removeInits(test.getInits()));
         for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
             failures.run(() -> builder.getRemoveBuilder().build(test));
+        }
+        if (test.getParentTest() == null) {
+            for (InitStateBuilder<TestInit, ?> builder : inits.values()) {
+                failures.run(builder::clear);
+            }
         }
         failures.throwIfFailed();
     }

@@ -193,7 +193,8 @@ public class MyTest {
 `/admin/`, используйте в запросах путь без ведущего `/`.
 
 Статусы `4xx` и `5xx` выбрасывают исключение, как у `RestTemplate`; тело ответа и заголовки
-доступны в исключении.
+доступны в исключении. Исключения `4xx` и `5xx` (их подтипы) восстанавливаются из ожидаемого
+XML по `statusCode`, `responseHeaders` и `message`.
 
 В окружении `MOCK` HTTP-запросы идут через `MockMvc` (нужен `@AutoConfigureMockMvc`). SSE и
 WebSocket требуют реального сервера (`RANDOM_PORT` или `DEFINED_PORT`); в `MOCK` они завершаются

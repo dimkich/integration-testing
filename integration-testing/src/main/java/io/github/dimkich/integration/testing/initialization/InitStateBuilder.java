@@ -49,6 +49,11 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
         stateStack.clear();
         testStack.clear();
         initsToStatesCache.clear();
+        testContainerInits.clear();
+        testCaseInits.clear();
+        testPartInits.clear();
+        testInits.clear();
+        currentState = null;
     }
 
     /**

@@ -6,6 +6,7 @@ import io.github.dimkich.integration.testing.web.jackson.HttpClientErrorExceptio
 import io.github.dimkich.integration.testing.web.jackson.HttpEntityMixin;
 import io.github.dimkich.integration.testing.web.jackson.HttpHeadersSerializer;
 import io.github.dimkich.integration.testing.web.jackson.HttpMethodMixin;
+import io.github.dimkich.integration.testing.web.jackson.HttpServerErrorExceptionMixin;
 import io.github.dimkich.integration.testing.web.jackson.HttpStatusMixin;
 import io.github.dimkich.integration.testing.web.jackson.RequestEntityMixin;
 import io.github.dimkich.integration.testing.web.jackson.ResponseEntityMixin;
@@ -21,6 +22,7 @@ import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.json.SpringHandlerInstantiator;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
@@ -45,6 +47,7 @@ public class WebJacksonConfig {
         jacksonModule.setMixInAnnotation(HttpStatusCode.class, HttpStatusMixin.class);
         jacksonModule.setMixInAnnotation(RestClientResponseException.class, RestClientResponseExceptionMixin.class);
         jacksonModule.setMixInAnnotation(HttpClientErrorException.class, HttpClientErrorExceptionMixin.class);
+        jacksonModule.setMixInAnnotation(HttpServerErrorException.class, HttpServerErrorExceptionMixin.class);
         jacksonModule.setMixInAnnotation(HttpMethod.class, HttpMethodMixin.class);
         jacksonModule.setMixInAnnotation(HttpEntity.class, HttpEntityMixin.class);
         TestSetupModule module = new TestSetupModule()
@@ -60,6 +63,16 @@ public class WebJacksonConfig {
                 .addSubTypes(HttpClientErrorException.UnsupportedMediaType.class, "HttpClientErrorException.UnsupportedMediaType")
                 .addSubTypes(HttpClientErrorException.UnprocessableEntity.class, "HttpClientErrorException.UnprocessableEntity")
                 .addSubTypes(HttpClientErrorException.TooManyRequests.class, "HttpClientErrorException.TooManyRequests")
+                .addSubTypes(HttpServerErrorException.InternalServerError.class,
+                        "HttpServerErrorException.InternalServerError")
+                .addSubTypes(HttpServerErrorException.NotImplemented.class,
+                        "HttpServerErrorException.NotImplemented")
+                .addSubTypes(HttpServerErrorException.BadGateway.class,
+                        "HttpServerErrorException.BadGateway")
+                .addSubTypes(HttpServerErrorException.ServiceUnavailable.class,
+                        "HttpServerErrorException.ServiceUnavailable")
+                .addSubTypes(HttpServerErrorException.GatewayTimeout.class,
+                        "HttpServerErrorException.GatewayTimeout")
                 .addSubTypes(RequestEntity.class, ResponseEntity.class, HttpMethod.class, HttpEntity.class);
         module = addResourceAliasIfPresent(module, "org.springframework.http.converter.ResourceHttpMessageConverter$1");
         module = addResourceAliasIfPresent(module, "org.springframework.http.converter.ResourceHttpMessageConverter$2");

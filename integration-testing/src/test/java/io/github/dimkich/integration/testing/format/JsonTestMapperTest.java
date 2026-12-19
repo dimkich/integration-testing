@@ -35,6 +35,8 @@ import org.springframework.core.io.ByteArrayResource;
 
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.security.SecureRandom;
 import java.time.ZoneId;
 import java.util.*;
@@ -53,7 +55,7 @@ class JsonTestMapperTest {
         jsonMapper.disable(SerializationFeature.INDENT_OUTPUT);
     }
 
-    static Object[][] data() {
+    static Object[][] data() throws UnknownHostException {
         return new Object[][]{
                 {1, "1"},
                 {"str", "\"str\""},
@@ -74,6 +76,8 @@ class JsonTestMapperTest {
                 {new Value(' '), "{\"value\":[\"Character\",\" \"]}"},
                 {new Value(new BigDecimal("1.230000")), "{\"value\":[\"BigDecimal\",\"1.23\"]}"},
                 {new Value(ZoneId.of("Europe/Moscow")), "{\"value\":[\"ZoneId\",\"Europe/Moscow\"]}"},
+                {new Value(InetAddress.getByAddress("pinned-host", new byte[]{127, 0, 0, 1})),
+                        "{\"value\":[\"InetAddress\",\"pinned-host/127.0.0.1\"]}"},
                 {new Value(ZoneId.of("Z")), "{\"value\":[\"ZoneId\",\"Z\"]}"},
                 {new Value(new byte[]{1, 2, 3}), "{\"value\":[\"byte[]\",\"AQID\"]}"},
                 {new Value(new ByteArrayResource(new byte[]{3, 2, 1})), "{\"value\":[\"Resource\",\"AwIB\"]}"},

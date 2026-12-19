@@ -199,6 +199,7 @@ xml
 | `Long`       | `<arg type="Long">1</arg>`                | требуется                       |
 | `Boolean`    | `<arg type="Boolean">true</arg>`          | требуется                       |
 | `BigDecimal` | `<arg type="BigDecimal">1.23</arg>`       | требуется                       |
+| `InetAddress` | `<arg type="InetAddress">localhost/127.0.0.1</arg>` | требуется (hostname сохраняется) |
 | `null`       | `<arg xmlns:xsi="..." xsi:nil="true"/>`   | не требуется                    |
 
 💡 **Правило:** Если `type` не указан, фреймворк считает значение строкой (`String`).

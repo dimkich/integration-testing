@@ -2753,6 +2753,19 @@ pong</comment>
             <method>unsupportedBody</method>
             <result>No HttpMessageConverter for io.github.dimkich.integration.testing.web.dto.ChatMessage and text/plain</result>
         </test>
+        <test type="Case" name="server error exception">
+            <bean>miniHttpClient</bean>
+            <method>serverError</method>
+            <result type="HttpServerErrorException.InternalServerError">
+                <statusCode>INTERNAL_SERVER_ERROR</statusCode>
+                <rawStatusCode>500</rawStatusCode>
+                <responseHeaders>
+                    <Content-Length>4</Content-Length>
+                    <Content-Type>text/plain;charset=UTF-8</Content-Type>
+                </responseHeaders>
+                <message>500 Internal Server Error</message>
+            </result>
+        </test>
     </test>
     <test type="Container" name="client connections">
         <test type="Case" name="unknown test http client">

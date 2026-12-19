@@ -25,6 +25,7 @@ public class FileAssertion implements Assertion {
     private TestExecutor executor;
     private Test expected;
     private String expectedStr;
+    private Test root;
 
     private final Set<Path> initialized = new HashSet<>();
     private final Map<Test, String> map = new HashMap<>();
@@ -38,6 +39,12 @@ public class FileAssertion implements Assertion {
 
     @Override
     public void setExpected(Test expected) throws Exception {
+        Test expectedRoot = rootOf(expected);
+        if (expectedRoot != root) {
+            root = expectedRoot;
+            map.clear();
+            initialized.clear();
+        }
         this.expected = expected;
         this.expectedStr = mapper.getSingleTestAsString(expected);
     }
@@ -66,13 +73,28 @@ public class FileAssertion implements Assertion {
 
     @Override
     public void afterTests(Test rootTest) throws Exception {
-        if (testIndex > 0) {
-            replace(rootTest);
-            Path dir = executor.getTestsDir();
-            initialized.remove(dir);
-            writeFile(dir.resolve(SETTINGS_FILE), mapper.getFilePath() + "\n" + name);
-            writeFile(dir.resolve("template.xml"), mapper.getRootTestAsString(rootTest));
+        try {
+            if (testIndex > 0) {
+                replace(rootTest);
+                Path dir = executor.getTestsDir();
+                writeFile(dir.resolve(SETTINGS_FILE), mapper.getFilePath() + "\n" + name);
+                writeFile(dir.resolve("template.xml"), mapper.getRootTestAsString(rootTest));
+            }
+        } finally {
+            map.clear();
+            initialized.clear();
+            expected = null;
+            expectedStr = null;
+            root = null;
         }
+    }
+
+    private static Test rootOf(Test test) {
+        Test current = test;
+        while (current.getParentTest() != null) {
+            current = current.getParentTest();
+        }
+        return current;
     }
 
     private void replace(Test test) {

@@ -1,6 +1,7 @@
 <?xml version='1.1' encoding='UTF-8'?>
 <!-- @formatter:off -->
 <test type="Container">
+    <init type="LocaleInit" locale="en-US"/>
     <test type="Case" name="all">
         <bean>launcher</bean>
         <method>execute</method>
@@ -246,6 +247,47 @@
             <result>after #5</result>
             <result>after root</result>
             <result>afterTests root</result>
+        </result>
+    </test>
+    <test type="Case" name="cleanup">
+        <bean>cleanupProbe</bean>
+        <method>state</method>
+        <result type="LinkedHashMap">
+            <inits type="LinkedHashMap">
+                <stateStack type="Integer">0</stateStack>
+                <testStack type="Integer">0</testStack>
+                <initsToStatesCache type="Integer">0</initsToStatesCache>
+                <containerInits type="Integer">0</containerInits>
+                <caseInits type="Integer">0</caseInits>
+                <partInits type="Integer">0</partInits>
+                <testInitsElements type="Integer">0</testInitsElements>
+                <testInitsSegments type="Integer">0</testInitsSegments>
+                <currentStates type="Integer">0</currentStates>
+            </inits>
+            <executor type="LinkedHashMap">
+                <test>null</test>
+                <lastTest>null</lastTest>
+                <expectedOutboundMessages>null</expectedOutboundMessages>
+            </executor>
+            <messages type="LinkedHashMap">
+                <messages type="Integer">0</messages>
+                <inboundIdentities type="Integer">0</inboundIdentities>
+            </messages>
+            <fileAssertion type="LinkedHashMap">
+                <mapAfterMismatch type="Integer">1</mapAfterMismatch>
+                <initializedAfterMismatch type="Integer">1</initializedAfterMismatch>
+                <mapAfterRootChange type="Integer">0</mapAfterRootChange>
+                <initializedAfterRootChange type="Integer">0</initializedAfterRootChange>
+                <mapBeforeAfterTests type="Integer">1</mapBeforeAfterTests>
+                <mapAfterAfterTests type="Integer">0</mapAfterAfterTests>
+                <initializedAfterAfterTests type="Integer">0</initializedAfterAfterTests>
+                <expectedAfterAfterTests>null</expectedAfterAfterTests>
+                <expectedStrAfterAfterTests>null</expectedStrAfterAfterTests>
+                <rootAfterAfterTests>null</rootAfterAfterTests>
+            </fileAssertion>
+            <junit type="LinkedHashMap">
+                <memoryCleanup type="Boolean">true</memoryCleanup>
+            </junit>
         </result>
     </test>
 </test>

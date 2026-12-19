@@ -30,6 +30,19 @@ import java.util.Map;
  * {@link #getExecutionListener()} to bridge JUnit execution state with test logic.
  */
 public class SessionListener implements LauncherSessionListener {
+    /**
+     * JUnit Platform 6.1+ configuration parameter that removes finished dynamic
+     * test identifiers from {@code TestPlan} and descriptors from the test tree.
+     */
+    private static final String MEMORY_CLEANUP_ENABLED = "junit.platform.execution.memory.cleanup.enabled";
+
+    /**
+     * Class that exists only in JUnit Platform 6.1+, used to detect support without
+     * a compile-time dependency on that version.
+     */
+    private static final String MEMORY_CLEANUP_LISTENER =
+            "org.junit.platform.launcher.core.MemoryCleanupListener";
+
     /*
      * Bootstraps essential instrumentation classes.
      * <p>
@@ -75,6 +88,7 @@ public class SessionListener implements LauncherSessionListener {
      */
     @Override
     public void launcherSessionOpened(LauncherSession session) {
+        enableJunitMemoryCleanup();
         ExecutionListener listener = listenerMap.get(this);
         if (listener == null) {
             listener = new ExecutionListener();
@@ -83,6 +97,26 @@ public class SessionListener implements LauncherSessionListener {
             listenerMap.put(this, listener);
         }
         executionListener = listener;
+    }
+
+    /**
+     * Enables JUnit Platform memory cleanup when it is available.
+     * <p>
+     * JUnit Platform 6.1+ reads configuration parameters lazily from system properties,
+     * and its {@code MemoryCleanupListener} checks this property when test execution starts.
+     * An explicit value set by the user always takes precedence; older JUnit versions do
+     * not contain {@code MemoryCleanupListener}, so the property is not set for them.
+     */
+    private static void enableJunitMemoryCleanup() {
+        if (System.getProperty(MEMORY_CLEANUP_ENABLED) != null) {
+            return;
+        }
+        try {
+            Class.forName(MEMORY_CLEANUP_LISTENER, false, SessionListener.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            return;
+        }
+        System.setProperty(MEMORY_CLEANUP_ENABLED, "true");
     }
 
     /**

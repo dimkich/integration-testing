@@ -15,6 +15,8 @@ import io.github.dimkich.integration.testing.format.common.map.MapAsEntriesModul
 import io.github.dimkich.integration.testing.format.common.mixin.*;
 import io.github.dimkich.integration.testing.format.common.serializer.BigDecimalSerializer;
 import io.github.dimkich.integration.testing.format.common.serializer.ExceptionMessageSerializer;
+import io.github.dimkich.integration.testing.format.common.serializer.InetAddressDeserializer;
+import io.github.dimkich.integration.testing.format.common.serializer.InetAddressSerializer;
 import io.github.dimkich.integration.testing.format.common.serializer.IteratorDeserializer;
 import io.github.dimkich.integration.testing.format.common.type.TypeGenerator;
 import io.github.dimkich.integration.testing.format.common.type.TypeParser;
@@ -37,6 +39,7 @@ import java.io.ByteArrayInputStream;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.net.InetAddress;
 import java.security.SecureRandom;
 import java.time.*;
 import java.util.*;
@@ -53,6 +56,7 @@ public class CommonFormatConfig {
                 .addParentType(Object.class).addParentType(Throwable.class).addParentType(Test.class)
                 .addParentType(Type.class)
                 .addBaseType(ParameterizedTypeReference.class).addBaseType(Type.class)
+                .addBaseType(InetAddress.class)
                 .addSubTypes(TestContainer.class, "Container")
                 .addSubTypes(TestCase.class, "Case")
                 .addSubTypes(TestPart.class, "Part")
@@ -102,7 +106,9 @@ public class CommonFormatConfig {
                     return Arrays.equals(b1, b2);
                 })
                 .addJacksonModule(new SimpleModule().addSerializer(BigDecimal.class, new BigDecimalSerializer())
+                        .addSerializer(InetAddress.class, new InetAddressSerializer())
                         .addDeserializer(Iterator.class, new IteratorDeserializer())
+                        .addDeserializer(InetAddress.class, new InetAddressDeserializer())
                         .setMixInAnnotation(Throwable.class, ThrowableMixIn.class)
                         .setMixInAnnotation(ExceptionDto.class, ExceptionDtoMixIn.class)
                         .setMixInAnnotation(FieldError.class, FieldErrorMixIn.class)
@@ -113,7 +119,8 @@ public class CommonFormatConfig {
                         .setMixInAnnotation(ParameterizedTypeReference.class, ParameterizedTypeReferenceMixIn.class))
                 .addJacksonModule(new JavaTimeModule())
                 .addJacksonModule(new StoreLocationModule())
-                .addJacksonModule(new MapAsEntriesModule());
+                .addJacksonModule(new MapAsEntriesModule())
+                .addJacksonModule(new ThrowableCauseModule());
     }
 
     /**

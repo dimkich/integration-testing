@@ -191,7 +191,7 @@ public class TestExecutor {
         test.setResult(null);
         test.setDiff(null);
         test.setOutboundMessages(null);
-        testMessages.resetInbound();
+        testMessages.reset();
         waitCompletion.start();
         long initStart = TestTimings.start();
         this.test.before(this::beforeConsumer, this::afterConsumer);
@@ -344,15 +344,30 @@ public class TestExecutor {
      */
     public void after() throws Exception {
         long timingStart = TestTimings.start();
+        Test finished = test;
+        Test root = rootOf(finished);
+        boolean rootWasInitialized = root.isInitialized();
         try {
-            test.after(this::afterConsumer, lastTest);
-            if (test.getCalculatedDisabled()) {
+            finished.after(this::afterConsumer, lastTest);
+            if (finished.getCalculatedDisabled()) {
                 Assumptions.abort();
             }
         } finally {
             TestTimings.stop("case.after", timingStart);
             this.test = null;
+            expectedOutboundMessages = null;
+            if (rootWasInitialized && !root.isInitialized()) {
+                lastTest = null;
+            }
         }
+    }
+
+    private static Test rootOf(Test test) {
+        Test root = test;
+        while (root.getParentTest() != null) {
+            root = root.getParentTest();
+        }
+        return root;
     }
 
     /**

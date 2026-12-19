@@ -47,12 +47,18 @@ public class IntegrationTestingTest {
     static class Config {
         @Bean
         TestSetupModule testModule() {
-            return new TestSetupModule().addSubTypes(Amount.class, SortedBook.class, UnorderedBook.class);
+            return new TestSetupModule()
+                    .addSubTypes(Amount.class, SortedBook.class, UnorderedBook.class, CauseOnlyException.class);
         }
 
         @Bean
         LimitedConverter limitedConverter() {
             return new LimitedConverter();
+        }
+
+        @Bean
+        CauseOnlyConverter causeOnlyConverter() {
+            return new CauseOnlyConverter();
         }
 
         @Bean
@@ -89,6 +95,33 @@ public class IntegrationTestingTest {
                 public void afterTests(Test rootTest) {
                 }
             };
+        }
+    }
+
+    public static class CauseOnlyConverter {
+        public String fail(String message) throws CauseOnlyException {
+            throw new CauseOnlyException(new MessageThrowable(message));
+        }
+    }
+
+    public static class CauseOnlyException extends Exception {
+        private static final long serialVersionUID = 1L;
+
+        public CauseOnlyException(Throwable cause) {
+            super(cause);
+        }
+    }
+
+    private static final class MessageThrowable extends Throwable {
+        private static final long serialVersionUID = 1L;
+
+        private MessageThrowable(String message) {
+            super(message);
+        }
+
+        @Override
+        public String toString() {
+            return getMessage();
         }
     }
 

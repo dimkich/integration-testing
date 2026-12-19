@@ -424,6 +424,8 @@ If both `disabled` and `anyArgs` are set, `disabled` wins: the real method is ca
 | `<arg>`    | Expected call argument; `any="true"` matches any value at this position                         |
 | `<result>` | Expected result: `Throwable` is thrown, `CallRealMethod` calls the real method, others returned |
 
+Exceptions with a `(String)` or no-arg constructor are restored from `<message>`; for an exception with only a `(Throwable)` constructor, the message is wrapped in a cause whose `toString()` returns it, so `<message>` stays stable.
+
 ### Result Sequence
 
 If multiple `<result>` are specified, they are returned in sequence:

@@ -28,5 +28,6 @@ public class StringAssertion implements Assertion {
 
     @Override
     public void afterTests(Test rootTest) {
+        expected = null;
     }
 }
