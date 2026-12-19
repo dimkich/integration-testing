@@ -297,61 +297,42 @@
             </test>
         </test>
     </test>
-    <test type="Container" name="stubInit">
-        <stubCall name="stub11" method="name"/>
-        <test type="Container" name="accumulate two stubs">
-            <init type="StubInit" resetAll="true"/>
-            <stubCall name="stub21" method="name"/>
-            <test type="Case" name="{stub21=1, stub11=1}">
-                <bean>stubResetCounter</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <stub21 type="Integer">1</stub21>
-                    <stub11 type="Integer">1</stub11>
-                </result>
+    <test type="Container" name="automatic stub reset">
+        <stubCall name="stubProbe" method="next">
+            <result>first</result>
+            <result>second</result>
+        </stubCall>
+        <test type="Case" name="parts share sequence">
+            <test type="Part" name="first">
+                <bean>stubProbe</bean>
+                <method>next</method>
+                <result>first</result>
+            </test>
+            <test type="Part" name="second">
+                <bean>stubProbe</bean>
+                <method>next</method>
+                <result>second</result>
+            </test>
+            <test type="Part" name="first">
+                <bean>stubProbe</bean>
+                <method>next</method>
+                <result>first</result>
             </test>
         </test>
-        <test type="Container" name="reset one stub">
-            <init type="StubInit" resetAll="true"/>
-            <test type="Case" name="{stub11=1}">
-                <bean>stubResetCounter</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <stub11 type="Integer">1</stub11>
-                </result>
-            </test>
+        <test type="Case" name="first">
+            <bean>stubProbe</bean>
+            <method>next</method>
+            <result>first</result>
         </test>
-        <test type="Container" name="later init overrides resetAll">
-            <init type="StubInit" resetAll="true"/>
-            <test type="Case" name="{stub11=1}">
-                <bean>stubResetCounter</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <stub11 type="Integer">1</stub11>
-                </result>
+        <test type="Case" name="disabled first part does not skip reset">
+            <test type="Part" name="disabled" disabled="true">
+                <bean>stubProbe</bean>
+                <method>next</method>
             </test>
-            <test type="Case" name="{}">
-                <init type="StubInit" resetAll="false"/>
-                <bean>stubResetCounter</bean>
-                <method>count</method>
-                <result type="LinkedHashMap"/>
-            </test>
-        </test>
-        <test type="Container" name="stateless init in container applies to every case">
-            <init type="StubInit" resetAll="true"/>
-            <test type="Case" name="{stub11=1}">
-                <bean>stubResetCounter</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <stub11 type="Integer">1</stub11>
-                </result>
-            </test>
-            <test type="Case" name="{stub11=1}">
-                <bean>stubResetCounter</bean>
-                <method>count</method>
-                <result type="LinkedHashMap">
-                    <stub11 type="Integer">1</stub11>
-                </result>
+            <test type="Part" name="first">
+                <bean>stubProbe</bean>
+                <method>next</method>
+                <result>first</result>
             </test>
         </test>
     </test>

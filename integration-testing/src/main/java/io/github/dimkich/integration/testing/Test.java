@@ -197,11 +197,26 @@ public abstract class Test extends BeanMethodCall {
                 parentTest.before(before, after);
             }
             check();
+            if (getType() == Type.TestCase) {
+                resetStubs();
+            }
             try {
                 before.accept(this);
             } finally {
                 initialized = true;
             }
+        }
+    }
+
+    /**
+     * Resets result and response counters of this test and all its parent tests, so every test
+     * case starts from the first configured stub result while its parts share the sequence.
+     */
+    public void resetStubs() {
+        stubCall.forEach(StubCall::reset);
+        webStubCall.forEach(WebStubCall::reset);
+        if (parentTest != null) {
+            parentTest.resetStubs();
         }
     }
 

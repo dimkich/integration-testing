@@ -17,15 +17,13 @@ import io.github.dimkich.integration.testing.initialization.sql.SqlStorageInit;
 import io.github.dimkich.integration.testing.initialization.sql.SqlStorageInitSetup;
 import io.github.dimkich.integration.testing.initialization.sql.SqlStorageSetup;
 import io.github.dimkich.integration.testing.initialization.sql.SqlStorageSetupSetup;
-import io.github.dimkich.integration.testing.initialization.stub.StubInit;
-import io.github.dimkich.integration.testing.initialization.stub.StubInitSetup;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration
 @Import({InitializationService.class, BeanInitSetup.class, DateTimeInitSetup.class, KeyValueStorageInitSetup.class,
-        LocaleInitSetup.class, StubInitSetup.class, SqlStorageInitSetup.class, SqlStorageSetupSetup.class,
+        LocaleInitSetup.class, SqlStorageInitSetup.class, SqlStorageSetupSetup.class,
         OnTableChangeInitSetup.class, BeanPropertyInitSetup.class})
 public class InitializationConfig {
     @Bean
@@ -33,7 +31,7 @@ public class InitializationConfig {
         return new TestSetupModule()
                 .addParentType(TestInit.class)
                 .addSubTypes(DateTimeInit.class, KeyValueStorageInit.class, LocaleInit.class, BeanInit.class,
-                        StubInit.class, SqlStorageSetup.class, SqlStorageInit.class, OnTableChangeInit.class,
+                        SqlStorageSetup.class, SqlStorageInit.class, OnTableChangeInit.class,
                         BeanPropertyInit.class);
     }
 }

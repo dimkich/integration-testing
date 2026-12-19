@@ -293,6 +293,15 @@
                 </result>
             </test>
         </test>
+        <test type="Case" name="response queue restarts in next case">
+            <bean>httpClient</bean>
+            <method>get</method>
+            <arg>/api/retry</arg>
+            <result type="HttpTestResult">
+                <status>503</status>
+                <body>Temporary Unavailable</body>
+            </result>
+        </test>
         <test type="Case" name="response repeatLast">
             <webStubCall name="default" repeatLast="true">
                 <request>

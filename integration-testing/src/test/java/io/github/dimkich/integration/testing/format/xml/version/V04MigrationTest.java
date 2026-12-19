@@ -40,14 +40,16 @@ class V04MigrationTest {
     }
 
     @Test
-    void renamesMockInitToStubInit() {
+    void removesLegacyStubInit() {
         TNode root = create("<test>"
                 + "<init type=\"mockInit\" resetAll=\"true\"/>"
                 + "<init type=\"MockInit\"/>"
+                + "<init type=\"StubInit\"/>"
+                + "<init type=\"DateTimeInit\" dateTime=\"2025-01-01T00:00:00Z\"/>"
                 + "</test>");
 
         assertTrue(migration.migrate(root));
-        assertEquals(List.of("StubInit", "StubInit"), attributeValues(root, "init", "type"));
+        assertEquals(List.of("DateTimeInit"), attributeValues(root, "init", "type"));
         assertFalse(migration.migrate(root));
     }
 

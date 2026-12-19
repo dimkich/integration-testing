@@ -10,6 +10,8 @@ probe from the ordinary local configuration.
 * Module bootstrap configurations (`*ContainerBootstrapConfig`).
 * The second Spring context created for bootstrap.
 * The `@MockJavaTime#dockerImages` attribute: libfaketime is now enabled per container.
+* The `StubInit` initialization (and its former name `mockInit`): stub result and response counters
+  are now reset automatically at the start of every `Case`.
 
 ## What to Move
 
@@ -75,6 +77,14 @@ complete content of the storage, like `S3StorageInit` and `SqlStorageInit`:
 Remove `clear="true"` from test XML: the behavior does not change. The former `clear="false"`
 mode (load data without clearing) is gone: at a case boundary the storage is always restored to
 the declared state.
+
+### Stub Reset
+
+Remove `<init type="StubInit" .../>` and `<init type="mockInit" .../>` from test XML: stub call
+result and web stub response counters are now reset automatically at the start of every `Case`.
+Inside one `Case`, all `Part` elements continue the shared sequence. If several sibling `Case`
+elements intentionally consumed one result sequence, combine them into one `Case` with `Part`
+elements.
 
 ## Where Containers May Be Declared
 

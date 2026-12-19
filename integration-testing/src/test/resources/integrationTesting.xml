@@ -11,37 +11,39 @@
             </result>
             <result>4</result>
         </stubCall>
-        <test type="Case" name="1">
-            <bean>converter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result>1</result>
-        </test>
-        <test type="Case" name="2">
-            <bean>converter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result>2</result>
-        </test>
-        <test type="Case" name="3">
-            <bean>converter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result type="IllegalStateException">
-                <message>Not supported yet.</message>
-            </result>
-        </test>
-        <test type="Case" name="4">
-            <bean>converter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result>4</result>
-        </test>
-        <test type="Case" name="5">
-            <bean>converter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result>1</result>
+        <test type="Case" name="result sequence">
+            <test type="Part" name="1">
+                <bean>converter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result>1</result>
+            </test>
+            <test type="Part" name="2">
+                <bean>converter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result>2</result>
+            </test>
+            <test type="Part" name="3">
+                <bean>converter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result type="IllegalStateException">
+                    <message>Not supported yet.</message>
+                </result>
+            </test>
+            <test type="Part" name="4">
+                <bean>converter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result>4</result>
+            </test>
+            <test type="Part" name="5">
+                <bean>converter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result>1</result>
+            </test>
         </test>
     </test>
     <test type="Container" name="argument equality">
@@ -237,45 +239,47 @@
                 <message>last failure</message>
             </result>
         </stubCall>
-        <test type="Case" name="first result">
-            <bean>converter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result>first</result>
-        </test>
-        <test type="Case" name="last result">
-            <bean>converter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result>last</result>
-        </test>
-        <test type="Case" name="last result repeats">
-            <bean>converter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result>last</result>
-        </test>
-        <test type="Case" name="last exception first result">
-            <bean>converter</bean>
-            <method>fail</method>
-            <arg type="String">boom</arg>
-            <result>before</result>
-        </test>
-        <test type="Case" name="last exception throws">
-            <bean>converter</bean>
-            <method>fail</method>
-            <arg type="String">boom</arg>
-            <result type="IllegalStateException">
-                <message>last failure</message>
-            </result>
-        </test>
-        <test type="Case" name="last exception repeats">
-            <bean>converter</bean>
-            <method>fail</method>
-            <arg type="String">boom</arg>
-            <result type="IllegalStateException">
-                <message>last failure</message>
-            </result>
+        <test type="Case" name="result sequence">
+            <test type="Part" name="first result">
+                <bean>converter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result>first</result>
+            </test>
+            <test type="Part" name="last result">
+                <bean>converter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result>last</result>
+            </test>
+            <test type="Part" name="last result repeats">
+                <bean>converter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result>last</result>
+            </test>
+            <test type="Part" name="last exception first result">
+                <bean>converter</bean>
+                <method>fail</method>
+                <arg type="String">boom</arg>
+                <result>before</result>
+            </test>
+            <test type="Part" name="last exception throws">
+                <bean>converter</bean>
+                <method>fail</method>
+                <arg type="String">boom</arg>
+                <result type="IllegalStateException">
+                    <message>last failure</message>
+                </result>
+            </test>
+            <test type="Part" name="last exception repeats">
+                <bean>converter</bean>
+                <method>fail</method>
+                <arg type="String">boom</arg>
+                <result type="IllegalStateException">
+                    <message>last failure</message>
+                </result>
+            </test>
         </test>
     </test>
     <test type="Container" name="stubCall CallRealMethod">
@@ -285,37 +289,39 @@
             </result>
             <result type="CallRealMethod"/>
         </stubCall>
-        <test type="Case" name="throws configured exception">
-            <bean>spyConverter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">1</arg>
-            <result type="IllegalStateException">
-                <message>simulated outage</message>
-            </result>
-        </test>
-        <test type="Case" name="second call calls real method">
-            <bean>spyConverter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">2</arg>
-            <result>real 2</result>
-        </test>
-        <test type="Case" name="third call calls real method again">
-            <bean>spyConverter</bean>
-            <method>convertToString</method>
-            <arg type="Integer">3</arg>
-            <result>real 3</result>
-        </test>
-        <test type="Case" name="real method exception propagates">
-            <bean>spyConverter</bean>
-            <method>fail</method>
-            <arg type="String">boom</arg>
-            <stubCall name="spyConverter" method="fail">
+        <test type="Case" name="result sequence">
+            <test type="Part" name="throws configured exception">
+                <bean>spyConverter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">1</arg>
+                <result type="IllegalStateException">
+                    <message>simulated outage</message>
+                </result>
+            </test>
+            <test type="Part" name="second call calls real method">
+                <bean>spyConverter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">2</arg>
+                <result>real 2</result>
+            </test>
+            <test type="Part" name="third call calls real method again">
+                <bean>spyConverter</bean>
+                <method>convertToString</method>
+                <arg type="Integer">3</arg>
+                <result>real 3</result>
+            </test>
+            <test type="Part" name="real method exception propagates">
+                <bean>spyConverter</bean>
+                <method>fail</method>
                 <arg type="String">boom</arg>
-                <result type="CallRealMethod"/>
-            </stubCall>
-            <result type="IllegalStateException">
-                <message>real boom</message>
-            </result>
+                <stubCall name="spyConverter" method="fail">
+                    <arg type="String">boom</arg>
+                    <result type="CallRealMethod"/>
+                </stubCall>
+                <result type="IllegalStateException">
+                    <message>real boom</message>
+                </result>
+            </test>
         </test>
     </test>
     <test type="Container" name="stubCall CallRealMethod regular stub">

@@ -442,6 +442,8 @@ xml
 
 First call to `counter.next()` returns `1`, second returns `2`, third returns `3`, then the cycle repeats.
 
+At the start of every `Case` the result counter is reset, so the first call in a new case returns the first result again. Inside one case all `Part` elements continue the shared sequence; if several steps must share one sequence, define them as `Part` elements of one `Case`.
+
 With `repeatLast="true"` the last result repeats forever:
 
 ```

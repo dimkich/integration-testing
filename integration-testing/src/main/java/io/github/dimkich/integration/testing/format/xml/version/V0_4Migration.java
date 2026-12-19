@@ -34,9 +34,7 @@ public class V0_4Migration implements XmlMigration {
     private static final String INIT_ELEMENT = "init";
     private static final String LEGACY_MOCK_CALL_ELEMENT = "mockInvoke";
     private static final String STUB_CALL_ELEMENT = "stubCall";
-    private static final String LEGACY_MOCK_INIT_TYPE = "mockInit";
-    private static final String LEGACY_MOCK_INIT_TYPE_CAPITALIZED = "MockInit";
-    private static final String STUB_INIT_TYPE = "StubInit";
+    private static final Set<String> STUB_INIT_TYPES = Set.of("mockInit", "MockInit", "StubInit");
 
     @Override
     public void migrate(String path) {
@@ -73,7 +71,7 @@ public class V0_4Migration implements XmlMigration {
         if (renameMockCalls(root)) {
             changed = true;
         }
-        if (renameMockInit(root)) {
+        if (removeStubInit(root)) {
             changed = true;
         }
         if (normalizeTypes(root)) {
@@ -98,19 +96,18 @@ public class V0_4Migration implements XmlMigration {
     }
 
     /**
-     * Renames the legacy {@code mockInit}/{@code MockInit} initialization type to {@code StubInit}.
-     * Both lowercase and capitalized values are supported, because {@link #normalizeTypes(TNode)}
-     * capitalizes type names and the migration may run on documents in either form.
+     * Removes legacy stub reset initializations ({@code mockInit}/{@code MockInit} and the
+     * intermediate {@code StubInit} form). Stub result indices are now reset automatically at
+     * every test case boundary.
      *
      * @param root the root node of the test XML document
      * @return {@code true} if the document was changed and has to be saved
      */
-    private boolean renameMockInit(TNode root) {
+    private boolean removeStubInit(TNode root) {
         boolean changed = false;
         for (TNode init : root.findNodes(INIT_ELEMENT).toList()) {
-            String type = init.getAttributeValue(TYPE_ATTRIBUTE);
-            if (LEGACY_MOCK_INIT_TYPE.equals(type) || LEGACY_MOCK_INIT_TYPE_CAPITALIZED.equals(type)) {
-                init.setAttributeValue(TYPE_ATTRIBUTE, STUB_INIT_TYPE);
+            if (STUB_INIT_TYPES.contains(init.getAttributeValue(TYPE_ATTRIBUTE))) {
+                init.remove();
                 changed = true;
             }
         }

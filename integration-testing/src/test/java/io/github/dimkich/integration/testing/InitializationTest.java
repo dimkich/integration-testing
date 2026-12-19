@@ -6,8 +6,7 @@ import io.github.dimkich.integration.testing.date.time.PeriodDuration;
 import io.github.dimkich.integration.testing.dbunit.DatasetLoader;
 import io.github.dimkich.integration.testing.dbunit.DatasetReader;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
-import io.github.dimkich.integration.testing.execution.StubCall;
-import io.github.dimkich.integration.testing.execution.StubConstructionAnswer;
+import io.github.dimkich.integration.testing.execution.StubBean;
 import io.github.dimkich.integration.testing.initialization.InitializationService;
 import io.github.dimkich.integration.testing.serde.binary.BinaryByteOrder;
 import io.github.dimkich.integration.testing.serde.binary.BinaryDataType;
@@ -42,9 +41,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.TestFactory;
-import org.mockito.MockedConstruction;
-import org.mockito.Mockito;
-import org.mockito.internal.util.MockUtil;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -66,11 +62,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @MockJavaTime
 @SpringBootTest(classes = InitializationTest.Config.class)
+@StubBean(stubClass = InitializationTest.StubProbe.class)
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class InitializationTest {
     private final DynamicTestBuilder dynamicTestBuilder;
 
-    private static MockedConstruction<StubCall> stubCall;
     private static Locale originalDefaultLocale;
     private static Locale originalDisplayLocale;
     private static Locale originalFormatLocale;
@@ -81,19 +77,6 @@ public class InitializationTest {
         originalDisplayLocale = Locale.getDefault(Locale.Category.DISPLAY);
         originalFormatLocale = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.UK);
-        stubCall = Mockito.mockConstruction(StubCall.class,
-                Mockito.withSettings().defaultAnswer(new StubConstructionAnswer(i -> {
-                    if (i.getMethod().getName().equals("reset")) {
-                        StubCall stubCall = (StubCall) i.getMock();
-                        StubResetCounter.count.compute(stubCall.getName(), (n, c) -> c == null ? 1 : c + 1);
-                    }
-                    return i.callRealMethod();
-                })).stubOnly(),
-                (mock, context) -> {
-                    StubConstructionAnswer ans = (StubConstructionAnswer) MockUtil.getMockSettings(mock)
-                            .getDefaultAnswer();
-                    ans.getMockToObject().put(mock, new StubCall());
-                });
     }
 
     @TestFactory
@@ -118,7 +101,6 @@ public class InitializationTest {
             if (!originalDisplayLocale.equals(originalDefaultLocale)) {
                 Locale.setDefault(Locale.Category.DISPLAY, originalDisplayLocale);
             }
-            stubCall.close();
         }
     }
 
@@ -150,8 +132,8 @@ public class InitializationTest {
         }
 
         @Bean
-        StubResetCounter stubResetCounter() {
-            return new StubResetCounter();
+        StubProbe stubProbe() {
+            return new StubProbe();
         }
 
         @Bean
@@ -406,13 +388,12 @@ public class InitializationTest {
         }
     }
 
-    public static class StubResetCounter {
-        public static final Map<String, Integer> count = new LinkedHashMap<>();
+    public static class StubProbe {
+        private int calls;
 
-        public Map<String, Integer> count() {
-            Map<String, Integer> c = new LinkedHashMap<>(count);
-            count.clear();
-            return c;
+        public String next() {
+            calls++;
+            return "real " + calls;
         }
     }
 

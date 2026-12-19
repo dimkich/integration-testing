@@ -58,13 +58,13 @@ xml
 xml
 <!-- Применится ко всем TestCase внутри этого контейнера одной записью -->
 <test type="Container">
-    <init type="StubInit" applyTo="TestCase" resetAll="true"/>
+    <init type="DateTimeInit" applyTo="TestCase" dateTime="2025-01-01T00:00:00Z"/>
 
     <test type="Case" name="кейс1">
-        <!-- StubInit применён автоматически -->
+        <!-- DateTimeInit применён автоматически -->
     </test>
     <test type="Case" name="кейс2">
-        <!-- StubInit применён автоматически -->
+        <!-- DateTimeInit применён автоматически -->
     </test>
 </test>
 
@@ -475,73 +475,7 @@ xml
 
 *** ** * ** ***
 
-### 7. StubInit --- Сброс стабов
-
-**Назначение:** Сброс состояния всех стабов в иерархии тестов.
-**Что именно сбрасывается:**
-
-* Счётчик результатов `<result>` в `<stubCall>` возвращается к первому значению
-* При нескольких `<result>` следующий вызов стаба начнёт с первого результата, а не продолжит последовательность
-* Все стабы в текущем тесте и родителях (при `resetAll="true"`)
-
-#### Примеры
-
-```
-xml
-<!-- Сбросить все стабы -->
-<init type="StubInit" resetAll="true"/>
-
-```
-
-```
-xml
-<!-- Сброс только для TestCase -->
-<init type="StubInit" applyTo="TestCase" resetAll="true"/>
-
-```
-
-```
-xml
-<!-- Сброс только для TestPart -->
-<init type="StubInit" applyTo="TestPart" resetAll="true"/>
-
-```
-
-#### Поведение
-
-| `resetAll`          | Поведение                                                    |
-|---------------------|--------------------------------------------------------------|
-| `true`              | Сбрасываются все `StubCall` в текущем тесте и всех родителях |
-| `false` / не указан | Никаких действий                                             |
-
-#### Пример с последовательностью результатов
-
-```
-xml
-<test type="Container">
-    <!-- Стаб с тремя результатами -->
-    <stubCall name="idGenerator" method="generate">
-        <result><return>ID-001</return></result>
-        <result><return>ID-002</return></result>
-        <result><return>ID-003</return></result>
-    </stubCall>
-
-    <test type="Case" name="тест1">
-        <init type="StubInit" resetAll="true"/>
-        <!-- Первый вызов вернёт ID-001 (счётчик сброшен) -->
-    </test>
-
-    <test type="Case" name="тест2">
-        <init type="StubInit" resetAll="true"/>
-        <!-- Первый вызов снова вернёт ID-001 (счётчик сброшен) -->
-    </test>
-</test>
-
-```
-
-*** ** * ** ***
-
-### 8. KeyValueStorageInit --- Инициализация key-value хранилища
+### 7. KeyValueStorageInit --- Инициализация key-value хранилища
 
 **Назначение:** Декларативная инициализация key-value хранилищ (Redis, in-memory cache).
 
@@ -639,7 +573,7 @@ xml
 
 *** ** * ** ***
 
-### 9. LocaleInit --- Управление локалью JVM
+### 8. LocaleInit --- Управление локалью JVM
 
 **Назначение:** Установка локали JVM по умолчанию на время области видимости объявления. Исходные значения
 `Locale.Category.DISPLAY` и `Locale.Category.FORMAT` запоминаются перед первым изменением и возвращаются, когда
@@ -680,6 +614,16 @@ xml
 поддерево, в `Case` --- на все `Part`, в `Part` --- накапливается до конца кейса. Вложенное объявление перекрывает
 только указанные категории: `locale` --- обе, `display` и `format` --- каждую свою. Категория, не заданная в текущем
 и внешнем scope, возвращается к значению, запомненному перед первым изменением.
+
+### Сброс стабов
+
+Отдельной инициализации для сброса стабов нет: счётчики результатов `StubCall` и ответов `WebStubCall` сбрасываются
+автоматически в начале каждого `Case`.
+
+* Внутри одного `Case` все `Part` продолжают общую последовательность результатов.
+* Следующий `Case` снова начинает с первого результата, даже если первый `Part` предыдущего кейса был отключён.
+* Сбрасываются стабы самого `Case`, его `Part` и всех родительских контейнеров.
+* Если нужно несколько шагов с общей последовательностью результатов, оформите их как `Part` одного `Case`.
 
 *** ** * ** ***
 
@@ -819,16 +763,16 @@ xml
 xml
 <!-- Применится ко всем TestCase внутри этого контейнера одной записью -->
 <test type="Container">
-    <init type="StubInit" applyTo="TestCase" resetAll="true"/>
+    <init type="DateTimeInit" applyTo="TestCase" dateTime="2025-01-01T00:00:00Z"/>
 
     <test type="Case" name="кейс1">
-        <!-- StubInit применён -->
+        <!-- DateTimeInit применён -->
     </test>
 
     <test type="Case" name="кейс2">
-        <!-- StubInit применён -->
+        <!-- DateTimeInit применён -->
         <test type="Part" name="шаг1">
-            <!-- StubInit НЕ применён (applyTo="TestCase") -->
+            <!-- DateTimeInit НЕ применён (applyTo="TestCase") -->
         </test>
     </test>
 </test>
@@ -857,7 +801,6 @@ currentState = currentState.merge(newState);
 |-----------------------|---------------------------------------------------|
 | `DateTimeInit`        | `dateTime` задаёт базу и сбрасывает `addDuration` |
 | `BeanInit`            | Все бины добавляются в набор                      |
-| `StubInit`            | Последнее значение `resetAll` побеждает           |
 | `SqlStorageInit`      | Таблицы объединяются, состояние сравнивается      |
 | `KeyValueStorageInit` | Пустая декларация удаляет всё, `map` — слияние    |
 
@@ -979,7 +922,7 @@ xml
 
 ```
 
-### Пример 3: Сброс стабов между тестами
+### Пример 3: Автоматический сброс стабов между тестами
 
 ```
 xml
@@ -987,14 +930,12 @@ xml
 <test type="Container">
     <!-- Общие стабы для всех тестов -->
     <stubCall name="idGenerator" method="generate">
-        <result><return type="String">ID-001</return></result>
-        <result><return type="String">ID-002</return></result>
+        <result type="String">ID-001</result>
+        <result type="String">ID-002</result>
     </stubCall>
 
     <test type="Case" name="тест1">
-        <!-- Сбросить стабы перед этим тестом -->
-        <init type="StubInit" resetAll="true"/>
-
+        <!-- Первый вызов вернёт ID-001: в начале Case счётчик сброшен -->
         <bean>orderService</bean>
         <method>create</method>
         <result type="Order">
@@ -1003,9 +944,7 @@ xml
     </test>
 
     <test type="Case" name="тест2">
-        <!-- Сбросить стабы перед этим тестом -->
-        <init type="StubInit" resetAll="true"/>
-
+        <!-- Первый вызов снова вернёт ID-001 -->
         <bean>orderService</bean>
         <method>create</method>
         <result type="Order">
@@ -1107,7 +1046,7 @@ xml
 
 1. **Выносите общие настройки на уровень контейнера** --- `DateTimeInit`, `SqlStorageSetup` можно определить в
    родительском `Container` для переиспользования.
-2. **Используйте `applyTo` для массового применения** --- например, `StubInit` с `applyTo="TestCase"` применится ко всем
+2. **Используйте `applyTo` для массового применения** --- например, `DateTimeInit` с `applyTo="TestCase"` применится ко всем
    кейсам в контейнере одной записью.
 3. **Для `TestPart` всегда указывайте `applyTo="TestPart"`** --- если инициализация должна применяться к шагам
    многошагового теста.
@@ -1116,7 +1055,8 @@ xml
 5. **Проверяйте имена хранилищ и бинов** --- убедитесь, что `name` в инициализации совпадает с именами бинов в
    Spring-контексте.
 6. **Помните о порядке выполнения** --- если инициализация зависит от другой, убедитесь, что `order` настроен правильно.
-7. **Изолируйте тесты с помощью `StubInit`** --- используйте `resetAll="true"` для сброса стабов между тестами.
+7. **Учитывайте границу `Case` для стабов** --- последовательность результатов стаба сбрасывается в начале каждого
+   кейса; для нескольких шагов с общей последовательностью используйте `Part` одного `Case`.
 8. **Используйте `loadAllTables` только при необходимости** --- загрузка всех таблиц может замедлить тесты.
 9. **Для сложных ключей в KeyValueStorageInit используйте `LinkedHashMapStringObject`** --- ключи с
    двоеточием (`user:123`, `config:timeout`) требуют специального формата через `entry key="..."`.

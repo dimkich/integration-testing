@@ -17,7 +17,6 @@ Supported Initialization Types
 | `BeanPropertyInit`  | `BeanPropertyInit`  | Sets bean fields/properties for a test and restores them afterward  |
 | `DateTimeInit`      | `DateTimeInit`      | Sets or shifts the mocked system time (requires `@MockJavaTime`)    |
 | `LocaleInit`        | `LocaleInit`        | Sets the default JVM locale and restores it afterward               |
-| `StubInit`          | `StubInit`          | Resets stub call counters                                           |
 | `SqlStorageSetup`   | `SqlStorageSetup`   | Configures SQL storage: SQL scripts and DBUnit datasets             |
 | `SqlStorageInit`    | `SqlStorageInit`    | Configures SQL storage: table clearing, data loading, SQL execution |
 | `OnTableChangeInit` | `OnTableChangeInit` | Refreshes the application cache of stale tables                     |
@@ -27,7 +26,7 @@ Common Attributes
 
 | Attribute | Type   | Description                                                                                                                                        | Default      |
 |-----------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------|--------------|
-| `type`    | String | **Required** . Initialization type: `BeanInit`, `DateTimeInit`, `LocaleInit`, `StubInit`, `SqlStorageSetup`, `SqlStorageInit`, `OnTableChangeInit` | ---          |
+| `type`    | String | **Required** . Initialization type: `BeanInit`, `DateTimeInit`, `LocaleInit`, `SqlStorageSetup`, `SqlStorageInit`, `OnTableChangeInit`             | ---          |
 | `applyTo` | String | Scope of application: `TestContainer`, `TestCase`, or `TestPart`                                                                                   | Not set      |
 | `name`    | String | Storage name (for `SqlStorageInit` only)                                                                                                           | `dataSource` |
 
@@ -287,37 +286,17 @@ categories it specifies: `locale` overrides both, `display` and `format` overrid
 category. A category that is not configured in the current or an enclosing scope is restored to
 the value captured before the first modification.
 
-StubInit
---------
+Stub Reset
+----------
 
-### Description
+Stub call result counters and web stub response counters are reset automatically at the start of
+every `Case`.
 
-Resets stub call counters tracked by the `StubCall` system.
-
-### Attributes
-
-| Attribute  | Type    | Description                                                     | Default |
-|------------|---------|-----------------------------------------------------------------|---------|
-| `resetAll` | Boolean | Reset all stub counters vs. only those defined in current scope | `false` |
-
-### Example
-
-```
-xml  
-<test type="Container">  
-    <stubCall name="idGenerator" method="generate">
-        <result><return type="String">ID-001</return></result>  
-    </stubCall>
-    
-    <test type="Case" name="resetStubs">
-        <init type="StubInit" resetAll="true"/>
-        <!-- All stub counters are reset before this test -->
-        <bean>service</bean>  
-        <method>run</method>  
-    </test>  
-</test>  
-
-```
+* All `Part` elements of one `Case` continue the same result sequence.
+* The next `Case` starts from the first result again, even if the first `Part` of the previous case
+  was disabled.
+* Stubs of the case, its parts, and all parent containers are reset.
+* If several steps must share a result sequence, define them as `Part` elements of one `Case`.
 
 SqlStorageInit
 --------------
@@ -596,7 +575,8 @@ and that an `OnTableChangeInit` is visible in the current test. When actions are
 an empty `OnTableChangeInit` they are deferred: the affected tables stay stale and their actions fire on the
 next test where the initialization is active again.
 
-### Stub Counters Not Reset
+### Stub Sequence Starts Over Unexpectedly
 
-**Cause:** `resetAll="false"` with stubs defined in parent scope. **Solution:** Set `resetAll="true"` or
-define `StubInit` at the appropriate hierarchy level.
+**Cause:** the result sequence was declared for a container and used by several sibling `Case`
+elements. Each `Case` starts from the first result automatically. **Solution:** combine the steps
+that must share one sequence into a single `Case` with `Part` elements.
