@@ -130,18 +130,20 @@ public class JunitIntegrationTest {
         }
 
         private static Map<String, Object> initializationState(InitializationService initializationService) {
-            Map<?, ?> inits = Objects.requireNonNull(
-                    (Map<?, ?>) ReflectionTestUtils.getField(initializationService, "inits"));
+            List<?> initSetups = Objects.requireNonNull(
+                    (List<?>) ReflectionTestUtils.getField(initializationService, "initSetups"));
             int stateStack = 0;
             int testStack = 0;
             int initsToStatesCache = 0;
             int containerInits = 0;
             int caseInits = 0;
             int partInits = 0;
+            int leafInits = 0;
             int testInitsElements = 0;
             int testInitsSegments = 0;
             int currentStates = 0;
-            for (Object builder : inits.values()) {
+            for (Object setup : initSetups) {
+                Object builder = Objects.requireNonNull(ReflectionTestUtils.getField(setup, "stateBuilder"));
                 Object states = Objects.requireNonNull(ReflectionTestUtils.getField(builder, "states"));
                 stateStack += size(ReflectionTestUtils.getField(states, "stateStack"));
                 testStack += size(ReflectionTestUtils.getField(states, "testStack"));
@@ -149,6 +151,7 @@ public class JunitIntegrationTest {
                 containerInits += cursorSize(ReflectionTestUtils.getField(builder, "testContainerInits"));
                 caseInits += cursorSize(ReflectionTestUtils.getField(builder, "testCaseInits"));
                 partInits += cursorSize(ReflectionTestUtils.getField(builder, "testPartInits"));
+                leafInits += cursorSize(ReflectionTestUtils.getField(builder, "testLeafInits"));
                 Object testInits = Objects.requireNonNull(ReflectionTestUtils.getField(builder, "testInits"));
                 testInitsElements += size(ReflectionTestUtils.getField(testInits, "elements"));
                 testInitsSegments += size(ReflectionTestUtils.getField(testInits, "segmentData"));
@@ -163,6 +166,7 @@ public class JunitIntegrationTest {
             state.put("containerInits", containerInits);
             state.put("caseInits", caseInits);
             state.put("partInits", partInits);
+            state.put("leafInits", leafInits);
             state.put("testInitsElements", testInitsElements);
             state.put("testInitsSegments", testInitsSegments);
             state.put("currentStates", currentStates);

@@ -16,7 +16,7 @@ import java.lang.reflect.Type;
  * @param <T> connection declaration type
  */
 @RequiredArgsConstructor
-public abstract class AbstractConnectSetup<T extends AbstractConnectInit> implements InitSetup<T, ConnectionsState<T>> {
+public abstract class AbstractConnectSetup<T extends AbstractConnectInit> extends InitSetup<T, ConnectionsState<T>> {
     private final TypeParser typeParser;
 
     @Override

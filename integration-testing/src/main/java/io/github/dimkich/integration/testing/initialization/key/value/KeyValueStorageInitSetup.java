@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
  * @see TestDataStorages
  */
 @RequiredArgsConstructor
-public class KeyValueStorageInitSetup implements InitSetup<KeyValueStorageInit, KeyValueStorageInitState> {
+public class KeyValueStorageInitSetup extends InitSetup<KeyValueStorageInit, KeyValueStorageInitState> {
     /**
      * The test data storages registry used to retrieve storage instances.
      */
@@ -125,7 +125,7 @@ public class KeyValueStorageInitSetup implements InitSetup<KeyValueStorageInit, 
      * @return the order value {@code 4000}
      */
     @Override
-    public Integer getOrder() {
+    public int getOrder() {
         return 4000;
     }
 }

@@ -45,12 +45,7 @@ final class ClassSetup {
     private ClassSetup(Class<?> testClass) {
         this.testClass = testClass;
         this.preparation = new FutureTask<>(() -> {
-            long installStart = TestTimings.start();
-            try {
-                InstrumentationManager.install(testClass);
-            } finally {
-                TestTimings.stop("startup.instrumentation", installStart);
-            }
+            TestTimings.measure("startup.instrumentation", () -> InstrumentationManager.install(testClass));
             containers.set(ContainerProbe.start(testClass));
             return null;
         });

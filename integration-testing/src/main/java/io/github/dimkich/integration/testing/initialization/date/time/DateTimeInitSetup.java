@@ -41,7 +41,7 @@ import java.time.ZonedDateTime;
  */
 @Slf4j
 @RequiredArgsConstructor
-public class DateTimeInitSetup implements InitSetup<DateTimeInit, DateTimeInitState> {
+public class DateTimeInitSetup extends InitSetup<DateTimeInit, DateTimeInitState> {
     /**
      * The date/time service used to set the current time for tests.
      */
@@ -132,7 +132,7 @@ public class DateTimeInitSetup implements InitSetup<DateTimeInit, DateTimeInitSt
      * @return the order value {@code 0}
      */
     @Override
-    public Integer getOrder() {
+    public int getOrder() {
         return 0;
     }
 }

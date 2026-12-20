@@ -46,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Slf4j
 @RequiredArgsConstructor
-public class BeanPropertyInitSetup implements InitSetup<BeanPropertyInit, BeanPropertyInitState> {
+public class BeanPropertyInitSetup extends InitSetup<BeanPropertyInit, BeanPropertyInitState> {
     private static final Object NULL_SENTINEL = new Object();
 
     private final BeanFactory beanFactory;
@@ -86,7 +86,7 @@ public class BeanPropertyInitSetup implements InitSetup<BeanPropertyInit, BeanPr
      * @return the order value {@code 1000}
      */
     @Override
-    public Integer getOrder() {
+    public int getOrder() {
         return 1000;
     }
 

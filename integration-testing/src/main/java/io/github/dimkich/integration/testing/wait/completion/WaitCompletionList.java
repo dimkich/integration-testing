@@ -87,14 +87,7 @@ public class WaitCompletionList {
         if (phasePrefix == null) {
             return task.awaitAndCheckActivity();
         }
-        if (TestTimings.isEnabled()) {
-            long start = TestTimings.start();
-            try {
-                return task.awaitAndCheckActivity();
-            } finally {
-                TestTimings.stop(phasePrefix + "." + TestTimings.componentName(task), start);
-            }
-        }
-        return task.awaitAndCheckActivity();
+        return TestTimings.measureValue(phasePrefix + "." + TestTimings.componentName(task),
+                task::awaitAndCheckActivity);
     }
 }

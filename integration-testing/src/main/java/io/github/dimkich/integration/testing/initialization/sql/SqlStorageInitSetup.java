@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.Map;
 
 @RequiredArgsConstructor
-public class SqlStorageInitSetup implements InitSetup<SqlStorageInit, SqlStorageInitState> {
+public class SqlStorageInitSetup extends InitSetup<SqlStorageInit, SqlStorageInitState> {
     private final TestDataStorages testDataStorages;
 
     @Override
@@ -42,7 +42,7 @@ public class SqlStorageInitSetup implements InitSetup<SqlStorageInit, SqlStorage
     }
 
     @Override
-    public Integer getOrder() {
+    public int getOrder() {
         return 3000;
     }
 }

@@ -27,6 +27,30 @@ public class OnTableChangeInitState implements TestInitState<OnTableChangeInitSt
         actionsByStorage.put(storage, actions);
     }
 
+    /**
+     * Clears actions on storages that are present in this state but absent from the next state.
+     *
+     * @param nextState state being applied
+     */
+    public void clearActionsNotIn(OnTableChangeInitState nextState) {
+        for (SQLDataStorageService storage : actionsByStorage.keySet()) {
+            if (!nextState.actionsByStorage.containsKey(storage)) {
+                storage.setTableChangeActions(List.of());
+            }
+        }
+    }
+
+    /**
+     * Stores the effective actions of every storage in this state on the corresponding storage.
+     */
+    public void applyActions() {
+        for (Map.Entry<SQLDataStorageService, List<OnTableChangeInit.TableChangeAction>> entry
+                : actionsByStorage.entrySet()) {
+            entry.getKey().setTableChangeActions(
+                    entry.getValue() == null ? List.of() : entry.getValue());
+        }
+    }
+
     @Override
     public OnTableChangeInitState merge(OnTableChangeInitState state) {
         actionsByStorage.putAll(state.actionsByStorage);

@@ -13,18 +13,24 @@ import lombok.ToString;
 import java.util.List;
 
 /**
- * Refreshes the application cache of a SQL storage: invokes the configured bean methods for every
- * table whose database revision is newer than the acknowledged cache revision.
+ * Configures table-change triggers of a SQL storage: a state that maps every table to a bean
+ * method invoked when the table's database revision is ahead of the acknowledged cache revision.
  *
- * <p>Unlike {@link SqlStorageSetup}, which only configures the storage, this is an <b>action</b>: it
- * runs at the moment it is applied and does nothing when no table needs synchronisation. The
- * declaration is scoped by {@code applyTo}, so it can be placed once on a container and inherited by
- * every test case, and an inner declaration (possibly with an empty {@code onTableChange} list)
- * replaces the inherited one for its subtree.
+ * <p>The state is inherited and scoped by {@code applyTo}; an inner declaration replaces the
+ * list for its own storage, and an empty {@code onTableChange} list disables the inherited
+ * actions for its subtree. {@link OnTableChangeInitSetup} (order 11000) stores the effective
+ * triggers on the storage, and {@link StaleTableSync} (order 12000) runs on every executable
+ * leaf: it invokes the methods of stale tables and acknowledges their revisions. A leaf where no
+ * table is stale does nothing.
+ *
+ * <p>If a root declaration uses {@code applyTo="TestLeaf"}, an override that must apply to all
+ * nested leaves also has to use {@code applyTo="TestLeaf"}; otherwise the root rule is read again
+ * on those leaves and overrides the inner declaration. Without {@code applyTo}, an empty inner
+ * declaration behaves like other stateful inits and lasts until the end of its declaring test.
  *
  * <p>Example XML configuration:
  * <pre>{@code
- * <init type="OnTableChangeInit" name="dataSource" applyTo="TestCase">
+ * <init type="OnTableChangeInit" name="dataSource">
  *     <onTableChange tableName="users" bean="cacheHook" method="reloadUsers"/>
  *     <onTableChange tableName="orders" bean="cacheHook" method="reloadOrders"/>
  * </init>

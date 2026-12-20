@@ -2,7 +2,7 @@ package io.github.dimkich.integration.testing.execution.junit;
 
 import io.github.dimkich.integration.testing.Test;
 import io.github.dimkich.integration.testing.execution.TestExecutor;
-import io.github.dimkich.integration.testing.util.Failure;
+import io.github.dimkich.integration.testing.initialization.Failure;
 import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.function.Executable;

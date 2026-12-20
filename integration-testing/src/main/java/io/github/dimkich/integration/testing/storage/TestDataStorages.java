@@ -63,17 +63,8 @@ public class TestDataStorages {
      */
     public List<StorageDiff> getDiff() {
         List<TestDataStorage> storages = new ArrayList<>(storageMap.values());
-        List<List<DiffEntry>> entries = pool.invokeAll(storages, storage -> {
-            if (TestTimings.isEnabled()) {
-                long start = TestTimings.start();
-                try {
-                    return storage.getDiff();
-                } finally {
-                    TestTimings.stop("case.run.diff." + storage.getName(), start);
-                }
-            }
-            return storage.getDiff();
-        });
+        List<List<DiffEntry>> entries = pool.invokeAll(storages,
+                storage -> TestTimings.measureValue("case.run.diff." + storage.getName(), storage::getDiff));
         List<StorageDiff> diff = new ArrayList<>();
         for (int i = 0; i < storages.size(); i++) {
             List<DiffEntry> storageEntries = entries.get(i);
@@ -89,7 +80,7 @@ public class TestDataStorages {
      * Prepares all storages for the upcoming test. Snapshot storages refresh their baseline;
      * other storages keep the default no-op implementation.
      */
-    public void prepareForTest() throws Exception {
+    public void prepareForTest() {
         StubAnswer.enable(() -> {
             for (TestDataStorage storage : storageMap.values()) {
                 prepareStorage(storage);
@@ -97,16 +88,7 @@ public class TestDataStorages {
         });
     }
 
-    private static void prepareStorage(TestDataStorage storage) throws Exception {
-        if (TestTimings.isEnabled()) {
-            long start = TestTimings.start();
-            try {
-                storage.prepareForTest();
-            } finally {
-                TestTimings.stop("case.before.storages." + storage.getName(), start);
-            }
-        } else {
-            storage.prepareForTest();
-        }
+    private static void prepareStorage(TestDataStorage storage) {
+        TestTimings.measure("case.before.storages." + storage.getName(), storage::prepareForTest);
     }
 }

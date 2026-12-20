@@ -126,14 +126,8 @@ public class ContainerProbe {
 
         private Preparation(Class<?> testClass) {
             this.testClass = testClass;
-            this.task = new FutureTask<>(() -> {
-                long probeStart = TestTimings.start();
-                try {
-                    return probe(testClass);
-                } finally {
-                    TestTimings.stop("startup.containers", probeStart);
-                }
-            });
+            this.task = new FutureTask<>(() -> TestTimings.measureValue("startup.containers",
+                    () -> probe(testClass)));
         }
 
         private void start() {

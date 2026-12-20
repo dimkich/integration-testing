@@ -73,20 +73,10 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
      * Builds the init states for the given test element and records a timing mark.
      *
      * @param test test element being entered
-     * @throws Exception if an init setup fails
      */
-    public void beforeTest(Test test) throws Exception {
+    public void beforeTest(Test test) {
         String name = initSetup.getTestCaseInitClass().getSimpleName();
-        if (TestTimings.isEnabled()) {
-            long setupStart = TestTimings.start();
-            try {
-                addBuilder.build(test);
-            } finally {
-                TestTimings.stop("case.before.init.setup." + name, setupStart);
-            }
-        } else {
-            addBuilder.build(test);
-        }
+        TestTimings.measure("case.before.init.setup." + name, () -> addBuilder.build(test));
     }
 
     private CursorStack<T> getInits(Test.Scope scope) {

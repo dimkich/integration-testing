@@ -32,7 +32,7 @@ import java.util.Locale;
  * @see LocaleInitState
  */
 @Slf4j
-public class LocaleInitSetup implements InitSetup<LocaleInit, LocaleInitState> {
+public class LocaleInitSetup extends InitSetup<LocaleInit, LocaleInitState> {
     /**
      * Returns the class of test initialization configuration that this setup handles.
      *
@@ -66,7 +66,7 @@ public class LocaleInitSetup implements InitSetup<LocaleInit, LocaleInitState> {
      * @return the order value {@code 0}
      */
     @Override
-    public Integer getOrder() {
+    public int getOrder() {
         return 0;
     }
 

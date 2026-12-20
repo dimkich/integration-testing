@@ -10,7 +10,7 @@ import io.github.dimkich.integration.testing.execution.TestHook;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import io.github.dimkich.integration.testing.message.AbstractMessage;
 import io.github.dimkich.integration.testing.storage.diff.model.StorageDiff;
-import io.github.dimkich.integration.testing.util.Failure;
+import io.github.dimkich.integration.testing.initialization.Failure;
 import io.github.dimkich.integration.testing.web.stub.WebStubCall;
 import lombok.AccessLevel;
 import lombok.Getter;

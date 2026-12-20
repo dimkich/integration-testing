@@ -2,22 +2,95 @@ package io.github.dimkich.integration.testing.initialization;
 
 import io.github.dimkich.integration.testing.Test;
 
+import java.util.List;
+import java.util.ListIterator;
+
 /**
- * Interface for setting up test initialization configurations.
- * Implementations of this interface handle the conversion of test initialization
+ * Base class for setting up test initialization configurations.
+ * Implementations handle the conversion of test initialization
  * configurations into state objects and apply those states to tests.
- * The interface extends Comparable to allow ordering of setup operations.
+ * Every setup holds its {@link InitStateBuilder}, which manages the state stack and ordering.
  *
  * @param <T> the type of test initialization configuration
  * @param <S> the type of state object used by this setup
  */
-public interface InitSetup<T extends TestInit, S extends TestInitState<S>> extends Comparable<InitSetup<?, ?>> {
+public abstract class InitSetup<T extends TestInit, S extends TestInitState<S>> implements InitializationStep {
+    private final InitStateBuilder<T, S> stateBuilder = new InitStateBuilder<>(this);
+
+    /**
+     * Applies the setup state before entering the given test element.
+     *
+     * @param test test element being entered
+     */
+    @Override
+    public final void before(Test test) {
+        stateBuilder.beforeTest(test);
+    }
+
+    /**
+     * Cleans up the setup state when leaving the given test element.
+     *
+     * @param test     test element being left
+     * @param failures shared failure collector of the after phase
+     */
+    @Override
+    public final void after(Test test, Failure failures) {
+        failures.run(() -> removeInits(test.getInits()));
+        failures.run(() -> removeState(test));
+        if (test.getParentTest() == null) {
+            failures.run(this::clear);
+        }
+    }
+
+    void clear() {
+        stateBuilder.clear();
+    }
+
+    void addInits(Test test) {
+        for (TestInit init : test.getInits()) {
+            T typedInit = toInit(init);
+            if (typedInit != null && stateBuilder.isCursorRouted(typedInit)) {
+                stateBuilder.getAddBuilder().add(typedInit);
+            }
+        }
+        stateBuilder.getAddBuilder().add(test);
+        for (TestInit init : test.getInits()) {
+            T typedInit = toInit(init);
+            if (typedInit != null && !stateBuilder.isCursorRouted(typedInit)) {
+                stateBuilder.getAddBuilder().add(typedInit);
+            }
+        }
+    }
+
+    private void removeInits(List<TestInit> inits) {
+        ListIterator<TestInit> li = inits.listIterator(inits.size());
+        while (li.hasPrevious()) {
+            T typedInit = toInit(li.previous());
+            if (typedInit != null) {
+                stateBuilder.getRemoveBuilder().remove(typedInit);
+            }
+        }
+    }
+
+    private void removeState(Test test) throws Exception {
+        stateBuilder.getRemoveBuilder().build(test);
+    }
+
+    S changeCurrentStatus() {
+        return stateBuilder.changeCurrentStatus();
+    }
+
+    private T toInit(TestInit init) {
+        Class<T> initClass = getTestCaseInitClass();
+        return initClass.isInstance(init) ? initClass.cast(init) : null;
+    }
+
     /**
      * Returns the class of the test initialization configuration that this setup handles.
      *
      * @return the class of the test initialization configuration type
      */
-    Class<T> getTestCaseInitClass();
+    public abstract Class<T> getTestCaseInitClass();
 
     /**
      * Returns the default state for this setup.
@@ -25,7 +98,7 @@ public interface InitSetup<T extends TestInit, S extends TestInitState<S>> exten
      *
      * @return the default state instance
      */
-    S defaultState();
+    public abstract S defaultState();
 
     /**
      * Converts a test initialization configuration into a state object.
@@ -34,7 +107,7 @@ public interface InitSetup<T extends TestInit, S extends TestInitState<S>> exten
      * @return a state object representing the initialization configuration
      * @throws Exception if the conversion fails
      */
-    S convert(T init) throws Exception;
+    public abstract S convert(T init) throws Exception;
 
     /**
      * Applies the state changes to a test.
@@ -52,7 +125,7 @@ public interface InitSetup<T extends TestInit, S extends TestInitState<S>> exten
      * @param test     the test to apply the state to
      * @throws Exception if applying the state fails
      */
-    void apply(S oldState, S newState, Test test) throws Exception;
+    public abstract void apply(S oldState, S newState, Test test) throws Exception;
 
     /**
      * Whether the accumulated state is inherited by subsequent parts of a case.
@@ -62,31 +135,19 @@ public interface InitSetup<T extends TestInit, S extends TestInitState<S>> exten
      *
      * @return true if the state is inherited by the following parts
      */
-    default boolean isStateful() {
+    public boolean isStateful() {
         return true;
     }
 
     /**
-     * Returns the order in which this setup should be executed relative to other setups.
+     * Returns the order in which this setup should be executed relative to other steps.
      * Lower values are executed first. The default order is Integer.MAX_VALUE,
      * meaning setups without a specific order will be executed last.
      *
      * @return the order value for this setup
      */
-    default Integer getOrder() {
-        return Integer.MAX_VALUE;
-    }
-
-    /**
-     * Compares this setup with another setup based on their order values.
-     * This allows setups to be sorted and executed in a specific sequence.
-     *
-     * @param o the other setup to compare with
-     * @return a negative integer, zero, or a positive integer as this setup's order
-     * is less than, equal to, or greater than the other setup's order
-     */
     @Override
-    default int compareTo(InitSetup<?, ?> o) {
-        return getOrder().compareTo(o.getOrder());
+    public int getOrder() {
+        return Integer.MAX_VALUE;
     }
 }

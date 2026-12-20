@@ -8,7 +8,7 @@ import io.github.dimkich.integration.testing.postgresql.config.PostgresPropertie
 import io.github.dimkich.integration.testing.postgresql.dbunit.DisableTriggersOperation;
 import io.github.dimkich.integration.testing.postgresql.dbunit.PostgresFixtureDataTypeFactory;
 import io.github.dimkich.integration.testing.storage.sql.table.TableSet;
-import io.github.dimkich.integration.testing.util.Failure;
+import io.github.dimkich.integration.testing.initialization.Failure;
 import lombok.Cleanup;
 import lombok.RequiredArgsConstructor;
 import org.dbunit.DatabaseUnitException;

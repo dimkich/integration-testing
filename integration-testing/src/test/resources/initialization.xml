@@ -580,10 +580,7 @@
         <init type="SqlStorageSetup" name="dataSource">
             <dbUnitPath>initializationData.xml</dbUnitPath>
         </init>
-        <init type="OnTableChangeInit" applyTo="TestCase" name="dataSource">
-            <onTableChange tableName="t1" bean="testSQLDataStorage" method="reloadT1"/>
-        </init>
-        <init type="OnTableChangeInit" applyTo="TestPart" name="dataSource">
+        <init type="OnTableChangeInit" name="dataSource">
             <onTableChange tableName="t1" bean="testSQLDataStorage" method="reloadT1"/>
         </init>
         <test type="Container" name="case;allow t1, t2;allow t2, t3;restrict all">
@@ -1456,6 +1453,255 @@
             <bean>hookProbe</bean>
             <method>events</method>
             <result>before,onTableChange</result>
+        </test>
+    </test>
+    <test type="Container" name="on table change stateful without applyTo">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <init type="SqlStorageInit" name="dataSource">
+            <tablesToLoad>t1</tablesToLoad>
+        </init>
+        <init type="OnTableChangeInit" name="dataSource">
+            <onTableChange tableName="t1" bean="hookProbe" method="record">
+                <arg>reload</arg>
+            </onTableChange>
+        </init>
+        <before bean="hookProbe" method="clear"/>
+        <test type="Case" name="reload">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>reload</result>
+        </test>
+        <test type="Case" name="none">
+            <bean>hookProbe</bean>
+            <method>eventsOrNone</method>
+            <result>none</result>
+        </test>
+        <test type="Case" name="parts">
+            <test type="Part" name="reload">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>t1</tablesToClear>
+                </init>
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>reload</result>
+            </test>
+            <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+            <test type="Part" name="reload">
+                <init type="SqlStorageInit" name="dataSource">
+                    <sql>update t1 set column = 1</sql>
+                </init>
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>reload</result>
+            </test>
+            <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="on table change applyTo TestLeaf">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <init type="SqlStorageInit" name="dataSource">
+            <tablesToLoad>t1</tablesToLoad>
+        </init>
+        <init type="OnTableChangeInit" applyTo="TestLeaf" name="dataSource">
+            <onTableChange tableName="t1" bean="hookProbe" method="record">
+                <arg>reload</arg>
+            </onTableChange>
+        </init>
+        <before bean="hookProbe" method="clear"/>
+        <test type="Case" name="canceled part then restored">
+            <test type="Part" name="none">
+                <init type="OnTableChangeInit" name="dataSource"/>
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+            <test type="Part" name="reload">
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>reload</result>
+            </test>
+            <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+        </test>
+        <test type="Case" name="disabled first part">
+            <test type="Part" name="disabled" disabled="true">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+            </test>
+            <test type="Part" name="reload">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>t1</tablesToClear>
+                </init>
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>reload</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="on table change empty part lasts to case end">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <init type="OnTableChangeInit" name="dataSource">
+            <onTableChange tableName="t1" bean="hookProbe" method="record">
+                <arg>reload</arg>
+            </onTableChange>
+        </init>
+        <before bean="hookProbe" method="clear"/>
+        <test type="Case" name="canceled in first part">
+            <test type="Part" name="none">
+                <init type="OnTableChangeInit" name="dataSource"/>
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToLoad>t1</tablesToLoad>
+                </init>
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+            <test type="Part" name="none">
+                <init type="SqlStorageInit" name="dataSource">
+                    <sql>update t1 set column = 1</sql>
+                </init>
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
+            </test>
+        </test>
+        <test type="Case" name="reload">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>reload</result>
+        </test>
+        <test type="Case" name="none">
+            <bean>hookProbe</bean>
+            <method>eventsOrNone</method>
+            <result>none</result>
+        </test>
+    </test>
+    <test type="Container" name="on table change nested override">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <init type="SqlStorageSetup" name="secondaryDataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <init type="SqlStorageInit" name="dataSource">
+            <tablesToLoad>t1</tablesToLoad>
+        </init>
+        <init type="SqlStorageInit" name="secondaryDataSource">
+            <tablesToLoad>t1</tablesToLoad>
+        </init>
+        <init type="OnTableChangeInit" name="dataSource">
+            <onTableChange tableName="t1" bean="hookProbe" method="record">
+                <arg>primary</arg>
+            </onTableChange>
+        </init>
+        <init type="OnTableChangeInit" name="secondaryDataSource">
+            <onTableChange tableName="t1" bean="hookProbe" method="record">
+                <arg>secondary</arg>
+            </onTableChange>
+        </init>
+        <before bean="hookProbe" method="clear"/>
+        <test type="Case" name="primary,secondary">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>primary,secondary</result>
+        </test>
+        <test type="Case" name="none">
+            <bean>hookProbe</bean>
+            <method>eventsOrNone</method>
+            <result>none</result>
+        </test>
+        <test type="Container" name="override primary">
+            <init type="OnTableChangeInit" name="dataSource"/>
+            <test type="Case" name="secondary">
+                <init type="SqlStorageInit" name="dataSource">
+                    <tablesToClear>t1</tablesToClear>
+                </init>
+                <init type="SqlStorageInit" name="secondaryDataSource">
+                    <tablesToClear>t1</tablesToClear>
+                </init>
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>secondary</result>
+            </test>
+        </test>
+        <test type="Case" name="primary,secondary">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>primary,secondary</result>
+        </test>
+        <test type="Case" name="none">
+            <bean>hookProbe</bean>
+            <method>eventsOrNone</method>
+            <result>none</result>
+        </test>
+    </test>
+    <test type="Container" name="on table change survives nested sql setup">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <init type="SqlStorageInit" name="dataSource">
+            <sql>update t1 set column = 101</sql>
+        </init>
+        <init type="OnTableChangeInit" name="dataSource">
+            <onTableChange tableName="t1" bean="hookProbe" method="record">
+                <arg>reload</arg>
+            </onTableChange>
+        </init>
+        <before bean="hookProbe" method="clear"/>
+        <test type="Case" name="reload">
+            <bean>hookProbe</bean>
+            <method>events</method>
+            <result>reload</result>
+        </test>
+        <test type="Container" name="nested setup">
+            <init type="SqlStorageSetup" name="dataSource">
+                <dbUnitPath>initializationData.xml</dbUnitPath>
+            </init>
+            <test type="Case" name="reload">
+                <init type="SqlStorageInit" name="dataSource">
+                    <sql>update t1 set column = 102</sql>
+                </init>
+                <bean>hookProbe</bean>
+                <method>events</method>
+                <result>reload</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="on table change sync inside stub answer">
+        <init type="SqlStorageSetup" name="dataSource">
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+        </init>
+        <stubCall name="stubProbe" method="next">
+            <result>sync stub</result>
+            <result>test stub</result>
+        </stubCall>
+        <init type="OnTableChangeInit" name="dataSource">
+            <onTableChange tableName="t1" bean="stubProbe" method="next"/>
+        </init>
+        <test type="Case" name="test stub">
+            <init type="SqlStorageInit" name="dataSource">
+                <sql>update t1 set column = 201</sql>
+            </init>
+            <bean>stubProbe</bean>
+            <method>next</method>
+            <result>test stub</result>
         </test>
     </test>
 </test>

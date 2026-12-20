@@ -86,16 +86,10 @@ public class InstrumentationManager {
     }
 
     private static AgentBuilder configurePlugin(InstrumentationPlugin plugin, Class<?> testClass,
-                                                AgentBuilder builder) throws Exception {
-        if (!TestTimings.isEnabled()) {
-            return plugin.configureBuilder(testClass, builder);
-        }
-        long pluginStart = TestTimings.start();
-        try {
-            return plugin.configureBuilder(testClass, builder);
-        } finally {
-            TestTimings.stop("instrumentation.configure." + plugin.getClass().getSimpleName(), pluginStart);
-        }
+                                                AgentBuilder builder) {
+        return TestTimings.measureValue(
+                "instrumentation.configure." + plugin.getClass().getSimpleName(),
+                () -> plugin.configureBuilder(testClass, builder));
     }
 
     private static List<Class<? extends InstrumentationPlugin>> loadPluginProviders(ClassLoader classLoader) {

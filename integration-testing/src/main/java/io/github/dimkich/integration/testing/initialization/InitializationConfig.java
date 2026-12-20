@@ -1,7 +1,6 @@
 package io.github.dimkich.integration.testing.initialization;
 
 import io.github.dimkich.integration.testing.TestSetupModule;
-import io.github.dimkich.integration.testing.execution.TestHookRunner;
 import io.github.dimkich.integration.testing.initialization.bean.property.BeanPropertyInit;
 import io.github.dimkich.integration.testing.initialization.bean.property.BeanPropertyInitSetup;
 import io.github.dimkich.integration.testing.initialization.date.time.DateTimeInit;
@@ -16,6 +15,7 @@ import io.github.dimkich.integration.testing.initialization.sql.SqlStorageInit;
 import io.github.dimkich.integration.testing.initialization.sql.SqlStorageInitSetup;
 import io.github.dimkich.integration.testing.initialization.sql.SqlStorageSetup;
 import io.github.dimkich.integration.testing.initialization.sql.SqlStorageSetupSetup;
+import io.github.dimkich.integration.testing.initialization.sql.StaleTableSync;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -23,7 +23,7 @@ import org.springframework.context.annotation.Import;
 @Configuration
 @Import({InitializationService.class, TestHookRunner.class, DateTimeInitSetup.class, KeyValueStorageInitSetup.class,
         LocaleInitSetup.class, SqlStorageInitSetup.class, SqlStorageSetupSetup.class,
-        OnTableChangeInitSetup.class, BeanPropertyInitSetup.class})
+        OnTableChangeInitSetup.class, StaleTableSync.class, BeanPropertyInitSetup.class})
 public class InitializationConfig {
     @Bean
     TestSetupModule initializationTestSetupModule() {

@@ -10,6 +10,7 @@ import io.github.dimkich.integration.testing.execution.StubBean;
 import io.github.dimkich.integration.testing.initialization.InitializationService;
 import io.github.dimkich.integration.testing.serde.binary.BinaryByteOrder;
 import io.github.dimkich.integration.testing.serde.binary.BinaryDataType;
+import io.github.dimkich.integration.testing.storage.TestDataStorages;
 import io.github.dimkich.integration.testing.storage.sql.SQLDataStorage;
 import io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService;
 import io.github.dimkich.integration.testing.storage.sql.SequenceResetScheduler;
@@ -40,7 +41,10 @@ import org.dbunit.dataset.datatype.DataType;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicNode;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -59,13 +63,16 @@ import java.util.*;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @MockJavaTime
 @SpringBootTest(classes = InitializationTest.Config.class)
 @StubBean(stubClass = InitializationTest.StubProbe.class)
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
+@TestMethodOrder(MethodOrderer.MethodName.class)
 public class InitializationTest {
     private final DynamicTestBuilder dynamicTestBuilder;
+    private final TestDataStorages testDataStorages;
 
     private static Locale originalDefaultLocale;
     private static Locale originalDisplayLocale;
@@ -82,6 +89,15 @@ public class InitializationTest {
     @TestFactory
     Stream<DynamicNode> tests() {
         return dynamicTestBuilder.build("initialization.xml");
+    }
+
+    @Test
+    void zzRootRestoresTableChangeActions() {
+        for (SQLDataStorageService storage : testDataStorages
+                .getTestDataStorages(SQLDataStorageService.class).toList()) {
+            assertTrue(storage.getTableChangeActions().isEmpty(),
+                    "Table-change actions must be cleared after the root test: " + storage.getName());
+        }
     }
 
     @AfterAll

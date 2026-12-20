@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @RequiredArgsConstructor
-public class SqlStorageSetupSetup implements InitSetup<SqlStorageSetup, SqlStorageSetupState> {
+public class SqlStorageSetupSetup extends InitSetup<SqlStorageSetup, SqlStorageSetupState> {
     private final TestDataStorages testDataStorages;
     private final DatasetLoader datasetLoader;
 
@@ -71,7 +71,7 @@ public class SqlStorageSetupSetup implements InitSetup<SqlStorageSetup, SqlStora
     }
 
     @Override
-    public Integer getOrder() {
+    public int getOrder() {
         return 2000;
     }
 }

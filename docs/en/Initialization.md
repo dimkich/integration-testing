@@ -76,11 +76,13 @@ xml
   active `TestCase`, then `TestPart`, then `TestLeaf` (outer to inner within each level, declaration
   order within a node; duplicates are not deduplicated). All `<before>` hooks run inside
   `StubAnswer.enable(...)` at `order = 10000` (after state initializations and before
-  `OnTableChangeInit`).
-* Order of `<after>` on leaving a node: own hooks without `applyTo`, then active `applyTo` rules
-  in reverse order (`TestLeaf → TestPart → TestCase`, inner node to outer node, declaration order
-  within a node). `<after>` runs outside `StubAnswer.enable(...)` and before state rollback
-  (`initializationService.afterTest`).
+  `OnTableChangeInit` trigger update at `11000` and `StaleTableSync` at `12000`).
+* Order of `<after>` on leaving a node: steps run in reverse order of `steps`, so steps with larger
+  `order` are cleaned up first (`StaleTableSync` `12000`, `OnTableChangeInit` `11000`), then
+  `<after>` hooks at `order = 10000`, then setups with smaller `order`. Inside the hooks: own hooks
+  without `applyTo`, then active `applyTo` rules in reverse order (`TestLeaf → TestPart → TestCase`,
+  inner node to outer node, declaration order within a node). `<after>` runs outside
+  `StubAnswer.enable(...)` and before state rollback of setups with smaller `order`.
 * Every `<after>` runs through the shared `Failure`: a failing test or hook does not prevent other
   hooks, `AfterTest` beans, state rollback and `stubCallRegistry` cleanup; later errors are attached
   as `suppressed`.
@@ -413,9 +415,10 @@ The application cache is modelled through monotonic table revisions. For every t
 keeps two revisions: the database revision advanced by a change made by the test framework
 (`LOAD`/`CLEAR`, a `<sql>` mutation, a non-empty rollback or `clearTables`) and the revision
 acknowledged by the application cache. While the database revision is greater, the cache is
-considered stale. An `OnTableChangeInit` performs the synchronisation (see below): for every stale
-table in its scope it invokes the configured action — **a bean method call only, no database I/O** —
-and acknowledges the revision.
+considered stale. An `OnTableChangeInit` (see below) holds the trigger set for the tables of a
+storage. On every executable leaf, after the triggers are applied (`order = 11000`), the
+`StaleTableSync` step (`order = 12000`) invokes the configured action for every stale table —
+**a bean method call only, no database I/O** — and acknowledges its revision.
 
 Mutations produced by the system under test are recorded in the mutation log (together with their
 revert commands) but do not advance the database revision: the SUT tracks its own changes. This also
@@ -448,16 +451,16 @@ OnTableChangeInit
 
 ### Description
 
-Refreshes the application cache of a SQL storage: invokes the configured bean methods for the tables
-whose database revision is newer than the acknowledged cache revision. This is an **action**, not a
-state: it runs every time it is in scope and does nothing when no table is stale.
+Stores the table-change triggers of a SQL storage as a **state**. On every executable leaf it
+invokes the configured bean methods for the tables whose database revision is newer than the
+acknowledged cache revision. When no table is stale, nothing is invoked.
 
 ### Attributes
 
-| Attribute | Required | Description                                                                          |
-|-----------|----------|--------------------------------------------------------------------------------------|
-| `name`    | **Yes**  | Storage name (must match configured `SQLDataStorage`)                                |
-| `applyTo` | No       | Level the action expands to (`TestContainer` / `TestCase` / `TestPart` / `TestLeaf`) |
+| Attribute | Required | Description                                                                 |
+|-----------|----------|-----------------------------------------------------------------------------|
+| `name`    | **Yes**  | Storage name (must match configured `SQLDataStorage`)                       |
+| `applyTo` | No       | Scope of the state (`TestContainer` / `TestCase` / `TestPart` / `TestLeaf`) |
 
 ### Child Elements
 
@@ -469,12 +472,16 @@ state: it runs every time it is in scope and does nothing when no table is stale
 
 ```
 xml
-<!-- Declare once on a container: refresh the cache for every test case -->
-<init type="OnTableChangeInit" name="dataSource" applyTo="TestCase">
+<!-- Declare once on a container: triggers apply to every Case and Part in its subtree -->
+<init type="OnTableChangeInit" name="dataSource">
     <onTableChange tableName="users" bean="cacheService" method="reloadUsers"/>
     <onTableChange tableName="orders" bean="cacheService" method="reloadOrders"/>
 </init>
 
+```
+
+```
+xml
 <!-- Cancel the inherited actions for a single test -->
 <init type="OnTableChangeInit" name="dataSource"/>
 
@@ -482,18 +489,26 @@ xml
 
 ### Scope and cancellation
 
-The action is expanded through `applyTo` and inherited down the tree. A more specific declaration
-replaces the inherited one **for its own storage** (`name`): the `onTableChange` list is replaced as a
-whole, so an `OnTableChangeInit` with an empty list disables the actions for its subtree. Different
-storages do not clash — each is overridden by its own `name`.
+The state is inherited down the tree. A more specific declaration replaces the inherited one
+**for its own storage** (`name`): the `onTableChange` list is replaced as a whole, so an
+`OnTableChangeInit` with an empty list disables the actions for its subtree. Different storages do
+not clash — each is overridden by its own `name`.
 
-Actions are invoked only for tables whose cache is stale (see "Table cache synchronization"); when
-nothing changed no action is invoked. The initialization runs after `SqlStorageInit` and `<before>`
-hooks, so it sees the data of every storage already applied.
+Without `applyTo`, the declaration is stateful: on a container it applies to the whole subtree, and
+an empty `<init type="OnTableChangeInit"/>` in a `Part` lasts until the end of its `Case`, like other
+stateful inits. If a root declaration uses `applyTo="TestLeaf"`, an override that must apply to all
+nested leaves also has to use `applyTo="TestLeaf"` — otherwise the root rule is read again on the
+leaves and overrides the inner state.
+
+`OnTableChangeInitSetup` (`order = 11000`) only stores the effective trigger list on the storage.
+Synchronization is performed by `StaleTableSync` (`order = 12000`) on every executable leaf inside
+`StubAnswer.enable(...)`, after `SqlStorageInit` and `<before>` hooks. Actions are invoked only for
+tables whose cache is stale (see "Table cache synchronization"); a table revision is acknowledged
+only after its action succeeds. `SqlStorageSetup.init()` does not reset the triggers.
 
 > **Limitation.** Two operations on the same table in one test — first with an action, then without —
-> cannot be expressed: the states of same-type inits are merged. For that rare case use two
-> `<test type="Part">`.
+> cannot be expressed: synchronization runs once per leaf after all initializations. For that rare
+> case use two `<test type="Part">`.
 
 Inheritance and Scope (`applyTo`)
 ---------------------------------

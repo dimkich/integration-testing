@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
  * that reads S3 during its own initialization already sees the seeded objects.
  */
 @RequiredArgsConstructor
-public class S3StorageInitSetup implements InitSetup<S3StorageInit, S3StorageInitState> {
+public class S3StorageInitSetup extends InitSetup<S3StorageInit, S3StorageInitState> {
 
     private final TestDataStorages testDataStorages;
 
@@ -66,7 +66,7 @@ public class S3StorageInitSetup implements InitSetup<S3StorageInit, S3StorageIni
     }
 
     @Override
-    public Integer getOrder() {
+    public int getOrder() {
         return 4000;
     }
 }

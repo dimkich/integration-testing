@@ -9,7 +9,7 @@ import io.github.dimkich.integration.testing.initialization.InitializationServic
 import io.github.dimkich.integration.testing.message.AbstractMessage;
 import io.github.dimkich.integration.testing.message.TestMessages;
 import io.github.dimkich.integration.testing.storage.TestDataStorages;
-import io.github.dimkich.integration.testing.util.Failure;
+import io.github.dimkich.integration.testing.initialization.Failure;
 import io.github.dimkich.integration.testing.util.TestTimings;
 import io.github.dimkich.integration.testing.wait.completion.WaitCompletionList;
 import io.github.sugarcubes.cloner.Cloner;
@@ -103,10 +103,6 @@ public class TestExecutor {
      * Active registry of regular stub calls indexed by stub name and method.
      */
     private final StubCallRegistry stubCallRegistry;
-    /**
-     * Executes declarative {@code <before>}/{@code <after>} hooks of test elements.
-     */
-    private final TestHookRunner testHookRunner;
     /**
      * Service for initializing and cleaning up test state before and after tests.
      */
@@ -217,10 +213,8 @@ public class TestExecutor {
      * and before-test hooks.
      *
      * @param t the test being prepared
-     * @throws Exception if an error occurs during initialization
      */
-    private void beforeConsumer(Test t) throws Exception {
-        testHookRunner.enter(t);
+    private void beforeConsumer(Test t) {
         stubCallRegistry.add(t);
         if (t.getParentTest() == null) {
             lastTest = executionListener.findLastTest(t);
@@ -240,26 +234,10 @@ public class TestExecutor {
             }
         }
         t.clearCustom();
-        long setupsStart = TestTimings.start();
-        try {
-            initializationService.beforeTest(t);
-        } catch (Exception e) {
-            testHookRunner.beforeFailed(t);
-            throw e;
-        } finally {
-            TestTimings.stop("case.before.init.setups", setupsStart);
-        }
+        TestTimings.measure("case.before.init.setups", () -> initializationService.beforeTest(t));
         for (BeforeTest beforeTest : beforeTests) {
-            if (TestTimings.isEnabled()) {
-                long hookStart = TestTimings.start();
-                try {
-                    beforeTest.before(t);
-                } finally {
-                    TestTimings.stop("case.before.init.hook." + TestTimings.componentName(beforeTest), hookStart);
-                }
-            } else {
-                beforeTest.before(t);
-            }
+            TestTimings.measure("case.before.init.hook." + TestTimings.componentName(beforeTest),
+                    () -> beforeTest.before(t));
         }
     }
 
@@ -395,8 +373,7 @@ public class TestExecutor {
     private void afterConsumer(Test t) throws Exception {
         Failure failures = new Failure();
         try {
-            testHookRunner.after(t, failures);
-            failures.run(() -> initializationService.afterTest(t));
+            initializationService.afterTest(t, failures);
             for (AfterTest afterTest : afterTests) {
                 failures.run(() -> afterTest.after(t));
             }

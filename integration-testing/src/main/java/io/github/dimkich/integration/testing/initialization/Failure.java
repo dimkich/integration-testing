@@ -1,4 +1,4 @@
-package io.github.dimkich.integration.testing.util;
+package io.github.dimkich.integration.testing.initialization;
 
 import eu.ciechanowiec.sneakyfun.SneakyRunnable;
 import lombok.SneakyThrows;

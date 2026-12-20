@@ -1,5 +1,8 @@
 package io.github.dimkich.integration.testing.util;
 
+import eu.ciechanowiec.sneakyfun.SneakyRunnable;
+import eu.ciechanowiec.sneakyfun.SneakySupplier;
+import lombok.SneakyThrows;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 
@@ -72,6 +75,40 @@ public class TestTimings {
             return;
         }
         STATS.computeIfAbsent(phase, key -> new Stats()).add(System.nanoTime() - startNanos);
+    }
+
+    /**
+     * Executes an action and records its duration under the given phase name.
+     *
+     * @param phase  phase name
+     * @param action action to execute
+     */
+    @SneakyThrows
+    public static void measure(String phase, SneakyRunnable<?> action) {
+        long startNanos = start();
+        try {
+            action.run();
+        } finally {
+            stop(phase, startNanos);
+        }
+    }
+
+    /**
+     * Executes an action, records its duration and returns the action result.
+     *
+     * @param phase  phase name
+     * @param action action to execute
+     * @param <T>    action result type
+     * @return action result
+     */
+    @SneakyThrows
+    public static <T> T measureValue(String phase, SneakySupplier<T, Exception> action) {
+        long startNanos = start();
+        try {
+            return action.get();
+        } finally {
+            stop(phase, startNanos);
+        }
     }
 
     /**

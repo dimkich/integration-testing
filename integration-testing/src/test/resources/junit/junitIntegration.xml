@@ -274,6 +274,7 @@
                 <containerInits type="Integer">0</containerInits>
                 <caseInits type="Integer">0</caseInits>
                 <partInits type="Integer">0</partInits>
+                <leafInits type="Integer">0</leafInits>
                 <testInitsElements type="Integer">0</testInitsElements>
                 <testInitsSegments type="Integer">0</testInitsSegments>
                 <currentStates type="Integer">0</currentStates>

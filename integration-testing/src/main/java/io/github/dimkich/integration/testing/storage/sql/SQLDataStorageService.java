@@ -5,8 +5,10 @@ import io.github.dimkich.integration.testing.Test;
 import io.github.dimkich.integration.testing.TestDataStorage;
 import io.github.dimkich.integration.testing.dbunit.DatasetPath;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
+import io.github.dimkich.integration.testing.execution.BeanMethodInvoker;
 import io.github.dimkich.integration.testing.execution.StubAnswer;
 import io.github.dimkich.integration.testing.initialization.InitializationService;
+import io.github.dimkich.integration.testing.initialization.sql.OnTableChangeInit;
 import io.github.dimkich.integration.testing.initialization.sql.SqlStorageInit;
 import io.github.dimkich.integration.testing.initialization.sql.SqlStorageInitState;
 import io.github.dimkich.integration.testing.storage.diff.model.DiffEntry;
@@ -25,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.dbunit.dataset.DataSetException;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Collection;
 import java.util.List;
 
@@ -49,6 +52,14 @@ public class SQLDataStorageService implements TestDataStorage, BeforeTest {
     private final SequenceResetScheduler sequenceResetScheduler;
     private final TransitionAnalyzer transitionAnalyzer;
 
+    /**
+     * Table-change actions currently assigned to the storage by
+     * {@link io.github.dimkich.integration.testing.initialization.sql.OnTableChangeInitSetup}.
+     * The storage lifecycle does not reset them.
+     */
+    @Getter
+    private List<OnTableChangeInit.TableChangeAction> tableChangeActions = List.of();
+
     @Override
     @ToString.Include(name = "name")
     public String getName() {
@@ -58,6 +69,7 @@ public class SQLDataStorageService implements TestDataStorage, BeforeTest {
     /**
      * Fully rebuilds the storage after setup DDL or fixture changes: drops cached schema and
      * audit state, reloads tables and metadata, then clears the current state and revisions.
+     * Table-change actions are assigned by the initialization state and are not reset here.
      */
     public void init() throws Exception {
         storage.initialize();
@@ -68,6 +80,34 @@ public class SQLDataStorageService implements TestDataStorage, BeforeTest {
 
     public Table resolveTable(String name) {
         return tableRegistry.resolve(name);
+    }
+
+    /**
+     * Replaces the table-change actions of the storage. A {@code null} list clears them.
+     *
+     * @param actions new table-change actions
+     */
+    public void setTableChangeActions(List<OnTableChangeInit.TableChangeAction> actions) {
+        tableChangeActions = actions == null ? List.of() : actions;
+    }
+
+    /**
+     * Synchronizes stale tables using the table-change actions currently assigned to the storage.
+     * A table revision is acknowledged only after its action completes successfully.
+     *
+     * @param beanMethodInvoker invoker used to call the configured action methods
+     * @throws InvocationTargetException if an action method fails
+     */
+    public void syncStaleTables(BeanMethodInvoker beanMethodInvoker) throws InvocationTargetException {
+        for (OnTableChangeInit.TableChangeAction action : tableChangeActions) {
+            Table table = resolveTable(action.getTableName());
+            if (!isTableStale(table)) {
+                continue;
+            }
+            log.debug("OnTableChange for storage '{}', table '{}'", storage.getName(), table);
+            beanMethodInvoker.invoke(action);
+            acknowledgeTableSync(table);
+        }
     }
 
     public StorageState createDefaultState() {
