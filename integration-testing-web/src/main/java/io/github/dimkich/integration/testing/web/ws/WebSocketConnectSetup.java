@@ -6,8 +6,8 @@ import io.github.dimkich.integration.testing.web.stream.AbstractConnectSetup;
 import java.lang.reflect.Type;
 
 /**
- * Applies {@link WebSocketConnect} declarations: opens connections before a test and closes them
- * when a case declares {@code clear}.
+ * Applies {@link WebSocketConnect} declarations: opens or closes WebSocket connections as declared
+ * by the test and keeps the open connections as state.
  */
 public class WebSocketConnectSetup extends AbstractConnectSetup<WebSocketConnect> {
     private final WebSocketConnections connections;
@@ -25,6 +25,16 @@ public class WebSocketConnectSetup extends AbstractConnectSetup<WebSocketConnect
     @Override
     protected void clearConnections() {
         connections.clearWebSockets();
+    }
+
+    @Override
+    protected void closeConnection(String connection) {
+        connections.close(connection);
+    }
+
+    @Override
+    protected boolean isOpen(String connection) {
+        return connections.isOpen(connection);
     }
 
     @Override

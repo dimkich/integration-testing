@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,12 +27,15 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * SSE endpoint of the embedded test application. It requires the cookie set by {@code /sut/login}
  * and sends a ping event on subscribe, so tests cover the shared cookie store and the automatic
- * delivery waiting.
+ * delivery waiting. The {@code /sse-multi/{name}} endpoints keep independent streams for tests of
+ * several simultaneous subscriptions.
  */
 @RestController
 @RequestMapping("/sut")
 public class MiniSseController {
     private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
+    private final Map<String, SseEmitter> multiEmitters = new ConcurrentHashMap<>();
+    private final Map<String, AtomicLong> multiSequences = new ConcurrentHashMap<>();
     private final AtomicLong sequence = new AtomicLong();
 
     /**
@@ -196,6 +200,48 @@ public class MiniSseController {
             emitter.completeWithError(e);
         }
         return emitter;
+    }
+
+    /**
+     * Subscribes to an independent named event stream and sends an initial ping event.
+     *
+     * @param name stream name
+     * @return event stream
+     */
+    @GetMapping("/sse-multi/{name}")
+    public SseEmitter subscribeMulti(@PathVariable String name) {
+        SseEmitter emitter = new SseEmitter(30_000L);
+        emitter.onCompletion(() -> multiEmitters.remove(name, emitter));
+        emitter.onError(error -> multiEmitters.remove(name, emitter));
+        multiEmitters.put(name, emitter);
+        multiSequences.put(name, new AtomicLong());
+        try {
+            emitter.send(SseEmitter.event().id(name + ":0").name("ping")
+                    .data(new ChatMessage("ping-" + name)));
+        } catch (IOException e) {
+            emitter.completeWithError(e);
+        }
+        return emitter;
+    }
+
+    /**
+     * Pushes an event to the named stream.
+     *
+     * @param name    stream name
+     * @param message message to push
+     * @return response body
+     */
+    @PostMapping("/sse-multi/{name}/push")
+    public ResponseEntity<String> pushMulti(@PathVariable String name, @RequestBody ChatMessage message)
+            throws IOException {
+        SseEmitter emitter = multiEmitters.get(name);
+        if (emitter == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        AtomicLong streamSequence = multiSequences.computeIfAbsent(name, key -> new AtomicLong());
+        long next = streamSequence.incrementAndGet();
+        emitter.send(SseEmitter.event().id(name + ":" + next).name("message").data(message));
+        return ResponseEntity.ok("sent");
     }
 
     /**

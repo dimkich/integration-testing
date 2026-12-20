@@ -26,7 +26,7 @@ import java.util.List;
  * <p>If a root declaration uses {@code applyTo="TestLeaf"}, an override that must apply to all
  * nested leaves also has to use {@code applyTo="TestLeaf"}; otherwise the root rule is read again
  * on those leaves and overrides the inner declaration. Without {@code applyTo}, an empty inner
- * declaration behaves like other stateful inits and lasts until the end of its declaring test.
+ * declaration lasts until the end of its declaring test.
  *
  * <p>Example XML configuration:
  * <pre>{@code

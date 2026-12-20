@@ -275,9 +275,11 @@ SSE and WebSocket connections are declared by init elements and described by ord
 The `client` attribute selects the client that opens the connection. It can be omitted only when a
 single client is declared; with several clients an init without the attribute fails and lists the
 available names. When `connection` is omitted, the name `default` is used. An init without
-`request` does not open a connection: with `clear="true"` it only closes connections of that
-transport. The optional `<connectTimeout>` element overrides the client-wide `connect-timeout` for
-this connection; the value is an ISO-8601 duration, for example `PT1S`.
+`request` does not open a connection: with `connection` it closes only that connection, and without
+`connection` it closes all connections of the transport (`<init type="SseConnect"/>` or
+`<init type="WebSocketConnect"/>`). The optional `<connectTimeout>` element overrides the
+client-wide `connect-timeout` for this connection; the value is an ISO-8601 duration, for example
+`PT1S`.
 
 Received events and frames are asserted with ordinary outbound messages:
 
@@ -318,8 +320,18 @@ response.
 
 A repeated init with the same `connection` and the same `client` closes the previous connection and
 opens a new one. The same connection name for another client is an error: always for SSE, and for
-WebSocket while the connection is open. The `clear="true"` attribute closes all connections of that
-transport before opening the new one, regardless of the client.
+WebSocket while the connection is open. A declaration without `request` closes one named connection
+when `connection` is specified, or all connections of the transport when it is omitted.
+
+Open connections are kept in the initialization state. A declaration in a container applies to the
+whole subtree, in a `Case` it applies to all its `Part` elements, and in a `Part` it accumulates
+until the end of the case. A `Part` without a new declaration keeps the connections of previous
+parts open. When the next `Case` has no declaration, connections are closed and the delivery state
+is cleared. If a connection is declared in a container, an empty `<init type="SseConnect"/>` in a
+`Case` closes it in that case, and the next case restores the connection. The same container
+declaration with `applyTo="TestCase"` does not reopen a live connection; declare the connection in
+the case itself when a fresh connection is required for every case. SSE and WebSocket have
+independent state: closing one transport does not affect the other.
 
 Several client WebSocket connections to one endpoint do not affect each other: frames of one
 connection do not complete the wait of another, and frames received after the connection is closed

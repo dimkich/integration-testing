@@ -10,6 +10,13 @@ package io.github.dimkich.integration.testing.web.stream;
 public interface StreamingConnection extends AutoCloseable {
 
     /**
+     * Returns {@code true} while the connection is open and can receive messages.
+     *
+     * @return {@code true} when the connection is open
+     */
+    boolean isOpen();
+
+    /**
      * Returns the name of the test HTTP client that owns the connection.
      *
      * @return client bean name

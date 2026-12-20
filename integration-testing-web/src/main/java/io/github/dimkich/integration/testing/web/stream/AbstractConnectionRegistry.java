@@ -58,18 +58,16 @@ public abstract class AbstractConnectionRegistry<C extends StreamingConnection> 
     /**
      * Opens or replaces a connection declared by an init element.
      *
-     * @param init     connection declaration
+     * @param init     connection declaration, must contain a request
      * @param dataType type of the captured payload, may be {@code null}
+     * @throws IllegalArgumentException when the declaration has no request
      */
     protected final void open(AbstractConnectInit init, Type dataType) {
+        if (init.getRequest() == null) {
+            throw new IllegalArgumentException("Connection declaration requires a request");
+        }
         StreamingSupport.requireEnabled(clients);
         StreamingSupport.requireEmbedded(clients);
-        if (init.isClear()) {
-            clear();
-        }
-        if (init.getRequest() == null) {
-            return;
-        }
         TestHttpClient client = clients.resolve(init.getClient());
         String connection = StreamingSupport.connectionName(init.getConnection());
         C previous = connections.get(connection);
@@ -79,6 +77,35 @@ public abstract class AbstractConnectionRegistry<C extends StreamingConnection> 
         C next = connectionType.cast(openConnection(client, this::publish, connection, init.getRequest(),
                 dataType, init.getConnectTimeout()));
         connections.put(connection, next);
+    }
+
+    /**
+     * Closes one connection by its name and removes it from the registry. When no connections
+     * remain, the delivery state of the transport is cleared.
+     *
+     * @param connection connection name, the default name is applied when empty
+     */
+    public final void close(String connection) {
+        C previous = connections.remove(StreamingSupport.connectionName(connection));
+        if (previous != null) {
+            previous.close();
+            afterClose(previous);
+        }
+        if (connections.isEmpty()) {
+            clearDeliveryState();
+        }
+    }
+
+    /**
+     * Checks whether the named connection is registered and still open.
+     *
+     * @param connection connection name, the default name is applied when empty
+     * @return {@code true} when the connection is open
+     */
+    @SuppressWarnings("resource")
+    public final boolean isOpen(String connection) {
+        C current = find(connection);
+        return current != null && current.isOpen();
     }
 
     /**
@@ -98,6 +125,15 @@ public abstract class AbstractConnectionRegistry<C extends StreamingConnection> 
         }
         connections.remove(connection, connectionType.cast(previous));
         previous.close();
+        afterClose(previous);
+    }
+
+    /**
+     * Hook invoked after a connection has been closed by the registry.
+     *
+     * @param connection closed connection
+     */
+    protected void afterClose(StreamingConnection connection) {
     }
 
     /**

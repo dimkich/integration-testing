@@ -43,7 +43,7 @@ public class SseConnections extends AbstractConnectionRegistry<SseConnection> {
     /**
      * Opens or replaces an SSE subscription.
      *
-     * @param init     connection declaration
+     * @param init     connection declaration, must contain a request
      * @param dataType type of the event data, may be {@code null}
      */
     public void sse(SseConnect init, Type dataType) {
@@ -68,8 +68,7 @@ public class SseConnections extends AbstractConnectionRegistry<SseConnection> {
     }
 
     @Override
-    protected void replace(String connection, StreamingConnection previous, TestHttpClient client) {
-        super.replace(connection, previous, client);
+    protected void afterClose(StreamingConnection previous) {
         connection(previous).awaitClosed(defaultConnectTimeout);
     }
 

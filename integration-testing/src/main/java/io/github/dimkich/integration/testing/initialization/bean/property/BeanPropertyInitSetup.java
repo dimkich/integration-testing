@@ -119,7 +119,7 @@ public class BeanPropertyInitSetup extends InitSetup<BeanPropertyInit, BeanPrope
      * Applies the difference between the previous and the new state: writes the values of the
      * new state and restores the baseline values of the properties that left the state.
      *
-     * @param oldState the previous state ({@code null} on the first application)
+     * @param oldState the previous state
      * @param newState the new state to apply
      * @param test     the test the state is applied to
      */
@@ -127,16 +127,12 @@ public class BeanPropertyInitSetup extends InitSetup<BeanPropertyInit, BeanPrope
     public void apply(BeanPropertyInitState oldState, BeanPropertyInitState newState, Test test) {
         StubAnswer.enable(() -> {
             Set<BeanPropertyInitState.PropertyKey> allKeys = new LinkedHashSet<>();
-            if (oldState != null) {
-                allKeys.addAll(oldState.getProperties().keySet());
-            }
-            if (newState != null) {
-                allKeys.addAll(newState.getProperties().keySet());
-            }
+            allKeys.addAll(oldState.getProperties().keySet());
+            allKeys.addAll(newState.getProperties().keySet());
 
             for (BeanPropertyInitState.PropertyKey key : allKeys) {
-                boolean inOld = oldState != null && oldState.getProperties().containsKey(key);
-                boolean inNew = newState != null && newState.getProperties().containsKey(key);
+                boolean inOld = oldState.getProperties().containsKey(key);
+                boolean inNew = newState.getProperties().containsKey(key);
                 if (inNew) {
                     Object oldValue = inOld ? oldState.getProperties().get(key) : null;
                     Object targetValue = newState.getProperties().get(key);

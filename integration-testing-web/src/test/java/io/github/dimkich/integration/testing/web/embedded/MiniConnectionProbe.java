@@ -332,47 +332,85 @@ public class MiniConnectionProbe {
     }
 
     /**
-     * Applies an SSE declaration without a request.
+     * Clears all connections and delivery state left by direct probe calls.
      *
-     * @return applied status
+     * @return cleared status
+     */
+    public String clearConnections() {
+        connections.clear();
+        return "cleared";
+    }
+
+    /**
+     * Checks whether an SSE connection with the given name is open.
+     *
+     * @param connection connection name
+     * @return {@code true} or {@code false}
+     */
+    public String sseOpen(String connection) {
+        return String.valueOf(connections.hasSse(connection));
+    }
+
+    /**
+     * Checks whether a WebSocket connection with the given name is open.
+     *
+     * @param connection connection name
+     * @return {@code true} or {@code false}
+     */
+    public String webSocketOpen(String connection) {
+        return String.valueOf(connections.hasWebSocket(connection));
+    }
+
+    /**
+     * Returns the connection registries and delivery state summary.
+     *
+     * @return {@code none/open}, pending SSE ids and sent WebSocket frames
+     */
+    public String connectionState() {
+        return (connections.hasNoConnections() ? "none" : "open")
+                + ":" + WebDelivery.sseDelivery().pendingSse()
+                + ":" + WebDelivery.wsDelivery().sentWs();
+    }
+
+    /**
+     * Pushes an event to a named multi-stream SSE endpoint.
+     *
+     * @param name stream name
+     * @param text message text
+     * @return response body
+     */
+    public String pushMultiSse(String name, String text) {
+        return clients.resolve(null).exchange(RequestEntity
+                .post(URI.create("/sut/sse-multi/" + name + "/push"))
+                .body(new ChatMessage(text)), String.class).getBody();
+    }
+
+    /**
+     * Tries to open an SSE declaration without a request through the connection registry.
+     *
+     * @return error message
      */
     public String emptySseInit() {
-        connections.sse(new SseConnect(), null);
-        return "applied";
+        try {
+            connections.sse(new SseConnect(), null);
+            return "opened";
+        } catch (IllegalArgumentException e) {
+            return e.getMessage();
+        }
     }
 
     /**
-     * Applies a WebSocket declaration without a request.
+     * Tries to open a WebSocket declaration without a request through the connection registry.
      *
-     * @return applied status
+     * @return error message
      */
     public String emptyWebSocketInit() {
-        connections.webSocket(new WebSocketConnect(), null);
-        return "applied";
-    }
-
-    /**
-     * Clears SSE connections through a declaration without a request.
-     *
-     * @return cleared status
-     */
-    public String clearSseWithoutRequest() {
-        SseConnect init = new SseConnect();
-        init.setClear(true);
-        connections.sse(init, null);
-        return "cleared";
-    }
-
-    /**
-     * Clears WebSocket connections through a declaration without a request.
-     *
-     * @return cleared status
-     */
-    public String clearWebSocketsWithoutRequest() {
-        WebSocketConnect init = new WebSocketConnect();
-        init.setClear(true);
-        connections.webSocket(init, null);
-        return "cleared";
+        try {
+            connections.webSocket(new WebSocketConnect(), null);
+            return "opened";
+        } catch (IllegalArgumentException e) {
+            return e.getMessage();
+        }
     }
 
     /**

@@ -7,7 +7,7 @@
         <result>ok</result>
     </test>
     <test type="Case" name="sse through default client">
-        <init type="SseConnect" clear="false">
+        <init type="SseConnect">
             <connection>sut</connection>
             <client>testHttpClient</client>
             <request>
@@ -37,7 +37,7 @@
         </outboundMessage>
     </test>
     <test type="Case" name="admin websocket has no cookie">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>admin-ws</connection>
             <client>admin</client>
             <request>
@@ -63,7 +63,7 @@
         <result>ok</result>
     </test>
     <test type="Case" name="admin websocket after login">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>admin-ws</connection>
             <client>admin</client>
             <request>
@@ -73,33 +73,35 @@
             </request>
             <dataType>ChatMessage</dataType>
         </init>
-        <bean>miniHttpClient</bean>
-        <method>login</method>
-        <result>ok</result>
-        <outboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
-            <frameType>TEXT</frameType>
-            <payload type="ChatMessage">
-                <text>session=abc</text>
-            </payload>
-        </outboundMessage>
-    </test>
-    <test type="Case" name="admin websocket echo">
-        <inboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
-            <frameType>TEXT</frameType>
-            <payload type="ChatMessage">
-                <text>hello</text>
-            </payload>
-            <expectResponse>true</expectResponse>
-        </inboundMessage>
-        <outboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
-            <frameType>TEXT</frameType>
-            <payload type="ChatMessage">
-                <text>echo:hello</text>
-            </payload>
-        </outboundMessage>
+        <test type="Part" name="connect after login">
+            <bean>miniHttpClient</bean>
+            <method>login</method>
+            <result>ok</result>
+            <outboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
+                <frameType>TEXT</frameType>
+                <payload type="ChatMessage">
+                    <text>session=abc</text>
+                </payload>
+            </outboundMessage>
+        </test>
+        <test type="Part" name="echo on same connection">
+            <inboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
+                <frameType>TEXT</frameType>
+                <payload type="ChatMessage">
+                    <text>hello</text>
+                </payload>
+                <expectResponse>true</expectResponse>
+            </inboundMessage>
+            <outboundMessage type="WebSocketMessage" connection="admin-ws" url="ws">
+                <frameType>TEXT</frameType>
+                <payload type="ChatMessage">
+                    <text>echo:hello</text>
+                </payload>
+            </outboundMessage>
+        </test>
     </test>
     <test type="Case" name="watch broadcast reaches both clients">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>watch-default</connection>
             <client>testHttpClient</client>
             <request>
@@ -108,7 +110,7 @@
                 <headers/>
             </request>
         </init>
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>watch-admin</connection>
             <client>admin</client>
             <request>
@@ -153,5 +155,34 @@
         <bean>miniConnectionProbe</bean>
         <method>switchClient</method>
         <result>WebSocket connection [shared] is already used by client [testHttpClient]</result>
+    </test>
+    <test type="Case" name="admin websocket closed by server">
+        <init type="WebSocketConnect">
+            <connection>closed-shared</connection>
+            <client>admin</client>
+            <request>
+                <url>ws-close</url>
+                <method>GET</method>
+                <headers/>
+            </request>
+        </init>
+        <bean>miniHttpClient</bean>
+        <method>bytes</method>
+        <result>3</result>
+    </test>
+    <test type="Case" name="closed websocket is replaced by another client">
+        <init type="WebSocketConnect">
+            <connection>closed-shared</connection>
+            <client>testHttpClient</client>
+            <request>
+                <url>/sut/ws-binary</url>
+                <method>GET</method>
+                <headers/>
+            </request>
+        </init>
+        <bean>miniConnectionProbe</bean>
+        <method>webSocketOpen</method>
+        <arg>closed-shared</arg>
+        <result>true</result>
     </test>
 </test>

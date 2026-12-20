@@ -58,6 +58,11 @@ final class SseConnection implements StreamingConnection {
     }
 
     @Override
+    public boolean isOpen() {
+        return subscription.isOpen();
+    }
+
+    @Override
     public String getClientName() {
         return client.getName();
     }

@@ -136,7 +136,8 @@ final class WebSocketConnection implements StreamingConnection {
         return client.getName();
     }
 
-    boolean isOpen() {
+    @Override
+    public boolean isOpen() {
         return webSocket != null && !inbound.isClosed();
     }
 

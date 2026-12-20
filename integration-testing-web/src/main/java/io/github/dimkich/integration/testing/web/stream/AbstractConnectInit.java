@@ -1,6 +1,5 @@
 package io.github.dimkich.integration.testing.web.stream;
 
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import io.github.dimkich.integration.testing.initialization.TestInit;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,9 +16,9 @@ import java.time.Duration;
  * Concrete declarations differ only in the transport:
  * {@link io.github.dimkich.integration.testing.web.sse.SseConnect} opens a subscription,
  * {@link io.github.dimkich.integration.testing.web.ws.WebSocketConnect} opens a WebSocket
- * connection. A declaration without a {@link #getRequest() request} does not open a connection; it
- * only applies the {@code clear} flag, so it closes connections of its transport when
- * {@code clear} is set.
+ * connection. A declaration without a {@link #getRequest() request} does not open a connection: with
+ * a {@link #getConnection() connection} name it closes that connection, and with an empty
+ * connection name it closes all connections of its transport.
  */
 @Getter
 @Setter
@@ -28,7 +27,8 @@ public abstract class AbstractConnectInit extends TestInit {
     /**
      * Name of the client connection, {@code default} when empty. The name is written into the
      * {@code connection} attribute of captured messages and must not clash with names of mock
-     * servers.
+     * servers. Without a {@link #getRequest() request} the name selects the connection to close;
+     * an empty name closes all connections of the transport.
      */
     @ToString.Include
     private String connection;
@@ -44,8 +44,8 @@ public abstract class AbstractConnectInit extends TestInit {
     private String client;
 
     /**
-     * Connection request. When {@code null}, the element does not open a connection and only
-     * applies the {@code clear} flag.
+     * Connection request. When {@code null}, the element does not open a connection: it closes the
+     * named connection or, when the connection name is empty, all connections of the transport.
      */
     @ToString.Include
     private RequestEntity<Object> request;
@@ -67,7 +67,7 @@ public abstract class AbstractConnectInit extends TestInit {
      * <p>
      * XML Example:
      * <pre>{@code
-     * <init type="WebSocketConnect" clear="false">
+     * <init type="WebSocketConnect">
      *     <connectTimeout>PT1S</connectTimeout>
      *     <connection>slow-ws</connection>
      *     <request>...</request>
@@ -76,11 +76,4 @@ public abstract class AbstractConnectInit extends TestInit {
      */
     @ToString.Include
     private Duration connectTimeout;
-
-    /**
-     * Closes all connections of the transport before opening this one.
-     */
-    @ToString.Include
-    @JacksonXmlProperty(isAttribute = true)
-    private boolean clear;
 }

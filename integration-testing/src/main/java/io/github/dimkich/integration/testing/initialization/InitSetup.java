@@ -112,32 +112,18 @@ public abstract class InitSetup<T extends TestInit, S extends TestInitState<S>> 
     /**
      * Applies the state changes to a test.
      * This method is responsible for actually applying the state to the test environment.
-     * A stateful setup receives both the previous and the new state; a stateless setup
-     * receives only the new state and always gets {@code null} as the previous one.
      * <p>
      * When the root test of the tree is left, the method is called once more with the default
      * state as {@code newState}. A setup that changes global state, such as the default locale,
      * restores it in this transition, so a declaration in the root container does not leak
      * outside the test file.
      *
-     * @param oldState the previous state, or {@code null} for a stateless setup
+     * @param oldState the previous state
      * @param newState the new state to apply
      * @param test     the test to apply the state to
      * @throws Exception if applying the state fails
      */
     public abstract void apply(S oldState, S newState, Test test) throws Exception;
-
-    /**
-     * Whether the accumulated state is inherited by subsequent parts of a case.
-     * A stateful setup receives both the previous and the new state and keeps its
-     * declaring level. A stateless setup receives only the new state and expands
-     * to the cases of the enclosing container (or to the declaring part when declared in a part).
-     *
-     * @return true if the state is inherited by the following parts
-     */
-    public boolean isStateful() {
-        return true;
-    }
 
     /**
      * Returns the order in which this setup should be executed relative to other steps.

@@ -16,6 +16,7 @@ import io.github.dimkich.integration.testing.web.miniapp.MiniApi;
 import io.github.dimkich.integration.testing.web.miniapp.MiniApplication;
 import io.github.dimkich.integration.testing.web.miniapp.MiniRestClient;
 import org.junit.jupiter.api.DynamicNode;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -79,7 +80,13 @@ public class WebEmbeddedTest {
     @TestFactory
     Stream<DynamicNode> tests() {
         miniConnectionProbe.warmUpSecureWebSocket();
-        return dynamicTestBuilder.build("web-embedded.xml");
+        return Stream.concat(dynamicTestBuilder.build("web-embedded.xml"),
+                Stream.of(DynamicTest.dynamicTest("root exit closes connections", () -> {
+                    if (!"none:[]:0".equals(miniConnectionProbe.connectionState())) {
+                        throw new AssertionError("Connections were not closed on root exit: "
+                                + miniConnectionProbe.connectionState());
+                    }
+                })));
     }
 
     /**

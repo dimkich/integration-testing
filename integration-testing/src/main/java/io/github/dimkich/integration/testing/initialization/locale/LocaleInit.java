@@ -18,7 +18,7 @@ import lombok.ToString;
  * JDK form ({@code en_US}, {@code en_US_POSIX}). The value {@code ROOT} selects
  * {@link java.util.Locale#ROOT}.
  * <p>
- * The initialization is stateful: a declaration in a container applies to all tests of the
+ * The initialization keeps state: a declaration in a container applies to all tests of the
  * subtree, a declaration in a case applies to all its parts, and a declaration in a part
  * accumulates inside the case like {@link io.github.dimkich.integration.testing.initialization.date.time.DateTimeInit}.
  * Before the first modification the current default locales are captured and restored when the

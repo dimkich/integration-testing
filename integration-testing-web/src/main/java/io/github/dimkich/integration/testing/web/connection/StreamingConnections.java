@@ -80,6 +80,16 @@ public class StreamingConnections implements AutoCloseable {
     }
 
     /**
+     * Checks whether an SSE connection with the given name is open.
+     *
+     * @param connection connection name
+     * @return {@code true} when the connection is registered and still open
+     */
+    public boolean hasSse(String connection) {
+        return sse.isOpen(connection);
+    }
+
+    /**
      * Checks whether a WebSocket connection with the given name is open.
      *
      * @param connection connection name

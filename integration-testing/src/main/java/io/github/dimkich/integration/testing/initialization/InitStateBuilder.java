@@ -6,7 +6,7 @@ import lombok.Getter;
 
 /**
  * Builds the stack of init states while a test tree is being executed: collects {@code init}
- * declarations by expansion level, attaches stateful inits without an explicit {@code applyTo} to
+ * declarations by expansion level, attaches inits without an explicit {@code applyTo} to
  * their declaring test, converts and merges the declarations into {@link TestInitState}s and applies
  * state changes between tests.
  *
@@ -90,7 +90,7 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
 
     /**
      * Whether the init is kept in a level cursor and expanded to every test of that level.
-     * A stateful init without an explicit {@code applyTo} is attached directly to its declaring
+     * An init without an explicit {@code applyTo} is attached directly to its declaring
      * test: its state frame stays in scope until that test is left, so nested containers must not
      * re-read the declaration.
      *
@@ -98,7 +98,7 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
      * @return true if the init is routed through a level cursor
      */
     boolean isCursorRouted(T init) {
-        return init.getApplyTo() != null || !initSetup.isStateful();
+        return init.getApplyTo() != null;
     }
 
     /**
@@ -118,7 +118,7 @@ public class InitStateBuilder<T extends TestInit, S extends TestInitState<S>> {
         }
 
         /**
-         * Attaches a single init declaration: a stateful init without an explicit {@code applyTo}
+         * Attaches a single init declaration: an init without an explicit {@code applyTo}
          * is added to the declaring test directly, everything else is deferred in the cursor of
          * the level it belongs to.
          *

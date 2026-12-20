@@ -1455,7 +1455,7 @@
             <result>before,onTableChange</result>
         </test>
     </test>
-    <test type="Container" name="on table change stateful without applyTo">
+    <test type="Container" name="on table change without applyTo">
         <init type="SqlStorageSetup" name="dataSource">
             <dbUnitPath>initializationData.xml</dbUnitPath>
         </init>

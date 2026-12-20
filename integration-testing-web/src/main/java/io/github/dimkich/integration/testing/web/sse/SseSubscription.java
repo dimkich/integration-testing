@@ -86,6 +86,16 @@ final class SseSubscription {
     }
 
     /**
+     * Checks whether the subscription is still open: neither closed by the client nor terminated
+     * by the server.
+     *
+     * @return {@code true} while the subscription is open
+     */
+    boolean isOpen() {
+        return !closing && closed.getCount() > 0;
+    }
+
+    /**
      * Waits until the connection is closed by the server or by the client.
      *
      * @param timeout maximum wait

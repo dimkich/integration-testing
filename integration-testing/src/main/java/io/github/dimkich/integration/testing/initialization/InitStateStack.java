@@ -116,14 +116,14 @@ public class InitStateStack<T extends TestInit, S extends TestInitState<S>> {
 
     /**
      * Returns the starting state for the next segment: the top state of the stack, or the
-     * accumulated current state for a non-first part of a stateful setup.
+     * accumulated current state for a non-first part.
      *
      * @param test test element the current segment belongs to
      * @return starting state
      */
     public S initialStateFor(Test test) {
         if (test.getScope() == Test.Scope.TestPart && !test.isFirstLeaf()) {
-            return initSetup.isStateful() ? currentState : initSetup.defaultState();
+            return currentState;
         }
         return stateStack.getLast();
     }
@@ -155,7 +155,7 @@ public class InitStateStack<T extends TestInit, S extends TestInitState<S>> {
      */
     public void applyCurrentState(Test test) throws Exception {
         if (currentState != null && !stateStack.isEmpty() && currentState != stateStack.getLast()) {
-            initSetup.apply(initSetup.isStateful() ? currentState : null, stateStack.getLast(), test);
+            initSetup.apply(currentState, stateStack.getLast(), test);
             currentState = stateStack.getLast();
             log.debug("init state applied, current state {}", currentState);
         }
@@ -194,7 +194,7 @@ public class InitStateStack<T extends TestInit, S extends TestInitState<S>> {
         if (test.getParentTest() == null && !stateStack.isEmpty()) {
             S defaultState = stateStack.getFirst();
             try {
-                initSetup.apply(initSetup.isStateful() ? currentState : null, defaultState, test);
+                initSetup.apply(currentState, defaultState, test);
             } finally {
                 currentState = defaultState;
             }

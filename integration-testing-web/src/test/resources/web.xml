@@ -2797,5 +2797,23 @@ pong</comment>
             <method>sendWebSocketWithoutConnection</method>
             <result>No active WebSocket connection [default]</result>
         </test>
+        <test type="Case" name="connection close declarations in mock">
+            <init type="SseConnect"/>
+            <init type="SseConnect">
+                <connection>unused</connection>
+            </init>
+            <init type="WebSocketConnect"/>
+            <init type="WebSocketConnect">
+                <connection>unused</connection>
+            </init>
+            <bean>miniHttpClient</bean>
+            <method>list</method>
+            <result>alpha,beta</result>
+        </test>
+        <test type="Case" name="connection declarations absent in mock">
+            <bean>miniHttpClient</bean>
+            <method>list</method>
+            <result>alpha,beta</result>
+        </test>
     </test>
 </test>

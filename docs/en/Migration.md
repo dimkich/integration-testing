@@ -81,6 +81,30 @@ Remove `clear="true"` from test XML: the behavior does not change. The former `c
 mode (load data without clearing) is gone: at a case boundary the storage is always restored to
 the declared state.
 
+### SSE and WebSocket Initialization
+
+The `clear` attribute of `SseConnect` and `WebSocketConnect` has been removed, and both declarations
+now keep the state of open connections:
+
+* `<init type="SseConnect"/>` / `<init type="WebSocketConnect"/>` close all connections of their
+  transport;
+* `<init ...><connection>name</connection></init>` without `<request>` closes only that connection;
+* `<init ...><request>...</request></init>` opens or replaces the named connection.
+
+Remove `clear="false"` from declarations with a request. The root
+`<init type="SseConnect" clear="true"/>` (and the equivalent `WebSocketConnect`) can be removed: a
+connection opened in a `Case` is closed automatically when the next `Case` has no such declaration.
+To close all connections in the middle of a case or in a `Part`, keep an empty
+`<init type="SseConnect"/>` / `<init type="WebSocketConnect"/>`.
+
+### Removal of `InitSetup.isStateful()`
+
+`InitSetup.isStateful()` and the stateless mode have been removed. Every setup keeps state: a
+declaration without `applyTo` is attached to the test that declares it and is inherited by its
+subtree. If a setup implementation previously returned `false` and had to run for every `Case` or
+`Part`, remove the override and specify the required scope with `applyTo` in XML (for example,
+`<init ... applyTo="TestCase"/>`).
+
 ### Stub Reset
 
 Remove `<init type="StubInit" .../>` and `<init type="mockInit" .../>` from test XML: stub call

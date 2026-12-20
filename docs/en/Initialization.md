@@ -297,7 +297,7 @@ A value can be a BCP-47 language tag (`en-US`, `zh-Hant-TW`), a locale in the JD
 
 ### Inheritance and Rollback
 
-The initialization is stateful and follows the same rules as `DateTimeInit`: a declaration in a
+The initialization keeps state and follows the same rules as `DateTimeInit`: a declaration in a
 container applies to the whole subtree, a declaration in a case applies to all its parts, and a
 declaration in a part accumulates inside the case. A nested declaration overrides only the
 categories it specifies: `locale` overrides both, `display` and `format` override their own
@@ -494,11 +494,11 @@ The state is inherited down the tree. A more specific declaration replaces the i
 `OnTableChangeInit` with an empty list disables the actions for its subtree. Different storages do
 not clash — each is overridden by its own `name`.
 
-Without `applyTo`, the declaration is stateful: on a container it applies to the whole subtree, and
-an empty `<init type="OnTableChangeInit"/>` in a `Part` lasts until the end of its `Case`, like other
-stateful inits. If a root declaration uses `applyTo="TestLeaf"`, an override that must apply to all
-nested leaves also has to use `applyTo="TestLeaf"` — otherwise the root rule is read again on the
-leaves and overrides the inner state.
+Without `applyTo`, the declaration is attached to the test that declares it: on a container it
+applies to the whole subtree, and an empty `<init type="OnTableChangeInit"/>` in a `Part` lasts
+until the end of its `Case`. If a root declaration uses `applyTo="TestLeaf"`, an override that must
+apply to all nested leaves also has to use `applyTo="TestLeaf"` — otherwise the root rule is read
+again on the leaves and overrides the inner state.
 
 `OnTableChangeInitSetup` (`order = 11000`) only stores the effective trigger list on the storage.
 Synchronization is performed by `StaleTableSync` (`order = 12000`) on every executable leaf inside

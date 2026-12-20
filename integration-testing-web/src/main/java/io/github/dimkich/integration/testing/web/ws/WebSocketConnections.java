@@ -48,7 +48,7 @@ public class WebSocketConnections extends AbstractConnectionRegistry<WebSocketCo
     /**
      * Opens or replaces a WebSocket connection.
      *
-     * @param init     connection declaration
+     * @param init     connection declaration, must contain a request
      * @param dataType type of the frame payload, may be {@code null}
      */
     public void webSocket(WebSocketConnect init, Type dataType) {
@@ -77,10 +77,8 @@ public class WebSocketConnections extends AbstractConnectionRegistry<WebSocketCo
      * @param connection connection name
      * @return {@code true} when the connection is registered and still open
      */
-    @SuppressWarnings("resource")
     public boolean hasWebSocket(String connection) {
-        WebSocketConnection webSocket = find(connection);
-        return webSocket != null && webSocket.isOpen();
+        return isOpen(connection);
     }
 
     /**

@@ -6,8 +6,8 @@ import io.github.dimkich.integration.testing.web.stream.AbstractConnectSetup;
 import java.lang.reflect.Type;
 
 /**
- * Applies {@link SseConnect} declarations: opens subscriptions before a test and closes them when
- * a case declares {@code clear}.
+ * Applies {@link SseConnect} declarations: opens or closes SSE subscriptions as declared by the
+ * test and keeps the open subscriptions as state.
  */
 public class SseConnectSetup extends AbstractConnectSetup<SseConnect> {
     private final SseConnections connections;
@@ -25,6 +25,16 @@ public class SseConnectSetup extends AbstractConnectSetup<SseConnect> {
     @Override
     protected void clearConnections() {
         connections.clearSse();
+    }
+
+    @Override
+    protected void closeConnection(String connection) {
+        connections.close(connection);
+    }
+
+    @Override
+    protected boolean isOpen(String connection) {
+        return connections.isOpen(connection);
     }
 
     @Override

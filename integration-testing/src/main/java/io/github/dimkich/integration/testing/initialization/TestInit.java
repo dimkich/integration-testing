@@ -34,7 +34,7 @@ public abstract class TestInit {
     /**
      * Returns the cursor level of an init that is expanded to several tests. An explicit
      * {@code applyTo} always wins; without it the init belongs to the case (or to the part itself
-     * when declared in a part). A stateful init without {@code applyTo} is attached directly to its
+     * when declared in a part). An init without {@code applyTo} is attached directly to its
      * declaring test and has no cursor level.
      *
      * @return the level used for cursor routing

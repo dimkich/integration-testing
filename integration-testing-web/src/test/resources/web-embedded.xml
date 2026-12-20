@@ -7,7 +7,7 @@
         <result>ok</result>
     </test>
     <test type="Case" name="subscribe and push">
-        <init type="SseConnect" clear="false">
+        <init type="SseConnect">
             <connection>sut</connection>
             <request>
                 <url>/sut/sse</url>
@@ -36,7 +36,7 @@
         </outboundMessage>
     </test>
     <test type="Case" name="reconnect and push">
-        <init type="SseConnect" clear="true">
+        <init type="SseConnect">
             <connection>sut</connection>
             <request>
                 <url>/sut/sse</url>
@@ -65,7 +65,7 @@
         </outboundMessage>
     </test>
     <test type="Case" name="websocket connect and echo">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>ws</connection>
             <request>
                 <url>/sut/ws</url>
@@ -95,7 +95,7 @@
         </outboundMessage>
     </test>
     <test type="Case" name="websocket wrapped message echo">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>wrapped</connection>
             <request>
                 <url>/sut/ws-wrap</url>
@@ -200,7 +200,7 @@
         </result>
     </test>
     <test type="Case" name="sse raw stream format">
-        <init type="SseConnect" clear="false">
+        <init type="SseConnect">
             <connection>raw</connection>
             <request>
                 <url>/sut/sse-raw</url>
@@ -233,7 +233,7 @@ still alive</comment>
     </test>
     <test type="Case" name="sse reuses connection name">
         <test type="Part" name="first subscription">
-            <init type="SseConnect" clear="false">
+            <init type="SseConnect">
                 <connection>sut</connection>
                 <request>
                     <url>/sut/sse</url>
@@ -262,7 +262,7 @@ still alive</comment>
             </outboundMessage>
         </test>
         <test type="Part" name="second subscription">
-            <init type="SseConnect" clear="false">
+            <init type="SseConnect">
                 <connection>sut</connection>
                 <request>
                     <url>/sut/sse</url>
@@ -293,7 +293,7 @@ still alive</comment>
     </test>
     <test type="Case" name="sse clear without request">
         <test type="Part" name="subscribe and push">
-            <init type="SseConnect" clear="false">
+            <init type="SseConnect">
                 <connection>sut</connection>
                 <request>
                     <url>/sut/sse</url>
@@ -322,13 +322,13 @@ still alive</comment>
             </outboundMessage>
         </test>
         <test type="Part" name="clear">
-            <init type="SseConnect" clear="true"/>
+            <init type="SseConnect"/>
             <bean>miniHttpClient</bean>
             <method>bytes</method>
             <result>3</result>
         </test>
         <test type="Part" name="subscribe again">
-            <init type="SseConnect" clear="false">
+            <init type="SseConnect">
                 <connection>sut</connection>
                 <request>
                     <url>/sut/sse</url>
@@ -368,7 +368,7 @@ still alive</comment>
         <result>status 401</result>
     </test>
     <test type="Case" name="websocket binary echo">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>bin</connection>
             <request>
                 <url>/sut/ws-binary</url>
@@ -386,7 +386,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket binary with data type">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>bin-json</connection>
             <request>
                 <url>/sut/ws-binary</url>
@@ -410,7 +410,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket string payload">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>raw-ws</connection>
             <request>
                 <url>/sut/ws-text</url>
@@ -428,7 +428,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket fragmented inbound frame">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>fragments</connection>
             <request>
                 <url>/sut/ws-fragments</url>
@@ -446,7 +446,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket without initial frame">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>silent</connection>
             <request>
                 <url>/sut/ws-text</url>
@@ -459,7 +459,7 @@ still alive</comment>
         <result>3</result>
     </test>
     <test type="Case" name="websocket without instrumentation">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>raw-native</connection>
             <request>
                 <url>/sut/raw-ws</url>
@@ -478,7 +478,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket watch is handled before push">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>watch</connection>
             <request>
                 <url>/sut/ws-watch</url>
@@ -516,7 +516,7 @@ still alive</comment>
         </test>
     </test>
     <test type="Case" name="websocket decorated send is counted once">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>decorated</connection>
             <request>
                 <url>/sut/ws-decorated</url>
@@ -533,7 +533,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket handling failure is still a handled frame">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>throwing</connection>
             <request>
                 <url>/sut/ws-throw</url>
@@ -554,7 +554,7 @@ still alive</comment>
         </test>
     </test>
     <test type="Case" name="websocket two frames are handled before next part">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>watch-many</connection>
             <request>
                 <url>/sut/ws-watch</url>
@@ -594,7 +594,7 @@ still alive</comment>
             <method>clearCookies</method>
         </test>
         <test type="Part" name="connect with subprotocol">
-            <init type="WebSocketConnect" clear="false">
+            <init type="WebSocketConnect">
                 <connection>proto</connection>
                 <request>
                     <url>/sut/ws-protocol</url>
@@ -751,7 +751,7 @@ still alive</comment>
     </test>
     <test type="Case" name="websocket reconnect">
         <test type="Part" name="first connection">
-            <init type="WebSocketConnect" clear="false">
+            <init type="WebSocketConnect">
                 <connection>ws-reconnect</connection>
                 <request>
                     <url>/sut/ws</url>
@@ -780,7 +780,7 @@ still alive</comment>
             </outboundMessage>
         </test>
         <test type="Part" name="second connection">
-            <init type="WebSocketConnect" clear="false">
+            <init type="WebSocketConnect">
                 <connection>ws-reconnect</connection>
                 <request>
                     <url>/sut/ws</url>
@@ -811,7 +811,7 @@ still alive</comment>
     </test>
     <test type="Case" name="websocket clear without request">
         <test type="Part" name="connect">
-            <init type="WebSocketConnect" clear="false">
+            <init type="WebSocketConnect">
                 <connection>ws-clear</connection>
                 <request>
                     <url>/sut/ws</url>
@@ -831,13 +831,13 @@ still alive</comment>
             </outboundMessage>
         </test>
         <test type="Part" name="clear">
-            <init type="WebSocketConnect" clear="true"/>
+            <init type="WebSocketConnect"/>
             <bean>miniHttpClient</bean>
             <method>bytes</method>
             <result>3</result>
         </test>
         <test type="Part" name="connect again">
-            <init type="WebSocketConnect" clear="false">
+            <init type="WebSocketConnect">
                 <connection>ws-clear</connection>
                 <request>
                     <url>/sut/ws</url>
@@ -858,7 +858,7 @@ still alive</comment>
         </test>
     </test>
     <test type="Case" name="websocket invalid data type">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>invalid</connection>
             <request>
                 <url>/sut/ws-invalid</url>
@@ -882,7 +882,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket byte buffer payload">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>bb</connection>
             <request>
                 <url>/sut/ws-binary</url>
@@ -899,7 +899,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket pojo binary payload">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>bbpojo</connection>
             <request>
                 <url>/sut/ws-binary</url>
@@ -924,7 +924,7 @@ still alive</comment>
         <result>SSE subscription to /sut/sse-slow timed out after PT1S</result>
     </test>
     <test type="Case" name="sse bad data type">
-        <init type="SseConnect" clear="false">
+        <init type="SseConnect">
             <connection>bad</connection>
             <request>
                 <url>/sut/sse-bad</url>
@@ -947,7 +947,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="sse event without id">
-        <init type="SseConnect" clear="false">
+        <init type="SseConnect">
             <connection>noid</connection>
             <request>
                 <url>/sut/sse-no-id</url>
@@ -1006,7 +1006,7 @@ still alive</comment>
         <result>WebSocket handshake with /sut/ws-slow timed out after PT1S</result>
     </test>
     <test type="Case" name="websocket ping">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>ping</connection>
             <connectTimeout>PT30S</connectTimeout>
             <request>
@@ -1024,7 +1024,7 @@ still alive</comment>
         </outboundMessage>
     </test>
     <test type="Case" name="websocket unserializable payload">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>bbser</connection>
             <request>
                 <url>/sut/ws-binary</url>
@@ -1037,7 +1037,7 @@ still alive</comment>
         <result>Failed to serialize a WebSocket frame for /sut/ws-binary</result>
     </test>
     <test type="Case" name="sse id with leading space">
-        <init type="SseConnect" clear="false">
+        <init type="SseConnect">
             <connection>spaced</connection>
             <request>
                 <url>/sut/sse-spaced-id</url>
@@ -1067,22 +1067,12 @@ still alive</comment>
     <test type="Case" name="connection declarations without request">
         <bean>miniConnectionProbe</bean>
         <method>emptySseInit</method>
-        <result>applied</result>
+        <result>Connection declaration requires a request</result>
     </test>
     <test type="Case" name="websocket declaration without request">
         <bean>miniConnectionProbe</bean>
         <method>emptyWebSocketInit</method>
-        <result>applied</result>
-    </test>
-    <test type="Case" name="sse clear declaration without request">
-        <bean>miniConnectionProbe</bean>
-        <method>clearSseWithoutRequest</method>
-        <result>cleared</result>
-    </test>
-    <test type="Case" name="websocket clear declaration without request">
-        <bean>miniConnectionProbe</bean>
-        <method>clearWebSocketsWithoutRequest</method>
-        <result>cleared</result>
+        <result>Connection declaration requires a request</result>
     </test>
     <test type="Case" name="clear cookies of all clients">
         <bean>miniConnectionProbe</bean>
@@ -1105,7 +1095,7 @@ still alive</comment>
         <result>false</result>
     </test>
     <test type="Case" name="websocket callback failure">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>failing</connection>
             <request>
                 <url>/sut/ws-close?fail</url>
@@ -1133,7 +1123,7 @@ still alive</comment>
         <result>WebSocket handshake with /sut/ws-binary was interrupted</result>
     </test>
     <test type="Case" name="websocket send interrupted">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>send-fail</connection>
             <request>
                 <url>/sut/ws-binary</url>
@@ -1155,7 +1145,7 @@ still alive</comment>
         <result>WebSocket frame sending was interrupted</result>
     </test>
     <test type="Case" name="websocket send timeout failed">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>send-fail</connection>
             <request>
                 <url>/sut/ws-binary</url>
@@ -1199,7 +1189,7 @@ still alive</comment>
         <result>SSE subscription to /sut/sse was interrupted</result>
     </test>
     <test type="Case" name="websocket response timeout">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>silent</connection>
             <request>
                 <url>/sut/ws-silent</url>
@@ -1212,7 +1202,7 @@ still alive</comment>
         <result>WebSocket response timeout on connection [silent]</result>
     </test>
     <test type="Case" name="websocket response wait interrupted">
-        <init type="WebSocketConnect" clear="false">
+        <init type="WebSocketConnect">
             <connection>silent</connection>
             <request>
                 <url>/sut/ws-silent</url>
@@ -1344,5 +1334,649 @@ still alive</comment>
         <bean>miniConnectionProbe</bean>
         <method>wrappedMessageHandledOnce</method>
         <result>WebSocket handling timeout; frames sent by the client: 2, handled: 1</result>
+    </test>
+    <test type="Container" name="stateful connections">
+        <test type="Case" name="clear connections left by probe cases">
+            <bean>miniConnectionProbe</bean>
+            <method>clearConnections</method>
+            <result>cleared</result>
+        </test>
+        <test type="Case" name="connection declarations round trip without clear">
+            <bean>connectionInitSerializationProbe</bean>
+            <method>roundTrip</method>
+            <result>ok</result>
+        </test>
+        <test type="Case" name="sse closes when next case has no init">
+            <init type="SseConnect">
+                <request>
+                    <url>/sut/sse-multi/case-close-sse</url>
+                    <method>GET</method>
+                    <headers/>
+                </request>
+                <dataType>ChatMessage</dataType>
+            </init>
+            <bean>miniHttpClient</bean>
+            <method>bytes</method>
+            <result>3</result>
+            <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/case-close-sse">
+                <event>ping</event>
+                <id>case-close-sse:0</id>
+                <data type="ChatMessage">
+                    <text>ping-case-close-sse</text>
+                </data>
+            </outboundMessage>
+        </test>
+        <test type="Case" name="sse next case without init">
+            <bean>miniConnectionProbe</bean>
+            <method>connectionState</method>
+            <result>none:[]:0</result>
+        </test>
+        <test type="Case" name="websocket closes when next case has no init">
+            <init type="WebSocketConnect">
+                <request>
+                    <url>/sut/ws</url>
+                    <method>GET</method>
+                    <headers/>
+                </request>
+                <dataType>ChatMessage</dataType>
+            </init>
+            <bean>miniHttpClient</bean>
+            <method>bytes</method>
+            <result>3</result>
+            <outboundMessage type="WebSocketMessage" connection="default" url="/sut/ws">
+                <frameType>TEXT</frameType>
+                <payload type="ChatMessage">
+                    <text>session=none</text>
+                </payload>
+            </outboundMessage>
+        </test>
+        <test type="Case" name="websocket next case without init">
+            <bean>miniConnectionProbe</bean>
+            <method>connectionState</method>
+            <result>none:[]:0</result>
+        </test>
+        <test type="Case" name="sse adjacent cases reopen same url">
+            <init type="SseConnect">
+                <connection>reopen</connection>
+                <request>
+                    <url>/sut/sse-multi/reopen-sse</url>
+                    <method>GET</method>
+                    <headers/>
+                </request>
+                <dataType>ChatMessage</dataType>
+            </init>
+            <bean>miniHttpClient</bean>
+            <method>bytes</method>
+            <result>3</result>
+            <outboundMessage type="Sse" connection="reopen" url="/sut/sse-multi/reopen-sse">
+                <event>ping</event>
+                <id>reopen-sse:0</id>
+                <data type="ChatMessage">
+                    <text>ping-reopen-sse</text>
+                </data>
+            </outboundMessage>
+        </test>
+        <test type="Case" name="sse adjacent cases open new connection">
+            <init type="SseConnect">
+                <connection>reopen</connection>
+                <request>
+                    <url>/sut/sse-multi/reopen-sse</url>
+                    <method>GET</method>
+                    <headers/>
+                </request>
+                <dataType>ChatMessage</dataType>
+            </init>
+            <bean>miniHttpClient</bean>
+            <method>bytes</method>
+            <result>3</result>
+            <outboundMessage type="Sse" connection="reopen" url="/sut/sse-multi/reopen-sse">
+                <event>ping</event>
+                <id>reopen-sse:0</id>
+                <data type="ChatMessage">
+                    <text>ping-reopen-sse</text>
+                </data>
+            </outboundMessage>
+        </test>
+        <test type="Case" name="sse adjacent cases connection is closed">
+            <bean>miniConnectionProbe</bean>
+            <method>connectionState</method>
+            <result>none:[]:0</result>
+        </test>
+        <test type="Case" name="websocket adjacent cases reopen same url">
+            <init type="WebSocketConnect">
+                <connection>reopen-ws</connection>
+                <request>
+                    <url>/sut/ws</url>
+                    <method>GET</method>
+                    <headers/>
+                </request>
+                <dataType>ChatMessage</dataType>
+            </init>
+            <bean>miniHttpClient</bean>
+            <method>bytes</method>
+            <result>3</result>
+            <outboundMessage type="WebSocketMessage" connection="reopen-ws" url="/sut/ws">
+                <frameType>TEXT</frameType>
+                <payload type="ChatMessage">
+                    <text>session=none</text>
+                </payload>
+            </outboundMessage>
+        </test>
+        <test type="Case" name="websocket adjacent cases open new connection">
+            <init type="WebSocketConnect">
+                <connection>reopen-ws</connection>
+                <request>
+                    <url>/sut/ws</url>
+                    <method>GET</method>
+                    <headers/>
+                </request>
+                <dataType>ChatMessage</dataType>
+            </init>
+            <bean>miniHttpClient</bean>
+            <method>bytes</method>
+            <result>3</result>
+            <outboundMessage type="WebSocketMessage" connection="reopen-ws" url="/sut/ws">
+                <frameType>TEXT</frameType>
+                <payload type="ChatMessage">
+                    <text>session=none</text>
+                </payload>
+            </outboundMessage>
+        </test>
+        <test type="Case" name="websocket adjacent cases connection is closed">
+            <bean>miniConnectionProbe</bean>
+            <method>connectionState</method>
+            <result>none:[]:0</result>
+        </test>
+        <test type="Case" name="sse parts preserve and add connections">
+            <test type="Part" name="open default">
+                <init type="SseConnect">
+                    <request>
+                        <url>/sut/sse-multi/parts-default</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/parts-default">
+                    <event>ping</event>
+                    <id>parts-default:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-parts-default</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="no init keeps default">
+                <bean>miniConnectionProbe</bean>
+                <method>sseOpen</method>
+                <arg>default</arg>
+                <result>true</result>
+            </test>
+            <test type="Part" name="add c2">
+                <init type="SseConnect">
+                    <connection>c2</connection>
+                    <request>
+                        <url>/sut/sse-multi/parts-c2</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniConnectionProbe</bean>
+                <method>sseOpen</method>
+                <arg>default</arg>
+                <result>true</result>
+                <outboundMessage type="Sse" connection="c2" url="/sut/sse-multi/parts-c2">
+                    <event>ping</event>
+                    <id>parts-c2:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-parts-c2</text>
+                    </data>
+                </outboundMessage>
+            </test>
+        </test>
+        <test type="Case" name="sse parts case closes connections">
+            <bean>miniConnectionProbe</bean>
+            <method>connectionState</method>
+            <result>none:[]:0</result>
+        </test>
+        <test type="Case" name="sse close one named connection">
+            <test type="Part" name="open c1">
+                <init type="SseConnect">
+                    <connection>close-c1</connection>
+                    <request>
+                        <url>/sut/sse-multi/close-one-c1</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="close-c1" url="/sut/sse-multi/close-one-c1">
+                    <event>ping</event>
+                    <id>close-one-c1:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-close-one-c1</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="open c2">
+                <init type="SseConnect">
+                    <connection>close-c2</connection>
+                    <request>
+                        <url>/sut/sse-multi/close-one-c2</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="close-c2" url="/sut/sse-multi/close-one-c2">
+                    <event>ping</event>
+                    <id>close-one-c2:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-close-one-c2</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close c1 only">
+                <init type="SseConnect">
+                    <connection>close-c1</connection>
+                </init>
+                <bean>miniConnectionProbe</bean>
+                <method>sseOpen</method>
+                <arg>close-c1</arg>
+                <result>false</result>
+            </test>
+            <test type="Part" name="c2 still receives">
+                <bean>miniConnectionProbe</bean>
+                <method>pushMultiSse</method>
+                <arg>close-one-c2</arg>
+                <arg>still</arg>
+                <result>sent</result>
+                <outboundMessage type="Sse" connection="close-c2" url="/sut/sse-multi/close-one-c2">
+                    <event>message</event>
+                    <id>close-one-c2:1</id>
+                    <data type="ChatMessage">
+                        <text>still</text>
+                    </data>
+                </outboundMessage>
+            </test>
+        </test>
+        <test type="Case" name="sse close all in part">
+            <test type="Part" name="open c1">
+                <init type="SseConnect">
+                    <connection>close-all-c1</connection>
+                    <request>
+                        <url>/sut/sse-multi/close-all-c1</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="close-all-c1" url="/sut/sse-multi/close-all-c1">
+                    <event>ping</event>
+                    <id>close-all-c1:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-close-all-c1</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="open c2">
+                <init type="SseConnect">
+                    <connection>close-all-c2</connection>
+                    <request>
+                        <url>/sut/sse-multi/close-all-c2</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="close-all-c2" url="/sut/sse-multi/close-all-c2">
+                    <event>ping</event>
+                    <id>close-all-c2:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-close-all-c2</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close all">
+                <init type="SseConnect"/>
+                <bean>miniConnectionProbe</bean>
+                <method>connectionState</method>
+                <result>none:[]:0</result>
+            </test>
+            <test type="Part" name="open c3 on clean delivery">
+                <init type="SseConnect">
+                    <connection>close-all-c3</connection>
+                    <request>
+                        <url>/sut/sse-multi/close-all-c3</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="close-all-c3" url="/sut/sse-multi/close-all-c3">
+                    <event>ping</event>
+                    <id>close-all-c3:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-close-all-c3</text>
+                    </data>
+                </outboundMessage>
+            </test>
+        </test>
+        <test type="Container" name="sse container declaration">
+            <init type="SseConnect">
+                <request>
+                    <url>/sut/sse-multi/container-cancel</url>
+                    <method>GET</method>
+                    <headers/>
+                </request>
+                <dataType>ChatMessage</dataType>
+            </init>
+            <test type="Case" name="uses container connection">
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/container-cancel">
+                    <event>ping</event>
+                    <id>container-cancel:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-container-cancel</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Case" name="empty init cancels container connection">
+                <init type="SseConnect"/>
+                <bean>miniConnectionProbe</bean>
+                <method>connectionState</method>
+                <result>none:[]:0</result>
+            </test>
+            <test type="Case" name="container connection is restored">
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/container-cancel">
+                    <event>ping</event>
+                    <id>container-cancel:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-container-cancel</text>
+                    </data>
+                </outboundMessage>
+            </test>
+        </test>
+        <test type="Case" name="sse container connection closes after container">
+            <bean>miniConnectionProbe</bean>
+            <method>connectionState</method>
+            <result>none:[]:0</result>
+        </test>
+        <test type="Case" name="websocket server close is not reopened when adding connection">
+            <test type="Part" name="open closing websocket">
+                <init type="WebSocketConnect">
+                    <request>
+                        <url>/sut/ws-close</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+            </test>
+            <test type="Part" name="add c2">
+                <init type="WebSocketConnect">
+                    <connection>after-close-c2</connection>
+                    <request>
+                        <url>/sut/ws-binary</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                </init>
+                <bean>miniConnectionProbe</bean>
+                <method>webSocketOpen</method>
+                <arg>default</arg>
+                <result>false</result>
+            </test>
+            <test type="Part" name="c2 is open">
+                <bean>miniConnectionProbe</bean>
+                <method>webSocketOpen</method>
+                <arg>after-close-c2</arg>
+                <result>true</result>
+            </test>
+        </test>
+        <test type="Case" name="sse replace changes data type">
+            <test type="Part" name="open as string">
+                <init type="SseConnect">
+                    <request>
+                        <url>/sut/sse-multi/typed-default</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/typed-default">
+                    <event>ping</event>
+                    <id>typed-default:0</id>
+                    <data>{"text":"ping-typed-default"}</data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="reopen with data type">
+                <init type="SseConnect">
+                    <request>
+                        <url>/sut/sse-multi/typed-default</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/typed-default">
+                    <event>ping</event>
+                    <id>typed-default:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-typed-default</text>
+                    </data>
+                </outboundMessage>
+            </test>
+        </test>
+        <test type="Case" name="closing sse keeps websocket">
+            <test type="Part" name="open sse">
+                <init type="SseConnect">
+                    <request>
+                        <url>/sut/sse-multi/independent-sse</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/independent-sse">
+                    <event>ping</event>
+                    <id>independent-sse:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-independent-sse</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="open websocket">
+                <init type="WebSocketConnect">
+                    <connection>independent-ws</connection>
+                    <request>
+                        <url>/sut/ws</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="WebSocketMessage" connection="independent-ws" url="/sut/ws">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>session=none</text>
+                    </payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close sse">
+                <init type="SseConnect"/>
+                <bean>miniConnectionProbe</bean>
+                <method>sseOpen</method>
+                <arg>default</arg>
+                <result>false</result>
+            </test>
+            <test type="Part" name="websocket still echoes">
+                <inboundMessage type="WebSocketMessage" connection="independent-ws" url="/sut/ws">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>hello</text>
+                    </payload>
+                    <expectResponse>true</expectResponse>
+                </inboundMessage>
+                <outboundMessage type="WebSocketMessage" connection="independent-ws" url="/sut/ws">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>echo:hello</text>
+                    </payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close websocket">
+                <init type="WebSocketConnect"/>
+                <bean>miniConnectionProbe</bean>
+                <method>connectionState</method>
+                <result>none:[]:0</result>
+            </test>
+        </test>
+        <test type="Case" name="closing websocket keeps sse">
+            <test type="Part" name="open sse">
+                <init type="SseConnect">
+                    <request>
+                        <url>/sut/sse-multi/independent-ws</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/independent-ws">
+                    <event>ping</event>
+                    <id>independent-ws:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-independent-ws</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="open websocket">
+                <init type="WebSocketConnect">
+                    <connection>independent-ws-2</connection>
+                    <request>
+                        <url>/sut/ws</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="WebSocketMessage" connection="independent-ws-2" url="/sut/ws">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>session=none</text>
+                    </payload>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="close websocket">
+                <init type="WebSocketConnect"/>
+                <bean>miniConnectionProbe</bean>
+                <method>sseOpen</method>
+                <arg>default</arg>
+                <result>true</result>
+            </test>
+            <test type="Part" name="sse still receives">
+                <bean>miniConnectionProbe</bean>
+                <method>pushMultiSse</method>
+                <arg>independent-ws</arg>
+                <arg>still</arg>
+                <result>sent</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/independent-ws">
+                    <event>message</event>
+                    <id>independent-ws:1</id>
+                    <data type="ChatMessage">
+                        <text>still</text>
+                    </data>
+                </outboundMessage>
+            </test>
+        </test>
+        <test type="Case" name="sse closes after independence case">
+            <bean>miniConnectionProbe</bean>
+            <method>connectionState</method>
+            <result>none:[]:0</result>
+        </test>
+        <test type="Case" name="root exit leaves open connections">
+            <test type="Part" name="open sse">
+                <init type="SseConnect">
+                    <request>
+                        <url>/sut/sse-multi/root-exit</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="Sse" connection="default" url="/sut/sse-multi/root-exit">
+                    <event>ping</event>
+                    <id>root-exit:0</id>
+                    <data type="ChatMessage">
+                        <text>ping-root-exit</text>
+                    </data>
+                </outboundMessage>
+            </test>
+            <test type="Part" name="open websocket">
+                <init type="WebSocketConnect">
+                    <connection>root-exit-ws</connection>
+                    <request>
+                        <url>/sut/ws</url>
+                        <method>GET</method>
+                        <headers/>
+                    </request>
+                    <dataType>ChatMessage</dataType>
+                </init>
+                <bean>miniHttpClient</bean>
+                <method>bytes</method>
+                <result>3</result>
+                <outboundMessage type="WebSocketMessage" connection="root-exit-ws" url="/sut/ws">
+                    <frameType>TEXT</frameType>
+                    <payload type="ChatMessage">
+                        <text>session=none</text>
+                    </payload>
+                </outboundMessage>
+            </test>
+        </test>
     </test>
 </test>
