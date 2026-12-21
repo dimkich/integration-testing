@@ -407,22 +407,23 @@ was recorded after a real method invocation.
 
 ### stubCall Attributes
 
-| Attribute    | Description                                                                          |
-|--------------|--------------------------------------------------------------------------------------|
-| `name`       | Stub name (matches `name` in annotation or bean name)                                |
-| `method`     | Method name to intercept                                                             |
-| `disabled`   | Do not apply `<result>`: arguments are not checked, the real method is always called |
-| `anyArgs`    | Do not check arguments, but apply `<result>` as usual                                |
-| `repeatLast` | Repeat the last `<result>` forever; without the attribute results cycle              |
+| Attribute    | Description                                                                                                    |
+|--------------|----------------------------------------------------------------------------------------------------------------|
+| `name`       | Stub name (matches `name` in annotation or bean name)                                                          |
+| `method`     | Method name to intercept                                                                                       |
+| `disabled`   | Do not apply `<result>` or change arguments: arguments are not checked, the real method is always called       |
+| `anyArgs`    | Do not check arguments, but apply `<result>` as usual                                                          |
+| `repeatLast` | Repeat the last `<result>` and the last `<argChange>` in every queue forever; without the attribute they cycle |
 
 If both `disabled` and `anyArgs` are set, `disabled` wins: the real method is called without applying a result.
 
 ### Elements Inside stubCall
 
-| Element    | Description                                                                                     |
-|------------|-------------------------------------------------------------------------------------------------|
-| `<arg>`    | Expected call argument; `any="true"` matches any value at this position                         |
-| `<result>` | Expected result: `Throwable` is thrown, `CallRealMethod` calls the real method, others returned |
+| Element       | Description                                                                                         |
+|---------------|-----------------------------------------------------------------------------------------------------|
+| `<arg>`       | Expected call argument; `any="true"` matches any value at this position                             |
+| `<argChange>` | New content of a call argument; `index` is the zero-based argument number, `type` is the value type |
+| `<result>`    | Expected result: `Throwable` is thrown, `CallRealMethod` calls the real method, others returned     |
 
 Exceptions with a `(String)` or no-arg constructor are restored from `<message>`; for an exception with only a `(Throwable)` constructor, the message is wrapped in a cause whose `toString()` returns it, so `<message>` stays stable.
 
@@ -455,6 +456,52 @@ xml
 ```
 
 Calls return `1`, `2`, `2`, `2`, ... .
+
+### Changing Call Arguments (`argChange`)
+
+The `<argChange>` element changes the **content** of an already passed argument in place without
+replacing the reference. Supported types are `byte[]`, `List`, `Set` and `Map`. The `index`
+attribute is the zero-based argument number, and `type` is the type of the new value in the regular
+test data format:
+
+```xml
+<stubCall name="cryptoService" method="digest">
+    <arg type="byte[]">AQID</arg>
+    <arg type="byte[]"/>
+    <argChange index="1" type="byte[]">BAUG</argChange>
+    <result type="Integer">3</result>
+    <result type="Integer">2</result>
+</stubCall>
+```
+
+Rules:
+
+- For `byte[]`, the value prefix is copied; the new array cannot be longer than the passed buffer,
+  and the buffer tail is preserved.
+- For `List`, `Set` and `Map`, the content is replaced completely. An empty typed tag clears the
+  collection or map: `<argChange index="0" type="ArrayList"/>`.
+- A `List` accepts only a list, a `Set` only a set, and a `Map` only a map.
+- One `<argChange>` for an `index` is applied on every call. Multiple `<argChange>` elements with the
+  same `index` form a queue: the next entry is taken on each call. Queues for different `index`
+  values are independent. Without `repeatLast` queues cycle; with `repeatLast="true"` the last entry
+  of every queue repeats. The call counter is shared with `<result>`.
+- `<arg>` matching uses the call arguments **before** applying `<argChange>`. If the caller reuses
+  an already changed object, the next call passes its new content.
+- `disabled="true"` also disables `<argChange>`: arguments are not changed and the real method is called.
+- The change is applied before returning, throwing, or calling the real method, so `CallRealMethod`
+  sees the already changed argument.
+- Immutable collections and maps (`List.of`, `Set.of`, `Map.of`, `Collections.unmodifiable*`) cannot
+  be changed in place and fail with `IllegalStateException`. An invalid `index`, a `null` value or a
+  type mismatch fail with `IllegalArgumentException` with the stub context.
+
+In JSON the value is stored as a regular `value` property:
+
+```json
+{"index": 1, "value": ["byte[]", "BAUG"]}
+```
+
+Format limitation: a `Map` key named `index` in XML conflicts with the `<argChange index="...">`
+attribute and is not supported.
 
 ### Calling the Real Method (`CallRealMethod`)
 
@@ -534,10 +581,11 @@ Method call on stub
 Matching stubCall with disabled="true"? → real method is called, arguments are ignored
     ↓
 Search for stubCall by name/method/args (args are skipped with anyArgs; including parent tests)
-    ├── Found → take the current <result> (cycled or with repeatLast):
-    │           Throwable → throw;
-    │           CallRealMethod → call the real method;
-    │           otherwise → return the value
+    ├── Found → apply the current <argChange> (cycled or with repeatLast):
+    │            take the current <result> (cycled or with repeatLast):
+    │            Throwable → throw;
+    │            CallRealMethod → call the real method;
+    │            otherwise → return the value
     └── Not found → depending on settings:
                     call the real method / return a deep stub / fail with "no expected call"
 ```

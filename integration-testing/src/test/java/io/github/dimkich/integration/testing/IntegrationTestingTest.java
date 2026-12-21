@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,8 +22,13 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
@@ -64,6 +70,11 @@ public class IntegrationTestingTest {
         @Bean
         Converter spyConverter() {
             return new Converter();
+        }
+
+        @Bean
+        ArgChangeCaller argChangeCaller(@Qualifier("converter") Converter converter) {
+            return new ArgChangeCaller(converter);
         }
 
         @Bean
@@ -173,6 +184,142 @@ public class IntegrationTestingTest {
 
         public String combine(String prefix, Integer value, String suffix) {
             return "real " + prefix + value + suffix;
+        }
+
+        public String changeBytes(byte[] data) {
+            return "real " + Arrays.toString(data);
+        }
+
+        public String changeList(List<Object> data) {
+            return "real " + data;
+        }
+
+        public String changeSet(Set<Object> data) {
+            return "real " + data;
+        }
+
+        public String changeMap(Map<Object, Object> data) {
+            return "real " + data;
+        }
+
+        public String changePair(List<Object> first, List<Object> second) {
+            return "real " + first + "/" + second;
+        }
+
+        public void fillList(List<Object> data) {
+            throw new UnsupportedOperationException("real fillList must not be called in tests");
+        }
+    }
+
+    @RequiredArgsConstructor
+    public static class ArgChangeCaller {
+        private final Converter converter;
+
+        public String byteCalls(Integer count) {
+            StringBuilder result = new StringBuilder();
+            for (int i = 0; i < count; i++) {
+                byte[] buffer = {1, 2, 3, 4};
+                String value = converter.changeBytes(buffer);
+                append(result, i, Arrays.toString(buffer) + "|" + value);
+            }
+            return result.toString();
+        }
+
+        public String listCalls(Integer count) {
+            StringBuilder result = new StringBuilder();
+            for (int i = 0; i < count; i++) {
+                List<Object> list = new ArrayList<>(List.of("orig"));
+                String value = converter.changeList(list);
+                append(result, i, list + "|" + value);
+            }
+            return result.toString();
+        }
+
+        public String setCalls(Integer count) {
+            StringBuilder result = new StringBuilder();
+            for (int i = 0; i < count; i++) {
+                Set<Object> set = new LinkedHashSet<>(List.of("orig"));
+                String value = converter.changeSet(set);
+                append(result, i, set + "|" + value);
+            }
+            return result.toString();
+        }
+
+        public String mapCalls(Integer count) {
+            StringBuilder result = new StringBuilder();
+            for (int i = 0; i < count; i++) {
+                Map<Object, Object> map = new LinkedHashMap<>();
+                map.put("orig", 1);
+                String value = converter.changeMap(map);
+                append(result, i, map + "|" + value);
+            }
+            return result.toString();
+        }
+
+        public String twoListCalls(Integer count) {
+            StringBuilder result = new StringBuilder();
+            for (int i = 0; i < count; i++) {
+                List<Object> first = new ArrayList<>(List.of("one"));
+                List<Object> second = new ArrayList<>(List.of("two"));
+                String value = converter.changePair(first, second);
+                append(result, i, first + "/" + second + "|" + value);
+            }
+            return result.toString();
+        }
+
+        public String voidCalls(Integer count) {
+            StringBuilder result = new StringBuilder();
+            for (int i = 0; i < count; i++) {
+                List<Object> list = new ArrayList<>(List.of("orig"));
+                converter.fillList(list);
+                append(result, i, list.toString());
+            }
+            return result.toString();
+        }
+
+        public String listCallsAfterFailure() {
+            List<Object> list = new ArrayList<>(List.of("orig"));
+            try {
+                converter.changeList(list);
+                return "no exception|" + list;
+            } catch (IllegalStateException e) {
+                return e.getMessage() + "|" + list;
+            }
+        }
+
+        public String listCallsWithNull() {
+            return converter.changeList(null);
+        }
+
+        public String immutableList() {
+            List<Object> list = List.of("orig");
+            return immutableResult(() -> converter.changeList(list), list);
+        }
+
+        public String immutableSet() {
+            Set<Object> set = Set.of("orig");
+            return immutableResult(() -> converter.changeSet(set), set);
+        }
+
+        public String immutableMap() {
+            Map<Object, Object> map = Map.of("orig", 1);
+            return immutableResult(() -> converter.changeMap(map), map);
+        }
+
+        private String immutableResult(Runnable action, Object value) {
+            try {
+                action.run();
+                return "no error|" + value;
+            } catch (IllegalStateException e) {
+                return "ISE|" + value + "|" + e.getMessage().contains("argChange index 0");
+            }
+        }
+
+        private void append(StringBuilder result, int index, String value) {
+            if (index > 0) {
+                result.append(";");
+            }
+            result.append(value);
         }
     }
 

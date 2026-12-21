@@ -14,6 +14,7 @@ import io.github.dimkich.integration.testing.TestPart;
 import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.date.time.DateTimeConfig;
 import io.github.dimkich.integration.testing.date.time.PeriodDuration;
+import io.github.dimkich.integration.testing.execution.StubCall;
 import io.github.dimkich.integration.testing.execution.TestHook;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapObjectObject;
 import io.github.dimkich.integration.testing.format.common.map.LinkedHashMapStringObject;
@@ -980,6 +981,58 @@ class XmlTestMapperTest {
     </webStubCall>
 </test>
 """},
+                {FormatTestUtils.stubCallArgChangeCase(), """
+<test type="Case" name="stub call arg changes">
+    <stubCall name="argService" method="process">
+        <arg any="true"/>
+        <arg any="true"/>
+        <arg any="true"/>
+        <argChange index="1" type="byte[]">BAUG</argChange>
+        <argChange index="1" type="byte[]"></argChange>
+        <argChange index="0" type="ArrayList"/>
+        <argChange index="0" type="ArrayList">
+            <value>a</value>
+            <value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+        </argChange>
+        <argChange index="0" type="ArrayList">
+            <value>one</value>
+        </argChange>
+        <result type="Integer">1</result>
+        <result type="Integer">2</result>
+    </stubCall>
+</test>
+"""},
+                {FormatTestUtils.stubCallArgChangeCollectionsCase(), """
+<test type="Case" name="stub call collection arg changes">
+    <stubCall name="collector" method="populate">
+        <arg any="true"/>
+        <arg any="true"/>
+        <arg any="true"/>
+        <argChange index="0" type="LinkedHashSet"/>
+        <argChange index="1" type="LinkedHashSet">
+            <value>x</value>
+            <value>y</value>
+        </argChange>
+        <argChange index="2" type="LinkedHashMap"/>
+        <argChange index="2" type="LinkedHashMap">
+            <k1>v1</k1>
+            <k2 type="Integer">2</k2>
+        </argChange>
+    </stubCall>
+</test>
+"""},
+                {FormatTestUtils.stubCallArgChangeMapTypeKeyCase(), """
+<test type="Case" name="stub call map type key arg change">
+    <stubCall name="collector" method="populate">
+        <arg any="true"/>
+        <argChange index="0" type="LinkedHashMap">
+            <k1>v1</k1>
+            <type>v</type>
+            <k2 type="Integer">2</k2>
+        </argChange>
+    </stubCall>
+</test>
+"""},
                 {FormatTestUtils.diffKeyAttributeAndKeyField(), """
 <test type="Case" name="diff key attribute and key field">
     <diff storage="dataSource">
@@ -1040,6 +1093,27 @@ class XmlTestMapperTest {
         buffer.copyCurrentStructure(p);
         p = buffer.asParserOnFirstToken();
         assertThat(o).usingRecursiveComparison(compConfig).isEqualTo(p.readValueAs(o.getClass()));
+    }
+
+    @org.junit.jupiter.api.Test
+    void deserializeEmptyByteArrayArgChangeInBothTagForms() throws IOException {
+        for (String element : List.of(
+                "<argChange index=\"0\" type=\"byte[]\"/>",
+                "<argChange index=\"0\" type=\"byte[]\"></argChange>")) {
+            TestCase test = xmlMapper.readValue("<test type=\"Case\" name=\"t\">"
+                    + "<stubCall name=\"s\" method=\"m\">" + element + "</stubCall></test>", TestCase.class);
+            StubCall stubCall = test.getStubCall().get(0);
+            byte[] value = (byte[]) stubCall.getArgChange().get(0).getValue();
+            assertEquals(0, value.length);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    void deserializeEmptyTypedPropertyEntry() throws IOException {
+        BeanPropertyInit init = xmlMapper.readValue(
+                "<BeanPropertyInit><property name=\"currencies\" type=\"ArrayList\"/></BeanPropertyInit>",
+                BeanPropertyInit.class);
+        assertEquals(List.of(), init.getProperties().get(0).getValue());
     }
 
     @Configuration

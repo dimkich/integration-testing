@@ -201,7 +201,7 @@ public class FormatTestUtils {
         stubCall.setAnyArgs(true);
         stubCall.setRepeatLast(true);
         stubCall.setArgs(new ArrayList<>(List.of("value", AnyArg.INSTANCE)));
-        stubCall.setResult(new ArrayList<>(List.of(CallRealMethod.INSTANCE)));
+        stubCall.setResult(new ArrayList<>(List.of(new CallRealMethod())));
         test.getStubCall().add(stubCall);
         WebStubCall webStubCall = new WebStubCall();
         webStubCall.setName("default");
@@ -212,6 +212,60 @@ public class FormatTestUtils {
         response.setBody("ok");
         webStubCall.setResponse(new ArrayList<>(List.of(response)));
         test.getWebStubCall().add(webStubCall);
+        return test;
+    }
+
+    /**
+     * Arg changes of scalar and list arguments, including empty typed values and repeated queues.
+     */
+    public static TestCase stubCallArgChangeCase() {
+        TestCase test = new TestCase();
+        test.setName("stub call arg changes");
+        StubCall stubCall = new StubCall();
+        stubCall.setName("argService");
+        stubCall.setMethod("process");
+        stubCall.setArgs(new ArrayList<>(List.of(AnyArg.INSTANCE, AnyArg.INSTANCE, AnyArg.INSTANCE)));
+        stubCall.addArgChange(1, new byte[]{4, 5, 6});
+        stubCall.addArgChange(1, new byte[0]);
+        stubCall.addArgChange(0, new ArrayList<>());
+        stubCall.addArgChange(0, new ArrayList<>(Arrays.asList("a", null)));
+        stubCall.addArgChange(0, new ArrayList<>(List.of("one")));
+        stubCall.addResult(1);
+        stubCall.addResult(2);
+        test.getStubCall().add(stubCall);
+        return test;
+    }
+
+    /**
+     * Arg changes of set and map arguments, including empty typed values.
+     */
+    public static TestCase stubCallArgChangeCollectionsCase() {
+        TestCase test = new TestCase();
+        test.setName("stub call collection arg changes");
+        StubCall stubCall = new StubCall();
+        stubCall.setName("collector");
+        stubCall.setMethod("populate");
+        stubCall.setArgs(new ArrayList<>(List.of(AnyArg.INSTANCE, AnyArg.INSTANCE, AnyArg.INSTANCE)));
+        stubCall.addArgChange(0, new LinkedHashSet<>());
+        stubCall.addArgChange(1, new LinkedHashSet<>(List.of("x", "y")));
+        stubCall.addArgChange(2, new LinkedHashMap<>());
+        stubCall.addArgChange(2, map("k1", "v1", "k2", 2));
+        test.getStubCall().add(stubCall);
+        return test;
+    }
+
+    /**
+     * A map argument whose content contains a key named {@code type} in XML.
+     */
+    public static TestCase stubCallArgChangeMapTypeKeyCase() {
+        TestCase test = new TestCase();
+        test.setName("stub call map type key arg change");
+        StubCall stubCall = new StubCall();
+        stubCall.setName("collector");
+        stubCall.setMethod("populate");
+        stubCall.setArgs(new ArrayList<>(List.of(AnyArg.INSTANCE)));
+        stubCall.addArgChange(0, map("k1", "v1", "type", "v", "k2", 2));
+        test.getStubCall().add(stubCall);
         return test;
     }
 

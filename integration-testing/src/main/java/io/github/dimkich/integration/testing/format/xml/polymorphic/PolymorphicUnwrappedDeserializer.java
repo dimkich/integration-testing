@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.core.util.JsonParserSequence;
 import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.deser.BeanDeserializer;
 import com.fasterxml.jackson.databind.deser.BeanDeserializerBase;
@@ -52,6 +53,10 @@ public class PolymorphicUnwrappedDeserializer extends BeanDeserializer {
         TokenBuffer typeBuffer = (TokenBuffer) ctxt.getAttribute(typeBufferKey);
         ctxt.setAttribute(typeBufferKey, null);
         TokenBuffer tokenBuffer = (TokenBuffer) ctxt.getAttribute(tokenBufferKey);
+        if (tokenBuffer == null && typeBuffer != null) {
+            setEmptyWrappedProperty(p, ctxt, bean, typeBuffer);
+            return;
+        }
         if (tokenBuffer != null) {
             clearTokenBuffer(ctxt);
             p.clearCurrentToken();
@@ -76,6 +81,16 @@ public class PolymorphicUnwrappedDeserializer extends BeanDeserializer {
                 unwrappedProperty.set(bean, wrappedBean);
             }
         }
+    }
+
+    private void setEmptyWrappedProperty(JsonParser p, DeserializationContext ctxt, Object bean,
+                                         TokenBuffer typeBuffer) throws IOException {
+        JsonParser typeParser = typeBuffer.asParser(p);
+        typeParser.nextToken();
+        String typeId = typeParser.nextTextValue();
+        JavaType subtype = unwrappedTypeDeserializer.getTypeIdResolver().typeFromId(ctxt, typeId);
+        JsonDeserializer<Object> deserializer = ctxt.findContextualValueDeserializer(subtype, unwrappedProperty);
+        unwrappedProperty.set(bean, deserializer.getEmptyValue(ctxt));
     }
 
     @Override

@@ -13,7 +13,6 @@ import org.mockito.stubbing.Answer;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -32,12 +31,6 @@ public class StubAnswer implements Answer<Object> {
      */
     @Getter
     private static boolean enabled = false;
-
-    /**
-     * Available result actions by result class.
-     */
-    private static final Map<Class<?>, StubResultAction> RESULT_ACTIONS =
-            Map.of(CallRealMethod.class, CallRealMethod.INSTANCE);
 
     private final String name;
     private final Set<String> methods;
@@ -123,6 +116,10 @@ public class StubAnswer implements Answer<Object> {
             }
             testExecutor.addStubCall(stubCall);
         }
+        int callIndex = stubCall.nextCallIndex();
+        if (stubCallFound) {
+            stubCall.applyArgChanges(callIndex, args);
+        }
         if (callRealMethod(stubCallFound)) {
             nestedCalls++;
             try {
@@ -141,9 +138,8 @@ public class StubAnswer implements Answer<Object> {
             stubCall.addResult(Mockito.mock(invocation.getMethod().getReturnType(), Mockito.withSettings()
                     .defaultAnswer(Answers.RETURNS_DEEP_STUBS).stubOnly()));
         }
-        Object result = stubCall.getCurrentResultOrThrow();
-        StubResultAction action = result == null ? null : RESULT_ACTIONS.get(result.getClass());
-        if (action != null) {
+        Object result = stubCall.getResultAtOrThrow(callIndex);
+        if (result instanceof StubResultAction action) {
             nestedCalls++;
             try {
                 Object actionResult = action.invoke(invocation);

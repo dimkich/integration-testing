@@ -402,4 +402,385 @@
             </result>
         </test>
     </test>
+    <test type="Container" name="argChange byte array">
+        <stubCall name="converter" method="changeBytes" anyArgs="true">
+            <argChange index="0" type="byte[]">BAUG</argChange>
+            <result>first</result>
+            <result>second</result>
+        </stubCall>
+        <test type="Case" name="in-place prefix and repeated change">
+            <bean>argChangeCaller</bean>
+            <method>byteCalls</method>
+            <arg type="Integer">2</arg>
+            <result>[4, 5, 6, 4]|first;[4, 5, 6, 4]|second</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange collections">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+                <value>b</value>
+            </argChange>
+            <argChange index="0" type="ArrayList"/>
+            <result>list-first</result>
+            <result>list-second</result>
+        </stubCall>
+        <stubCall name="converter" method="changeSet" anyArgs="true">
+            <argChange index="0" type="LinkedHashSet">
+                <value>x</value>
+                <value>y</value>
+            </argChange>
+            <argChange index="0" type="LinkedHashSet"/>
+            <result>set-first</result>
+            <result>set-second</result>
+        </stubCall>
+        <stubCall name="converter" method="changeMap" anyArgs="true">
+            <argChange index="0" type="LinkedHashMap">
+                <k1>v1</k1>
+                <k2 type="Integer">2</k2>
+            </argChange>
+            <argChange index="0" type="LinkedHashMap"/>
+            <result>map-first</result>
+            <result>map-second</result>
+        </stubCall>
+        <test type="Case" name="list replace and clear">
+            <bean>argChangeCaller</bean>
+            <method>listCalls</method>
+            <arg type="Integer">2</arg>
+            <result>[a, b]|list-first;[]|list-second</result>
+        </test>
+        <test type="Case" name="set replace and clear">
+            <bean>argChangeCaller</bean>
+            <method>setCalls</method>
+            <arg type="Integer">2</arg>
+            <result>[x, y]|set-first;[]|set-second</result>
+        </test>
+        <test type="Case" name="map replace and clear">
+            <bean>argChangeCaller</bean>
+            <method>mapCalls</method>
+            <arg type="Integer">2</arg>
+            <result>{k1=v1, k2=2}|map-first;{}|map-second</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange queue cycle">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <argChange index="0" type="ArrayList">
+                <value>b</value>
+            </argChange>
+            <result>1</result>
+            <result>2</result>
+            <result>3</result>
+        </stubCall>
+        <test type="Case" name="independent cycling">
+            <bean>argChangeCaller</bean>
+            <method>listCalls</method>
+            <arg type="Integer">4</arg>
+            <result>[a]|1;[b]|2;[a]|3;[b]|1</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange queue repeatLast">
+        <stubCall name="converter" method="changeList" anyArgs="true" repeatLast="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <argChange index="0" type="ArrayList">
+                <value>b</value>
+            </argChange>
+            <result>1</result>
+            <result>2</result>
+            <result>3</result>
+        </stubCall>
+        <test type="Case" name="independent repeat last">
+            <bean>argChangeCaller</bean>
+            <method>listCalls</method>
+            <arg type="Integer">4</arg>
+            <result>[a]|1;[b]|2;[b]|3;[b]|3</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange different indexes">
+        <stubCall name="converter" method="changePair" anyArgs="true">
+            <argChange index="1" type="ArrayList">
+                <value>y1</value>
+            </argChange>
+            <argChange index="0" type="ArrayList">
+                <value>x1</value>
+            </argChange>
+            <argChange index="1" type="ArrayList">
+                <value>y2</value>
+            </argChange>
+            <argChange index="0" type="ArrayList">
+                <value>x2</value>
+            </argChange>
+            <result>r1</result>
+            <result>r2</result>
+            <result>r3</result>
+        </stubCall>
+        <test type="Case" name="independent queues per index">
+            <bean>argChangeCaller</bean>
+            <method>twoListCalls</method>
+            <arg type="Integer">4</arg>
+            <result>[x1]/[y1]|r1;[x2]/[y2]|r2;[x1]/[y1]|r3;[x2]/[y2]|r1</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange void without result">
+        <stubCall name="converter" method="fillList" anyArgs="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <argChange index="0" type="ArrayList">
+                <value>b</value>
+            </argChange>
+        </stubCall>
+        <test type="Case" name="counter advances on every call">
+            <bean>argChangeCaller</bean>
+            <method>voidCalls</method>
+            <arg type="Integer">3</arg>
+            <result>[a];[b];[a]</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange void repeatLast">
+        <stubCall name="converter" method="fillList" anyArgs="true" repeatLast="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <argChange index="0" type="ArrayList">
+                <value>b</value>
+            </argChange>
+        </stubCall>
+        <test type="Case" name="last change repeats">
+            <bean>argChangeCaller</bean>
+            <method>voidCalls</method>
+            <arg type="Integer">3</arg>
+            <result>[a];[b];[b]</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange CallRealMethod">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+                <value>b</value>
+            </argChange>
+            <result type="CallRealMethod"/>
+        </stubCall>
+        <test type="Case" name="real method sees changed argument">
+            <bean>argChangeCaller</bean>
+            <method>listCalls</method>
+            <arg type="Integer">1</arg>
+            <result>[a, b]|real [a, b]</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange exception">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+                <value>b</value>
+            </argChange>
+            <result type="IllegalStateException">
+                <message>stopped</message>
+            </result>
+        </stubCall>
+        <test type="Case" name="argument changed before exception">
+            <bean>argChangeCaller</bean>
+            <method>listCallsAfterFailure</method>
+            <result>stopped|[a, b]</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange disabled">
+        <stubCall name="converter" method="changeList" anyArgs="true" disabled="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+                <value>b</value>
+            </argChange>
+            <result>stubbed</result>
+        </stubCall>
+        <test type="Case" name="disabled stub does not change argument">
+            <bean>argChangeCaller</bean>
+            <method>listCalls</method>
+            <arg type="Integer">1</arg>
+            <result>[orig]|real [orig]</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange reset">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <argChange index="0" type="ArrayList">
+                <value>b</value>
+            </argChange>
+            <result>first</result>
+            <result>second</result>
+        </stubCall>
+        <test type="Case" name="sequence inside case">
+            <test type="Part" name="first">
+                <bean>argChangeCaller</bean>
+                <method>listCalls</method>
+                <arg type="Integer">1</arg>
+                <result>[a]|first</result>
+            </test>
+            <test type="Part" name="second">
+                <bean>argChangeCaller</bean>
+                <method>listCalls</method>
+                <arg type="Integer">1</arg>
+                <result>[b]|second</result>
+            </test>
+        </test>
+        <test type="Case" name="after reset">
+            <bean>argChangeCaller</bean>
+            <method>listCalls</method>
+            <arg type="Integer">1</arg>
+            <result>[a]|first</result>
+        </test>
+    </test>
+    <test type="Container" name="argChange missing index">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <result>ok</result>
+        </stubCall>
+        <test type="Case" name="index is required">
+            <bean>converter</bean>
+            <method>changeList</method>
+            <arg type="ArrayList">
+                <value>orig</value>
+            </arg>
+            <result type="IllegalArgumentException">
+                <message>Stub call converter.changeList: argChange index is not specified</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="argChange index out of bounds">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="1" type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <result>ok</result>
+        </stubCall>
+        <test type="Case" name="index must exist">
+            <bean>converter</bean>
+            <method>changeList</method>
+            <arg type="ArrayList">
+                <value>orig</value>
+            </arg>
+            <result type="IllegalArgumentException">
+                <message>Stub call converter.changeList, argChange index 1: argument index is out of bounds (args size=1)</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="argChange null value">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0"/>
+            <result>ok</result>
+        </stubCall>
+        <test type="Case" name="value is required">
+            <bean>converter</bean>
+            <method>changeList</method>
+            <arg type="ArrayList">
+                <value>orig</value>
+            </arg>
+            <result type="IllegalArgumentException">
+                <message>Stub call converter.changeList, argChange index 0: argChange value is null; use an empty collection or map of the target type to clear it</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="argChange null target">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <result>ok</result>
+        </stubCall>
+        <test type="Case" name="target must not be null">
+            <bean>argChangeCaller</bean>
+            <method>listCallsWithNull</method>
+            <result type="IllegalArgumentException">
+                <message>Stub call converter.changeList, argChange index 0: target argument is null</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="argChange type mismatch">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0" type="LinkedHashSet">
+                <value>x</value>
+            </argChange>
+            <result>ok</result>
+        </stubCall>
+        <test type="Case" name="collection kinds must match">
+            <bean>converter</bean>
+            <method>changeList</method>
+            <arg type="ArrayList">
+                <value>orig</value>
+            </arg>
+            <result type="IllegalArgumentException">
+                <message>Stub call converter.changeList, argChange index 0: target type java.util.ArrayList does not accept value type java.util.LinkedHashSet</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="argChange unsupported target">
+        <stubCall name="converter" method="convertToString" anyArgs="true">
+            <argChange index="0" type="String">x</argChange>
+            <result>ok</result>
+        </stubCall>
+        <test type="Case" name="unsupported target type">
+            <bean>converter</bean>
+            <method>convertToString</method>
+            <arg type="Integer">1</arg>
+            <result type="IllegalArgumentException">
+                <message>Stub call converter.convertToString, argChange index 0: unsupported target type java.lang.Integer (expected byte[], List, Set or Map)</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="argChange byte array too long">
+        <stubCall name="converter" method="changeBytes" anyArgs="true">
+            <argChange index="0" type="byte[]">BAUG</argChange>
+            <result>ok</result>
+        </stubCall>
+        <test type="Case" name="byte array cannot grow in place">
+            <bean>converter</bean>
+            <method>changeBytes</method>
+            <arg type="byte[]">AQ==</arg>
+            <result type="IllegalArgumentException">
+                <message>Stub call converter.changeBytes, argChange index 0: byte[] value length 3 exceeds target length 1</message>
+            </result>
+        </test>
+    </test>
+    <test type="Container" name="argChange immutable collections">
+        <stubCall name="converter" method="changeList" anyArgs="true">
+            <argChange index="0" type="ArrayList">
+                <value>a</value>
+            </argChange>
+            <result>ok</result>
+        </stubCall>
+        <stubCall name="converter" method="changeSet" anyArgs="true">
+            <argChange index="0" type="LinkedHashSet">
+                <value>x</value>
+            </argChange>
+            <result>ok</result>
+        </stubCall>
+        <stubCall name="converter" method="changeMap" anyArgs="true">
+            <argChange index="0" type="LinkedHashMap">
+                <k1>v1</k1>
+            </argChange>
+            <result>ok</result>
+        </stubCall>
+        <test type="Case" name="unmodifiable list">
+            <bean>argChangeCaller</bean>
+            <method>immutableList</method>
+            <result>ISE|[orig]|true</result>
+        </test>
+        <test type="Case" name="unmodifiable set">
+            <bean>argChangeCaller</bean>
+            <method>immutableSet</method>
+            <result>ISE|[orig]|true</result>
+        </test>
+        <test type="Case" name="unmodifiable map">
+            <bean>argChangeCaller</bean>
+            <method>immutableMap</method>
+            <result>ISE|{orig=1}|true</result>
+        </test>
+    </test>
 </test>

@@ -307,12 +307,12 @@ the value captured before the first modification.
 Stub Reset
 ----------
 
-Stub call result counters and web stub response counters are reset automatically at the start of
-every `Case`.
+Stub call result counters, argument-change queues, and web stub response counters are reset
+automatically at the start of every `Case`.
 
-* All `Part` elements of one `Case` continue the same result sequence.
-* The next `Case` starts from the first result again, even if the first `Part` of the previous case
-  was disabled.
+* All `Part` elements of one `Case` continue the same result sequence and argument-change queues.
+* The next `Case` starts from the first result and the first entry of every argument-change queue
+  again, even if the first `Part` of the previous case was disabled.
 * Stubs of the case, its parts, and all parent containers are reset.
 * If several steps must share a result sequence, define them as `Part` elements of one `Case`.
 

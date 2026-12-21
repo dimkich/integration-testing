@@ -13,11 +13,6 @@ import org.mockito.invocation.InvocationOnMock;
 @EqualsAndHashCode
 @ToString
 public class CallRealMethod implements StubResultAction {
-    /**
-     * The canonical marker instance used by the framework.
-     */
-    public static final CallRealMethod INSTANCE = new CallRealMethod();
-
     @Override
     public Object invoke(InvocationOnMock invocation) throws Throwable {
         return invocation.callRealMethod();
