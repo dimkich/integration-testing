@@ -49,6 +49,13 @@ public class SerdeTestFacade {
         return bytesToHex(serializer.convert(hex == null ? null : HEX.parseHex(hex), TestSerdeContext.EMPTY));
     }
 
+    public String serializeByteBufferHex(String type, String hex) {
+        TestSerdeConverter<Object, ByteBuffer, TestSerdeContext> serializer =
+                resolveSerializer(config("base", type, null, null, null));
+        return bytesToHex(serializer.convert(
+                hex == null ? null : ByteBuffer.wrap(HEX.parseHex(hex)), TestSerdeContext.EMPTY));
+    }
+
     public String roundTripToString(String type, String targetClass, Object data) {
         Object result = roundTrip(type, targetClass, null, data);
         return result == null ? NULL : String.valueOf(result);
@@ -114,10 +121,49 @@ public class SerdeTestFacade {
         return bytesToText(converter.convert(data, TestSerdeContext.EMPTY));
     }
 
+    public String adaptNativeBridgeBytesHex(String hex) {
+        TestSerdeConverter<Object, ByteBuffer, TestSerdeContext> converter =
+                serdeManager.adapt(new NativeBridgeSerializer(), new StandardSerdeProperties(),
+                        Object.class, ByteBuffer.class, TestSerdeContext.class, null);
+        return bytesToHex(converter.convert(hex == null ? null : HEX.parseHex(hex), TestSerdeContext.EMPTY));
+    }
+
+    public String adaptNativeBridgeByteBufferHex(String hex) {
+        TestSerdeConverter<Object, ByteBuffer, TestSerdeContext> converter =
+                serdeManager.adapt(new NativeBridgeSerializer(), new StandardSerdeProperties(),
+                        Object.class, ByteBuffer.class, TestSerdeContext.class, null);
+        return bytesToHex(converter.convert(
+                hex == null ? null : ByteBuffer.wrap(HEX.parseHex(hex)), TestSerdeContext.EMPTY));
+    }
+
+    public String adaptNativeBridgeBinaryBytesHex(String binaryEnvelope, String hex) {
+        StandardSerdeProperties props = new StandardSerdeProperties();
+        props.setBeanRef("nativeBridgeSerializer");
+        props.setBinaryEnvelope(binaryEnvelope);
+        TestSerdeConverter<Object, ByteBuffer, TestSerdeContext> converter =
+                serdeManager.adapt(new NativeBridgeSerializer(), props,
+                        Object.class, ByteBuffer.class, TestSerdeContext.class, null);
+        return bytesToHex(converter.convert(hex == null ? null : HEX.parseHex(hex), TestSerdeContext.EMPTY));
+    }
+
     public String serializeBinaryHex(String type, String binaryEnvelope, Object data) {
         StandardSerdeProperties props = config("base", type, null, null, null);
         props.setBinaryEnvelope(binaryEnvelope);
         return bytesToHex(resolveSerializer(props).convert(data, TestSerdeContext.EMPTY));
+    }
+
+    public String serializeBinaryBytesHex(String type, String binaryEnvelope, String hex) {
+        StandardSerdeProperties props = config("base", type, null, null, null);
+        props.setBinaryEnvelope(binaryEnvelope);
+        return bytesToHex(resolveSerializer(props).convert(
+                hex == null ? null : HEX.parseHex(hex), TestSerdeContext.EMPTY));
+    }
+
+    public String serializeBinaryByteBufferHex(String type, String binaryEnvelope, String hex) {
+        StandardSerdeProperties props = config("base", type, null, null, null);
+        props.setBinaryEnvelope(binaryEnvelope);
+        return bytesToHex(resolveSerializer(props).convert(
+                hex == null ? null : ByteBuffer.wrap(HEX.parseHex(hex)), TestSerdeContext.EMPTY));
     }
 
     public Object deserializeBinaryHex(String type, String binaryEnvelope, String targetClass, String hex) {
@@ -164,14 +210,14 @@ public class SerdeTestFacade {
     public String resolveClass(String configKind, String type, String objectMapperRef) {
         TestSerdeConverter<?, ?, ?> resolved =
                 resolveSerializer(config(configKind, type, null, null, objectMapperRef));
-        return resolved == null ? NULL : resolved.getClass().getSimpleName();
+        return classSimpleName(resolved);
     }
 
     public String resolveDefaultFactoryClass(String format) {
         TestSerdeConverter<?, ?, ?> resolved =
                 serdeManager.resolve(new PlainConfig(format), Object.class, ByteBuffer.class,
                         TestSerdeContext.class, null);
-        return resolved == null ? NULL : resolved.getClass().getSimpleName();
+        return classSimpleName(resolved);
     }
 
     public String serializeDefaultFactory(String format, String text) {
@@ -324,6 +370,16 @@ public class SerdeTestFacade {
     private TestSerdeConverter<ByteBuffer, Object, TestPlatformContext> resolvePlatformDeserializer(
             TestSerdeProperties props) {
         return serdeManager.resolve(props, ByteBuffer.class, Object.class, TestPlatformContext.class, null);
+    }
+
+    private String classSimpleName(TestSerdeConverter<?, ?, ?> converter) {
+        if (converter == null) {
+            return NULL;
+        }
+        if (converter instanceof SerdeManager.RawBinaryAwareConverter<?> rawBinaryAware) {
+            converter = rawBinaryAware.getDelegate();
+        }
+        return converter.getClass().getSimpleName();
     }
 
     private String formatError(RuntimeException e) {

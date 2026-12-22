@@ -91,6 +91,43 @@
             <arg>0A1B2C</arg>
             <result>0A1B2C</result>
         </test>
+        <test type="Case" name="Json keeps raw bytes">
+            <bean>serdeTestFacade</bean>
+            <method>serializeBytesHex</method>
+            <arg>json</arg>
+            <arg>0A1B2C</arg>
+            <result>0A1B2C</result>
+        </test>
+        <test type="Case" name="Json keeps raw ByteBuffer">
+            <bean>serdeTestFacade</bean>
+            <method>serializeByteBufferHex</method>
+            <arg>json</arg>
+            <arg>0A1B2C</arg>
+            <result>0A1B2C</result>
+        </test>
+        <test type="Case" name="Json raw bytes tombstone">
+            <bean>serdeTestFacade</bean>
+            <method>serializeBytesHex</method>
+            <arg>json</arg>
+            <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <result>&lt;null></result>
+        </test>
+        <test type="Case" name="Json raw ByteBuffer tombstone">
+            <bean>serdeTestFacade</bean>
+            <method>serializeByteBufferHex</method>
+            <arg>json</arg>
+            <arg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <result>&lt;null></result>
+        </test>
+        <test type="Case" name="Json string unchanged">
+            <bean>serdeTestFacade</bean>
+            <method>serializeText</method>
+            <arg>json</arg>
+            <arg></arg>
+            <arg></arg>
+            <arg>hello</arg>
+            <result>"hello"</result>
+        </test>
         <test type="Case" name="Bytes round trip">
             <bean>serdeTestFacade</bean>
             <method>roundTripBytesHex</method>
@@ -559,6 +596,18 @@
             <method>adaptNativeBridge</method>
             <arg>hello</arg>
             <result>N:hello</result>
+        </test>
+        <test type="Case" name="Native bridge adapter keeps raw bytes">
+            <bean>serdeTestFacade</bean>
+            <method>adaptNativeBridgeBytesHex</method>
+            <arg>0A1B2C</arg>
+            <result>0A1B2C</result>
+        </test>
+        <test type="Case" name="Native bridge adapter keeps raw ByteBuffer">
+            <bean>serdeTestFacade</bean>
+            <method>adaptNativeBridgeByteBufferHex</method>
+            <arg>0A1B2C</arg>
+            <result>0A1B2C</result>
         </test>
         <test type="Case" name="Unrelated context round trip">
             <bean>serdeTestFacade</bean>
@@ -1225,6 +1274,29 @@
             <arg>{VER(1)}{LEN(INT, BE)}{CONTENT}</arg>
             <arg>hello</arg>
             <result>010000000568656C6C6F</result>
+        </test>
+        <test type="Case" name="Raw bytes bypass envelope">
+            <bean>serdeTestFacade</bean>
+            <method>serializeBinaryBytesHex</method>
+            <arg>json</arg>
+            <arg>{VER(1)}{LEN(INT, BE)}{CONTENT}</arg>
+            <arg>0A1B2C</arg>
+            <result>0A1B2C</result>
+        </test>
+        <test type="Case" name="Raw ByteBuffer bypasses envelope">
+            <bean>serdeTestFacade</bean>
+            <method>serializeBinaryByteBufferHex</method>
+            <arg>json</arg>
+            <arg>{VER(1)}{LEN(INT, BE)}{CONTENT}</arg>
+            <arg>0A1B2C</arg>
+            <result>0A1B2C</result>
+        </test>
+        <test type="Case" name="Raw bytes bypass envelope through adapt">
+            <bean>serdeTestFacade</bean>
+            <method>adaptNativeBridgeBinaryBytesHex</method>
+            <arg>{STR(hi)}{CONTENT}</arg>
+            <arg>0A1B2C</arg>
+            <result>0A1B2C</result>
         </test>
         <test type="Case" name="Deserialize with envelope">
             <bean>serdeTestFacade</bean>

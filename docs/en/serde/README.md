@@ -75,6 +75,12 @@ Inside the serde pipeline the binary side of every converter is `java.nio.ByteBu
 The domain value of the `bytes` format is still `byte[]`. XML tests therefore keep
 `type="byte[]"`, and `ByteBuffer` does not leak into test data.
 
+When the converter input is `Object` and the output is `ByteBuffer`, a `byte[]` or `ByteBuffer`
+input is treated as already serialized bytes and goes to the binary side as is, without the
+provider or decorators (including `binary-envelope`): `byte[]` is wrapped without copying,
+`ByteBuffer` is duplicated, and `null` remains a tombstone passed to the regular converter. The
+same rule applies to adapted native `Serializer`s.
+
 Core providers
 --------------
 

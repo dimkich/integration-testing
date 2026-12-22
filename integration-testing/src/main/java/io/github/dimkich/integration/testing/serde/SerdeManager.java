@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.serde;
 
 import io.github.dimkich.integration.testing.serde.codec.ConverterSerdeCodec;
 import io.github.dimkich.integration.testing.serde.codec.SerdeCodec;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.Nullable;
 
@@ -15,6 +16,12 @@ import java.nio.ByteBuffer;
  *
  * <p>A ready source wins over the configuration; a missing converter is an error. Modules should
  * depend only on this class, not on the managers directly.
+ *
+ * <p>For a requested {@code Object -> ByteBuffer} converter a {@code byte[]} or {@code ByteBuffer}
+ * input is treated as already serialized bytes and returned as the binary side directly, bypassing
+ * providers and decorators (including the binary envelope). A {@code byte[]} is wrapped without
+ * copying, a {@code ByteBuffer} is duplicated, and {@code null} still goes to the resolved
+ * converter as a tombstone.
  */
 @RequiredArgsConstructor
 public class SerdeManager {
@@ -26,6 +33,9 @@ public class SerdeManager {
     /**
      * Resolves a converter from the configuration: validates the configuration and fails when
      * nothing can be resolved.
+     *
+     * <p>For {@code Object -> ByteBuffer} the returned converter passes {@code byte[]} and
+     * {@code ByteBuffer} inputs straight to the binary side without providers or decorators.
      *
      * @param props        serde configuration
      * @param inputClass   requested input type
@@ -42,7 +52,9 @@ public class SerdeManager {
             throw new IllegalArgumentException("Serde configuration must not be null");
         }
         SerdeRoleCollector.validate(props, role == null ? "serde" : "serde." + role.name());
-        return converterManager.resolve(inputClass, outputClass, contextClass, props, role);
+        TestSerdeConverter<I, O, C> converter =
+                converterManager.resolve(inputClass, outputClass, contextClass, props, role);
+        return rawBinaryAware(converter, inputClass, outputClass, contextClass);
     }
 
     /**
@@ -88,6 +100,9 @@ public class SerdeManager {
      * Adapts an already available source to a converter of the requested types and applies the
      * matching decorators.
      *
+     * <p>For {@code Object -> ByteBuffer} the returned converter passes {@code byte[]} and
+     * {@code ByteBuffer} inputs straight to the binary side without the adapter or decorators.
+     *
      * @param source       ready source object
      * @param props        serde configuration
      * @param inputClass   requested input type
@@ -104,8 +119,52 @@ public class SerdeManager {
             throw new IllegalArgumentException("Serde configuration must not be null");
         }
         SerdeRoleCollector.validate(props, role == null ? "serde" : "serde." + role.name());
-        return decoratorManager.decorate(
+        TestSerdeConverter<I, O, C> converter = decoratorManager.decorate(
                 adapterManager.adapt(source, props, inputClass, outputClass, contextClass, role), props,
                 inputClass, outputClass, contextClass);
+        return rawBinaryAware(converter, inputClass, outputClass, contextClass);
+    }
+
+    private static <I, O, C extends TestSerdeContext> TestSerdeConverter<I, O, C> rawBinaryAware(
+            TestSerdeConverter<I, O, C> delegate,
+            Class<I> inputClass, Class<O> outputClass, Class<C> contextClass) {
+
+        if (Object.class == inputClass && ByteBuffer.class == outputClass) {
+            TestSerdeConverter<Object, ByteBuffer, C> binaryDelegate =
+                    TestSerdeConverter.uncheckedCast(delegate);
+            return TestSerdeConverter.uncheckedCast(
+                    new RawBinaryAwareConverter<>(binaryDelegate, contextClass));
+        }
+        return delegate;
+    }
+
+    @Getter
+    @RequiredArgsConstructor
+    static final class RawBinaryAwareConverter<C extends TestSerdeContext>
+            implements TestSerdeConverter<Object, ByteBuffer, C> {
+
+        private final TestSerdeConverter<Object, ByteBuffer, C> delegate;
+        private final Class<C> contextClass;
+
+        @Override
+        public Class<Object> getInputClass() {
+            return Object.class;
+        }
+
+        @Override
+        public Class<ByteBuffer> getOutputClass() {
+            return ByteBuffer.class;
+        }
+
+        @Override
+        public ByteBuffer convert(Object input, C context) {
+            if (input instanceof byte[] bytes) {
+                return TestSerdeConverter.wrap(bytes);
+            }
+            if (input instanceof ByteBuffer buffer) {
+                return buffer.duplicate();
+            }
+            return delegate.convert(input, context);
+        }
     }
 }

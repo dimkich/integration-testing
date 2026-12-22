@@ -65,6 +65,10 @@ A tombstone (a key without a value) is described by an empty element:
 </inboundMessage>
 ```
 
+If `<key>` or `<value>` has `type="byte[]"` (Base64 in XML), those bytes are sent to Kafka as is,
+even when the topic serializer is configured for JSON or another format: neither provider
+conversion nor `binary-envelope` applies to them.
+
 Verifying application messages (`<outboundMessage>`)
 ---------------------------------------------------
 

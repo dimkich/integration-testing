@@ -8971,7 +8971,7 @@
                 <arg>testStringSerializer</arg>
                 <arg></arg>
                 <arg></arg>
-                <result>no error: </result>
+                <result>no error: RawBinaryAwareConverter</result>
             </test>
             <test type="Case" name="Typed component without error">
                 <bean>redisSerdeTestFacade</bean>
@@ -8979,7 +8979,7 @@
                 <arg>string</arg>
                 <arg>java.lang.String</arg>
                 <arg></arg>
-                <result>no error: StringSerializer</result>
+                <result>no error: RawBinaryAwareConverter</result>
             </test>
             <test type="Case" name="Json provider with target class">
                 <bean>redisSerdeTestFacade</bean>
