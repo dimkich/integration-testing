@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.postgresql.config;
 
 import io.github.dimkich.integration.testing.config.ConnectionNames;
 import io.github.dimkich.integration.testing.config.PropertyInheritanceMerger;
+import io.github.dimkich.integration.testing.dbunit.DbUnitProperties;
 import io.github.dimkich.integration.testing.storage.sql.table.Table;
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
@@ -22,6 +23,13 @@ import java.util.Map;
  * Each entry of {@link #connections} contributes a storage whose
  * {@link io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService#getName() name}
  * is the connection key. Connection fields that are not set inherit the global settings.
+ * <p>
+ * DBUnit settings follow the same inheritance in this order: module
+ * {@code integration.testing.postgresql.dbunit.*}, connection
+ * {@code integration.testing.postgresql.connections.<name>.dbunit.*}, and finally
+ * {@link io.github.dimkich.integration.testing.dbunit.DbUnitConfigCustomizer} beans that support
+ * the connection. Each connection has its own configuration, fixture and database connection, so
+ * settings of different connections are isolated.
  * <p>
  * A connection starts its own container by default when the test uses
  * {@link io.github.dimkich.integration.testing.postgresql.EnableTestPostgreSQL}; a
@@ -60,6 +68,12 @@ public class PostgresProperties {
      * Default PostgreSQL password for every connection.
      */
     private String password;
+
+    /**
+     * Module-wide DBUnit settings bound from {@code integration.testing.postgresql.dbunit.*} and
+     * inherited by every connection.
+     */
+    private DbUnitProperties dbunit;
 
     /**
      * Per-connection settings, keyed by the resulting bean name (for example {@code dataSource}).
@@ -106,8 +120,18 @@ public class PostgresProperties {
         private String defaultSchema = "public";
         /**
          * Number of rows DBUnit buffers before flushing a JDBC batch when loading fixtures.
+         *
+         * @deprecated use {@code dbunit.batch-size} instead; kept as a fallback when no DBUnit
+         * batch size is configured.
          */
+        @Deprecated
         private int batchSize = 10000;
+        /**
+         * Connection-level DBUnit settings bound from
+         * {@code integration.testing.postgresql.connections.<name>.dbunit.*}. Values not set here
+         * are inherited from the module DBUnit level.
+         */
+        private DbUnitProperties dbunit;
         /**
          * Value used by {@code ALTER SEQUENCE ... RESTART WITH} when sequences are reset around
          * test boundaries. The default {@code 1} keeps SUT generated identifiers deterministic.

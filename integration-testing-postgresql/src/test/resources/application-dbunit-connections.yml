@@ -1,0 +1,42 @@
+app:
+  datasource:
+    user: app_user
+    password: app_pw
+
+integration:
+  testing:
+    postgresql:
+      dbunit:
+        batch-size: 200
+        fetch-size: 110
+        escape-pattern: '"?"'
+        flat-xml:
+          column-sensing: true
+        replacement:
+          null-tokens:
+            - "[NULL]"
+          objects:
+            "[[EMPTY]]": ""
+            MODULE: module
+            SHARED: module
+          substrings:
+            "[${env}]": module
+      connections:
+        dataSource:
+          dbunit:
+            batch-size: 300
+            flat-xml:
+              column-sensing: false
+            replacement:
+              null-tokens: []
+              objects:
+                SHARED: dataSource
+                FIRST: dataSource
+              substrings:
+                "[${env}]": dataSource
+        second:
+          dbunit:
+            fetch-size: 420
+            replacement:
+              objects:
+                SECOND: second

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dataset>
+    <users id="1" name="[NULL]"/>
+    <users id="2" name="[EMPTY]"/>
+    <users id="3" name="prefix-${env}-suffix" email="extra@test.com"/>
+    <serde_values id="1" data="{&quot;key&quot;: &quot;value&quot;}"/>
+</dataset>

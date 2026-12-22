@@ -1,0 +1,32 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<!-- @formatter:off -->
+<test type="Container">
+    <test type="Container" name="Fixture">
+        <init type="SqlStorageSetup" name="dataSource">
+            <sqlFilePath>schema.sql</sqlFilePath>
+            <dbUnitPath format="flatXml">dbunit/overrides-flat.xml</dbUnitPath>
+        </init>
+        <test type="Case" name="Null tokens can be disabled and deprecated batch size is fallback">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>users</tablesToClear>
+                <tablesToLoad>users</tablesToLoad>
+            </init>
+            <test type="Part" name="Customizer connection name">
+                <bean>batchSizeCapture</bean>
+                <method>getConnectionName</method>
+                <result>dataSource</result>
+            </test>
+            <test type="Part" name="Batch size from deprecated fallback">
+                <bean>batchSizeCapture</bean>
+                <method>getBatchSize</method>
+                <result type="Integer">12345</result>
+            </test>
+            <test type="Part" name="Null token left as literal">
+                <bean>postgresqlFacade</bean>
+                <method>selectScalar</method>
+                <arg>select name from users where id = 1</arg>
+                <result>[NULL]</result>
+            </test>
+        </test>
+    </test>
+</test>

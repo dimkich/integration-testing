@@ -1,8 +1,11 @@
 package io.github.dimkich.integration.testing.postgresql.config;
 
+import io.github.dimkich.integration.testing.dbunit.DatasetLoader;
+import io.github.dimkich.integration.testing.dbunit.DbUnitConfigCustomizer;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
 import io.github.dimkich.integration.testing.initialization.InitializationService;
 import io.github.dimkich.integration.testing.postgresql.PostgresDataStorage;
+import io.github.dimkich.integration.testing.postgresql.PostgresDatabase;
 import io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService;
 import io.github.dimkich.integration.testing.storage.sql.SequenceResetScheduler;
 import io.github.dimkich.integration.testing.storage.sql.StorageStateFactory;
@@ -11,7 +14,10 @@ import io.github.dimkich.integration.testing.storage.sql.TableRevisionTracker;
 import io.github.dimkich.integration.testing.storage.sql.state.TransitionAnalyzer;
 import io.github.dimkich.integration.testing.storage.sql.table.TableRegistry;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Lazy;
+
+import java.util.List;
 
 /**
  * Factory bean for the connection specific PostgreSQL storage components.
@@ -25,6 +31,7 @@ public class PostgresBeanFactory {
     private final PostgresProperties postgresProperties;
     @Lazy
     private final InitializationService initializationService;
+    private final ObjectProvider<DbUnitConfigCustomizer> dbUnitConfigCustomizers;
 
     /**
      * Returns the validated connection configuration for a storage name. The name comes from the
@@ -53,6 +60,38 @@ public class PostgresBeanFactory {
     @SuppressWarnings("unused")
     public TableRegistry createTableRegistry(PostgresProperties.Connection connection) {
         return new TableRegistry(connection.getDefaultSchema());
+    }
+
+    /**
+     * Creates the DBUnit-backed database component for one connection. Only customizers supporting
+     * the connection are passed; they are collected in
+     * {@link org.springframework.core.Ordered} order and applied after the declarative settings.
+     *
+     * @param name       logical connection name
+     * @param connection connection configuration
+     * @return a new database component
+     */
+    @SuppressWarnings("unused")
+    public PostgresDatabase createDatabase(String name, PostgresProperties.Connection connection) {
+        List<DbUnitConfigCustomizer> customizers = dbUnitConfigCustomizers.orderedStream()
+                .filter(customizer -> customizer.supports(name))
+                .toList();
+        return new PostgresDatabase(connection, customizers);
+    }
+
+    /**
+     * Creates the DBUnit fixture for one connection with the connection's merged DBUnit settings.
+     *
+     * @param tableRegistry canonical table registry
+     * @param datasetLoader dataset loader
+     * @param connection    connection configuration
+     * @return a new fixture
+     */
+    @SuppressWarnings("unused")
+    public DbUnitFixture createDbUnitFixture(TableRegistry tableRegistry,
+                                             DatasetLoader datasetLoader,
+                                             PostgresProperties.Connection connection) {
+        return new DbUnitFixture(tableRegistry, datasetLoader, connection.getDbunit());
     }
 
     /**

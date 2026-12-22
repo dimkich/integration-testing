@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.postgresql;
 
 import eu.ciechanowiec.sneakyfun.SneakyConsumer;
 import eu.ciechanowiec.sneakyfun.SneakyFunction;
+import io.github.dimkich.integration.testing.dbunit.DbUnitConfigCustomizer;
 import io.github.dimkich.integration.testing.dbunit.DbUnitFixture;
 import io.github.dimkich.integration.testing.dbunit.DeleteFromTableOperation;
 import io.github.dimkich.integration.testing.postgresql.config.PostgresProperties;
@@ -32,6 +33,16 @@ import java.util.List;
  * Owns the JDBC connection of one PostgreSQL test storage and the operations that need
  * session-level control: statement execution, result-set mapping, audit transitions and DBUnit
  * fixture loading.
+ * <p>
+ * DBUnit configuration starts from the PostgreSQL defaults of this module (the PostgreSQL data
+ * type factory, qualified table names, empty fields, batched statements and the deprecated
+ * connection {@code batch-size} fallback). Then the merged declarative settings of the connection
+ * are applied, followed by the {@link DbUnitConfigCustomizer} beans supporting that connection in
+ * order.
+ * <p>
+ * Fixture loading always uses {@code CLEAN_INSERT} wrapped with {@code DisableTriggersOperation}:
+ * disabling triggers is required to isolate the internal {@code _it_postgres_journal_*} tables,
+ * and the delete-then-insert sequence is required by {@code StorageTransitionExecutor}.
  */
 @RequiredArgsConstructor
 public class PostgresDatabase {
@@ -40,9 +51,19 @@ public class PostgresDatabase {
             new CompositeOperation(new DeleteFromTableOperation(), DatabaseOperation.INSERT));
 
     private final PostgresProperties.Connection connectionProperties;
+    private final List<DbUnitConfigCustomizer> dbUnitConfigCustomizers;
 
     private Connection connection;
     private IDatabaseConnection dbUnitConnection;
+
+    /**
+     * Creates a database component without customizers.
+     *
+     * @param connectionProperties connection configuration
+     */
+    public PostgresDatabase(PostgresProperties.Connection connectionProperties) {
+        this(connectionProperties, List.of());
+    }
 
     @SuppressWarnings("SqlSourceToSinkFlow")
     public void execute(String sql) throws SQLException {
@@ -108,6 +129,7 @@ public class PostgresDatabase {
         return connection;
     }
 
+    @SuppressWarnings("deprecation")
     private IDatabaseConnection getDbUnitConnection() throws DatabaseUnitException, SQLException {
         if (dbUnitConnection == null) {
             String defaultSchema = connectionProperties.getDefaultSchema();
@@ -120,6 +142,12 @@ public class PostgresDatabase {
             config.setProperty(DatabaseConfig.FEATURE_BATCHED_STATEMENTS, true);
             config.setProperty(DatabaseConfig.PROPERTY_BATCH_SIZE,
                     Math.max(1, connectionProperties.getBatchSize()));
+            if (connectionProperties.getDbunit() != null) {
+                connectionProperties.getDbunit().applyTo(config);
+            }
+            for (DbUnitConfigCustomizer customizer : dbUnitConfigCustomizers) {
+                customizer.customize(config);
+            }
         }
         return dbUnitConnection;
     }

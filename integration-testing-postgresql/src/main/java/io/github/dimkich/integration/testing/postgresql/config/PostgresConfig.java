@@ -150,7 +150,9 @@ public class PostgresConfig {
                             .addConstructorArgValue(name)
                             .getBeanDefinition());
             registerIfAbsent(registry, beans.database,
-                    BeanDefinitionBuilder.genericBeanDefinition(PostgresDatabase.class)
+                    BeanDefinitionBuilder.rootBeanDefinition(PostgresDatabase.class)
+                            .setFactoryMethodOnBean("createDatabase", beans.postgresBeanFactory)
+                            .addConstructorArgValue(name)
                             .addConstructorArgReference(beans.connectionProperties)
                             .getBeanDefinition());
             registerIfAbsent(registry, beans.tableCatalogRepository,
@@ -242,9 +244,11 @@ public class PostgresConfig {
                             .addConstructorArgReference(beans.changePipeline)
                             .getBeanDefinition());
             registerIfAbsent(registry, beans.fixture,
-                    BeanDefinitionBuilder.genericBeanDefinition(DbUnitFixture.class)
+                    BeanDefinitionBuilder.rootBeanDefinition(DbUnitFixture.class)
+                            .setFactoryMethodOnBean("createDbUnitFixture", beans.postgresBeanFactory)
                             .addConstructorArgReference(beans.tableRegistry)
                             .addConstructorArgReference(datasetLoader)
+                            .addConstructorArgReference(beans.connectionProperties)
                             .getBeanDefinition());
             registerIfAbsent(registry, beans.storageStateFactory,
                     BeanDefinitionBuilder.genericBeanDefinition(StorageStateFactory.class)

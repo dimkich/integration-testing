@@ -1,0 +1,129 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<!-- @formatter:off -->
+<test type="Container">
+    <test type="Container" name="Fixture">
+        <init type="SqlStorageSetup" name="dataSource">
+            <sqlFilePath>schema.sql</sqlFilePath>
+            <dbUnitPath format="flatXml">dbunit/settings-flat.xml</dbUnitPath>
+        </init>
+        <test type="Case" name="Applies settings by priority and orders customizers">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>users,serde_values</tablesToClear>
+                <tablesToLoad>users,serde_values</tablesToLoad>
+            </init>
+            <test type="Part" name="Customizer connection names">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getConnectionNames</method>
+                <result type="ArrayList">
+                    <result>dataSource</result>
+                    <result>dataSource</result>
+                    <result>dataSource</result>
+                </result>
+            </test>
+            <test type="Part" name="Customizer order">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getOrder</method>
+                <result type="ArrayList">
+                    <result>first</result>
+                    <result>second</result>
+                    <result>third</result>
+                </result>
+            </test>
+            <test type="Part" name="Features">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getAllowEmptyFields</method>
+                <result type="Boolean">false</result>
+            </test>
+            <test type="Part" name="Batched statements">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getBatchedStatements</method>
+                <result type="Boolean">false</result>
+            </test>
+            <test type="Part" name="Datatype warning">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getDatatypeWarning</method>
+                <result type="Boolean">false</result>
+            </test>
+            <test type="Part" name="Qualified table names">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getQualifiedTableNames</method>
+                <result type="Boolean">true</result>
+            </test>
+            <test type="Part" name="Batch size">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getBatchSize</method>
+                <result type="Integer">1000</result>
+            </test>
+            <test type="Part" name="Fetch size">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getFetchSize</method>
+                <result type="Integer">222</result>
+            </test>
+            <test type="Part" name="Escape pattern">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getEscapePattern</method>
+                <result>"?"</result>
+            </test>
+            <test type="Part" name="Table types">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getTableTypeText</method>
+                <result>TABLE,VIEW</result>
+            </test>
+            <test type="Part" name="Datatype factory">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getDatatypeFactoryClassName</method>
+                <result>CustomPostgresFixtureDataTypeFactory</result>
+            </test>
+            <test type="Part" name="Skip Oracle recycle bin tables">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getSkipOracleRecycleBinTables</method>
+                <result type="Boolean">true</result>
+            </test>
+            <test type="Part" name="Batch size seen by second customizer">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getBatchSizeSeenBySecond</method>
+                <result type="Integer">4321</result>
+            </test>
+            <test type="Part" name="Batch size seen by third customizer">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getBatchSizeSeenByThird</method>
+                <result type="Integer">8765</result>
+            </test>
+            <test type="Part" name="Fetch size seen by third customizer">
+                <bean>dbUnitConfigCapture</bean>
+                <method>getFetchSizeSeenByThird</method>
+                <result type="Integer">222</result>
+            </test>
+            <test type="Part" name="Null token replaced">
+                <bean>postgresqlFacade</bean>
+                <method>selectScalar</method>
+                <arg>select name is null from users where id = 1</arg>
+                <result type="Boolean">true</result>
+            </test>
+            <test type="Part" name="Empty field replacement">
+                <bean>postgresqlFacade</bean>
+                <method>selectScalar</method>
+                <arg>select name = '' from users where id = 2</arg>
+                <result type="Boolean">true</result>
+            </test>
+            <test type="Part" name="Substring replacement">
+                <bean>postgresqlFacade</bean>
+                <method>selectScalar</method>
+                <arg>select name from users where id = 3</arg>
+                <result>prefix-test-suffix</result>
+            </test>
+            <test type="Part" name="Extra column ignored by flat XML reader">
+                <bean>postgresqlFacade</bean>
+                <method>selectScalar</method>
+                <arg>select email is null from users where id = 3</arg>
+                <result type="Boolean">true</result>
+            </test>
+            <test type="Part" name="JSONB value loaded">
+                <bean>postgresqlFacade</bean>
+                <method>selectScalar</method>
+                <arg>select data->>'key' from serde_values where id = 1</arg>
+                <result>value</result>
+            </test>
+        </test>
+    </test>
+</test>

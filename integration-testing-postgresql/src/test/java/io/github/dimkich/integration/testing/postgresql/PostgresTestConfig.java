@@ -6,6 +6,7 @@ import io.github.dimkich.integration.testing.TestSetupModule;
 import io.github.dimkich.integration.testing.storage.TestDataStorages;
 import io.github.dimkich.integration.testing.storage.sql.SQLDataStorageService;
 import org.postgresql.ds.PGSimpleDataSource;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -78,7 +79,9 @@ public class PostgresTestConfig {
 
     @Bean
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    public PostgresFacade postgresqlFacade(JdbcTemplate jdbcTemplate, SQLDataStorageService dataStorageService) {
+    public PostgresFacade postgresqlFacade(JdbcTemplate jdbcTemplate,
+                                          @Qualifier("dataSourceTestDataStorage")
+                                          SQLDataStorageService dataStorageService) {
         return new PostgresFacade(jdbcTemplate, dataStorageService);
     }
 

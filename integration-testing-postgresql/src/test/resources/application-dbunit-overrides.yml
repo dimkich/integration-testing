@@ -1,0 +1,18 @@
+app:
+  datasource:
+    user: app_user
+    password: app_pw
+
+integration:
+  testing:
+    postgresql:
+      dbunit:
+        replacement:
+          null-tokens:
+            - "[NULL]"
+      connections:
+        dataSource:
+          batch-size: 12345
+          dbunit:
+            replacement:
+              null-tokens: []

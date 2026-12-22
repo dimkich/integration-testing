@@ -1,0 +1,133 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<!-- @formatter:off -->
+<test type="Container">
+    <test type="Container" name="Fixture">
+        <init type="SqlStorageSetup" name="dataSource">
+            <sqlFilePath>schema.sql</sqlFilePath>
+            <dbUnitPath format="flatXml">dbunit/settings-flat.xml</dbUnitPath>
+        </init>
+        <init type="SqlStorageSetup" name="second">
+            <sqlFilePath>schema.sql</sqlFilePath>
+            <dbUnitPath format="flatXml">dbunit/settings-flat.xml</dbUnitPath>
+        </init>
+        <test type="Case" name="DataSource settings and customizers">
+            <init type="SqlStorageInit" name="dataSource">
+                <tablesToClear>users</tablesToClear>
+                <tablesToLoad>users</tablesToLoad>
+            </init>
+            <test type="Part" name="DataSource customizer order">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getDataSourceOrder</method>
+                <result type="ArrayList">
+                    <result>first</result>
+                    <result>second</result>
+                    <result>third</result>
+                </result>
+            </test>
+            <test type="Part" name="DataSource first customizer sees connection batch size">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getDataSourceFirstBatchSize</method>
+                <result type="Integer">300</result>
+            </test>
+            <test type="Part" name="DataSource second customizer sees first customizer change">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getDataSourceSecondBatchSize</method>
+                <result type="Integer">4321</result>
+            </test>
+            <test type="Part" name="DataSource third customizer sees second customizer change">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getDataSourceThirdBatchSize</method>
+                <result type="Integer">8765</result>
+            </test>
+            <test type="Part" name="DataSource fetch size inherited from module">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getDataSourceThirdFetchSize</method>
+                <result type="Integer">110</result>
+            </test>
+            <test type="Part" name="DataSource null tokens disabled">
+                <bean>dbUnitConnectionsFacade</bean>
+                <method>selectScalar</method>
+                <arg>dataSource</arg>
+                <arg>select name from users where id = 1</arg>
+                <result>[NULL]</result>
+            </test>
+            <test type="Part" name="DataSource empty field replacement inherited from module">
+                <bean>dbUnitConnectionsFacade</bean>
+                <method>selectScalar</method>
+                <arg>dataSource</arg>
+                <arg>select name = '' from users where id = 2</arg>
+                <result type="Boolean">true</result>
+            </test>
+            <test type="Part" name="DataSource substring override">
+                <bean>dbUnitConnectionsFacade</bean>
+                <method>selectScalar</method>
+                <arg>dataSource</arg>
+                <arg>select name from users where id = 3</arg>
+                <result>prefix-dataSource-suffix</result>
+            </test>
+            <test type="Part" name="DataSource extra column ignored">
+                <bean>dbUnitConnectionsFacade</bean>
+                <method>selectScalar</method>
+                <arg>dataSource</arg>
+                <arg>select email is null from users where id = 3</arg>
+                <result type="Boolean">true</result>
+            </test>
+        </test>
+        <test type="Case" name="Second settings and customizers">
+            <init type="SqlStorageInit" name="second">
+                <tablesToClear>users</tablesToClear>
+                <tablesToLoad>users</tablesToLoad>
+            </init>
+            <test type="Part" name="Second customizer order">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getSecondOrder</method>
+                <result type="ArrayList">
+                    <result>secondConnection</result>
+                </result>
+            </test>
+            <test type="Part" name="Second batch size inherited from module">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getSecondBatchSize</method>
+                <result type="Integer">200</result>
+            </test>
+            <test type="Part" name="Second fetch size connection override">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getSecondFetchSize</method>
+                <result type="Integer">420</result>
+            </test>
+            <test type="Part" name="Second escape pattern inherited from module">
+                <bean>dbUnitConnectionsCapture</bean>
+                <method>getSecondEscapePattern</method>
+                <result>"?"</result>
+            </test>
+            <test type="Part" name="Second null token replaced">
+                <bean>dbUnitConnectionsFacade</bean>
+                <method>selectScalar</method>
+                <arg>second</arg>
+                <arg>select name is null from users where id = 1</arg>
+                <result type="Boolean">true</result>
+            </test>
+            <test type="Part" name="Second empty field replacement">
+                <bean>dbUnitConnectionsFacade</bean>
+                <method>selectScalar</method>
+                <arg>second</arg>
+                <arg>select name = '' from users where id = 2</arg>
+                <result type="Boolean">true</result>
+            </test>
+            <test type="Part" name="Second substring inherited from module">
+                <bean>dbUnitConnectionsFacade</bean>
+                <method>selectScalar</method>
+                <arg>second</arg>
+                <arg>select name from users where id = 3</arg>
+                <result>prefix-module-suffix</result>
+            </test>
+            <test type="Part" name="Second extra column loaded">
+                <bean>dbUnitConnectionsFacade</bean>
+                <method>selectScalar</method>
+                <arg>second</arg>
+                <arg>select email from users where id = 3</arg>
+                <result>extra@test.com</result>
+            </test>
+        </test>
+    </test>
+</test>

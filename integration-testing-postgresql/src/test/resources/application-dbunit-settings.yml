@@ -1,0 +1,39 @@
+app:
+  datasource:
+    user: app_user
+    password: app_pw
+
+integration:
+  testing:
+    postgresql:
+      dbunit:
+        allow-empty-fields: false
+        batched-statements: false
+        datatype-warning: false
+        batch-size: 222
+        fetch-size: 222
+        escape-pattern: "module"
+        replacement:
+          null-tokens:
+            - "[NULL]"
+          objects:
+            "[[EMPTY]]": ""
+          substrings:
+            "[${env}]": module
+          strict-replacement: false
+      connections:
+        dataSource:
+          dbunit:
+            batch-size: 1000
+            escape-pattern: '"?"'
+            table-type:
+              - TABLE
+              - VIEW
+            datatype-factory: io.github.dimkich.integration.testing.postgresql.CustomPostgresFixtureDataTypeFactory
+            properties:
+              skipOracleRecycleBinTables: "true"
+            flat-xml:
+              column-sensing: false
+            replacement:
+              substrings:
+                "[${env}]": test

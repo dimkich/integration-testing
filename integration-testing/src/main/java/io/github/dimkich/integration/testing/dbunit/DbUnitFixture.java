@@ -19,6 +19,7 @@ import org.dbunit.dataset.IDataSet;
 import org.dbunit.dataset.ITable;
 import org.dbunit.dataset.ITableMetaData;
 import org.dbunit.dataset.TableDecoratorDataSet;
+import org.springframework.lang.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -41,10 +42,22 @@ import java.util.Map;
 public class DbUnitFixture {
     private final TableRegistry registry;
     private final DatasetLoader datasetLoader;
+    @Nullable
+    private final DbUnitProperties dbUnitProperties;
 
     private IDataSet dataSet;
     private TableSet tables;
     private TableMap<Integer> rowCounts = new TableMap<>();
+
+    /**
+     * Creates a fixture without DBUnit settings.
+     *
+     * @param registry      table registry of the storage
+     * @param datasetLoader dataset loader
+     */
+    public DbUnitFixture(TableRegistry registry, DatasetLoader datasetLoader) {
+        this(registry, datasetLoader, null);
+    }
 
     /**
      * Loads legacy human readable XML datasets.
@@ -79,7 +92,7 @@ public class DbUnitFixture {
         }
         List<IDataSet> dataSets = new ArrayList<>(datasets.size());
         for (DatasetPath dataset : datasets) {
-            dataSets.add(datasetLoader.read(dataset));
+            dataSets.add(datasetLoader.read(dataset, dbUnitProperties));
         }
         IDataSet rawDataSet = new CompositeDataSet(dataSets.toArray(IDataSet[]::new));
 
