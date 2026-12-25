@@ -91,7 +91,9 @@
       <w>LSET</w>
       <w>Liveness</w>
       <w>Lkpz</w>
+      <w>MAXLEN</w>
       <w>MDENG</w>
+      <w>MINID</w>
       <w>MOEX</w>
       <w>MYCUSTOMCMD</w>
       <w>Markable</w>
@@ -287,6 +289,7 @@
       <w>lset</w>
       <w>ludm</w>
       <w>markable</w>
+      <w>materializer</w>
       <w>member'ов</w>
       <w>memoizes</w>
       <w>moex</w>

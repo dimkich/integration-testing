@@ -26,32 +26,25 @@
     <inspection_tool class="Deprecation" enabled="true" level="WARNING" enabled_by_default="true">
       <scope name="RedisSetAccessor" level="WARNING" enabled="false" />
     </inspection_tool>
-    <inspection_tool class="DuplicateCondition" enabled="true" level="WARNING" enabled_by_default="true">
-      <option name="ignoreSideEffectConditions" value="true" />
-    </inspection_tool>
     <inspection_tool class="ExtractMethodRecommender" enabled="false" level="WEAK WARNING" enabled_by_default="true" />
+    <inspection_tool class="GrazieInspection" enabled="true" level="GRAMMAR_ERROR" enabled_by_default="true">
+      <scope name="BuildOutput" level="GRAMMAR_ERROR" enabled="false" />
+    </inspection_tool>
     <inspection_tool class="JavadocDeclaration" enabled="true" level="WARNING" enabled_by_default="true">
       <option name="ADDITIONAL_TAGS" value="example" />
     </inspection_tool>
     <inspection_tool class="LoggingSimilarMessage" enabled="false" level="WEAK WARNING" enabled_by_default="true" />
     <inspection_tool class="MarkedForRemoval" enabled="false" level="ERROR" enabled_by_default="true" />
-    <!-- The project style prefers 'false == x' over '!x', so this simplification is not wanted. -->
     <inspection_tool class="PointlessBooleanExpression" enabled="false" level="WARNING" enabled_by_default="true" />
-    <inspection_tool class="NullableProblems" enabled="true" level="WARNING" enabled_by_default="true">
-      <option name="REPORT_NULLABLE_METHOD_OVERRIDES_NOTNULL" value="true" />
-      <option name="REPORT_NOT_ANNOTATED_METHOD_OVERRIDES_NOTNULL" value="true" />
-      <option name="REPORT_NOTNULL_PARAMETER_OVERRIDES_NULLABLE" value="true" />
-      <option name="REPORT_NOT_ANNOTATED_PARAMETER_OVERRIDES_NOTNULL" value="true" />
-      <option name="REPORT_NOT_ANNOTATED_GETTER" value="true" />
-      <option name="REPORT_NOT_ANNOTATED_SETTER_PARAMETER" value="true" />
-      <option name="REPORT_ANNOTATION_NOT_PROPAGATED_TO_OVERRIDERS" value="true" />
-      <option name="REPORT_NULLS_PASSED_TO_NON_ANNOTATED_METHOD" value="true" />
-    </inspection_tool>
     <inspection_tool class="SameReturnValue" enabled="true" level="WARNING" enabled_by_default="true">
       <scope name="IntentionalSameReturn" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="SpellCheckingInspection" enabled="true" level="TYPO" enabled_by_default="true">
-      <scope name="BuildOutput" level="TYPO" enabled="false" />
+      <scope name="BuildOutput" level="TYPO" enabled="false">
+        <option name="processCode" value="true" />
+        <option name="processLiterals" value="true" />
+        <option name="processComments" value="true" />
+      </scope>
       <scope name="TestResources" level="TYPO" enabled="false">
         <option name="processCode" value="true" />
         <option name="processLiterals" value="true" />
@@ -66,9 +59,17 @@
       <option name="processLiterals" value="true" />
       <option name="processComments" value="true" />
     </inspection_tool>
+    <inspection_tool class="SqlResolveInspection" enabled="true" level="ERROR" enabled_by_default="true">
+      <scope name="BuildOutput" level="ERROR" enabled="false" />
+    </inspection_tool>
     <inspection_tool class="UnnecessaryModuleDependencyInspection" enabled="false" level="WARNING" enabled_by_default="true" />
     <inspection_tool class="UnusedProperty" enabled="true" level="WARNING" enabled_by_default="true">
       <option name="fileNameMask" value="application.*\.properties" />
+    </inspection_tool>
+    <inspection_tool class="VulnerableLibrariesGlobal" enabled="false" level="ERROR" enabled_by_default="true" />
+    <inspection_tool class="VulnerableLibrariesLocal" enabled="false" level="ERROR" enabled_by_default="true" />
+    <inspection_tool class="XmlHighlighting" enabled="true" level="ERROR" enabled_by_default="true">
+      <scope name="BuildOutput" level="ERROR" enabled="false" />
     </inspection_tool>
     <inspection_tool class="unused" enabled="false" level="WARNING" enabled_by_default="true" checkParameterExcludingHierarchy="false">
       <option name="LOCAL_VARIABLE" value="true" />
@@ -82,16 +83,5 @@
       <option name="ADD_SERVLET_TO_ENTRIES" value="true" />
       <option name="ADD_NONJAVA_TO_ENTRIES" value="true" />
     </inspection_tool>
-    <inspection_tool class="GrazieInspection" enabled="true" level="GRAMMAR_ERROR" enabled_by_default="true">
-      <scope name="BuildOutput" level="GRAMMAR_ERROR" enabled="false" />
-    </inspection_tool>
-    <inspection_tool class="SqlResolveInspection" enabled="true" level="ERROR" enabled_by_default="true">
-      <scope name="BuildOutput" level="ERROR" enabled="false" />
-    </inspection_tool>
-    <inspection_tool class="XmlHighlighting" enabled="true" level="ERROR" enabled_by_default="true">
-      <scope name="BuildOutput" level="ERROR" enabled="false" />
-    </inspection_tool>
-    <inspection_tool class="VulnerableLibrariesLocal" enabled="false" level="ERROR" enabled_by_default="true" />
-    <inspection_tool class="VulnerableLibrariesGlobal" enabled="false" level="ERROR" enabled_by_default="true" />
   </profile>
 </component>

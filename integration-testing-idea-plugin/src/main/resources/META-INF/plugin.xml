@@ -26,7 +26,8 @@
         <li><b>0.2.3</b> Stub options renamed for compatibility with library 0.4.0.
         <br />JVM properties now use integration.testing.stub.* instead of integration.testing.mock.*.
         <br />Previously enabled mockAlwaysCallRealMethods, mockCallRealMethodsOnNoData and
-        mockReturnMockOnNoData options must be enabled again after the update.</li>
+        mockReturnMockOnNoData options must be enabled again after the update.
+        <br />Fix: "Save file assertion" error on IntelliJ IDEA 2026.2.</li>
         <li><b>0.2.2</b> Removed "useMocks" option.
         <br />Plugin settings are now stored per project.
         <br />Fixed typos in option descriptions.</li>

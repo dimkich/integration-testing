@@ -1,10 +1,12 @@
 package io.github.dimkich.integration.testing;
 
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.util.Computable;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VfsUtil;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -24,12 +26,20 @@ public class FileAssertSaver {
     private static final String SETTINGS_FILE = "settings.txt";
     private static final String TEMPLATE_FILE = "template.xml";
     private static final String EXPECTED_FILE_POSTFIX = "_expected.xml";
-    private final String resultDir = System.getProperty("java.io.tmpdir") + "java_tests" + File.separator;
+    private final String resultDir;
+
+    public FileAssertSaver() {
+        this(System.getProperty("java.io.tmpdir") + "java_tests" + File.separator);
+    }
+
+    public FileAssertSaver(String resultDir) {
+        this.resultDir = resultDir;
+    }
 
     public void save(Project project) throws IOException {
         File baseDir = new File(resultDir);
         if (!baseDir.exists()) {
-            Messages.showErrorDialog(project, "Directory " + resultDir + " is not exists", "Error Saving Assertion File");
+            throw new FileNotFoundException("Directory " + resultDir + " is not exists");
         }
         try (Stream<Path> paths = Files.walk(Paths.get(resultDir))) {
             for (Iterator<Path> iterator = paths.filter(Files::isDirectory).iterator(); iterator.hasNext(); ) {
@@ -59,12 +69,20 @@ public class FileAssertSaver {
                             int fileNum = Integer.parseInt(temp.substring(0, temp.indexOf("\"")));
                             String spaces = " ".repeat(countBeginningSpaces(line));
 
-                            VirtualFile expected = Objects.requireNonNull(LocalFileSystem.getInstance().findFileByNioFile(
-                                    Path.of(dir.getPath() + File.separator + fileNum + EXPECTED_FILE_POSTFIX)));
-                            expected.setCharset(StandardCharsets.UTF_8);
-                            VfsUtil.markDirtyAndRefresh(false, false, false, expected);
-                            Document document = Objects.requireNonNull(FileDocumentManager.getInstance().getDocument(expected));
-                            BufferedReader test = new BufferedReader(new StringReader(document.getText()));
+                            Path expectedPath = Path.of(dir.getPath(), fileNum + EXPECTED_FILE_POSTFIX);
+                            String expectedText = ApplicationManager.getApplication().runReadAction(
+                                    (Computable<String>) () -> {
+                                        VirtualFile expected = LocalFileSystem.getInstance().findFileByNioFile(expectedPath);
+                                        if (expected == null) {
+                                            return null;
+                                        }
+                                        Document document = FileDocumentManager.getInstance().getDocument(expected);
+                                        return document != null ? document.getText() : null;
+                                    });
+                            if (expectedText == null) {
+                                expectedText = Files.readString(expectedPath, StandardCharsets.UTF_8);
+                            }
+                            BufferedReader test = new BufferedReader(new StringReader(expectedText));
                             while ((line = test.readLine()) != null) {
                                 writer.write(line.trim().startsWith("<") ? spaces + line : line);
                                 writer.newLine();

@@ -1,0 +1,66 @@
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
+import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+
+plugins {
+    id 'java'
+    id 'org.jetbrains.intellij.platform' version '2.20.1'
+}
+
+group = 'org.intellij.sdk'
+version = '0.2.3'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    mavenCentral()
+
+    intellijPlatform {
+        //noinspection GrUnresolvedAccess
+        defaultRepositories()
+    }
+}
+
+def platformVersion = providers.gradleProperty('platformVersion').getOrElse('2024.3.3')
+
+dependencies {
+    intellijPlatform {
+        if (platformVersion.startsWith('2025.3') || platformVersion.startsWith('2026')) {
+            //noinspection GrUnresolvedAccess
+            intellijIdea(platformVersion) {
+                useInstaller = false
+            }
+        } else {
+            //noinspection GrUnresolvedAccess
+            intellijIdeaCommunity(platformVersion)
+        }
+        //noinspection GrUnresolvedAccess
+        testFramework(TestFrameworkType.Platform.INSTANCE)
+    }
+    compileOnly 'com.jetbrains.intellij.java:java-execution:251.25410.159'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+intellijPlatform {
+    publishing {
+        //noinspection GroovyAssignabilityCheck
+        token = providers.gradleProperty('intellijPlatformPublishingToken')
+    }
+
+    pluginVerification {
+        ides {
+            create(IntelliJPlatformType.IntellijIdeaCommunity, '2024.1')
+        }
+    }
+}
+
+tasks {
+    buildSearchableOptions {
+        enabled = false
+    }
+
+    patchPluginXml {
+        sinceBuild = '241'
+    }
+}
