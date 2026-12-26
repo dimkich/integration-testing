@@ -53,6 +53,11 @@ public class TestExecutionPool {
      * the width of its item count. Every task is awaited, even when another one has already
      * failed, so no work is left running on the shared pool for the next test. The first failure
      * in item order is rethrown, and the later ones are attached to it as suppressed exceptions.
+     * <p>
+     * An interruption of the calling thread does not abandon the tasks: the method still awaits
+     * every task to completion, restores the interrupt flag and rethrows the interruption along
+     * with the task failures. This keeps the shared pool free of work from the previous test even
+     * when the test thread is interrupted.
      *
      * @param items  tasks to run, one per item
      * @param action work to execute for an item
@@ -76,15 +81,26 @@ public class TestExecutionPool {
         }
         List<R> results = new ArrayList<>(items.size());
         Throwable failure = null;
+        boolean interrupted = false;
         for (Future<R> future : futures) {
-            try {
-                results.add(future.get());
-            } catch (ExecutionException e) {
-                failure = addFailure(failure, e.getCause() == null ? e : e.getCause());
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                failure = addFailure(failure, e);
+            boolean done = false;
+            while (!done) {
+                try {
+                    results.add(future.get());
+                    done = true;
+                } catch (ExecutionException e) {
+                    failure = addFailure(failure, e.getCause() == null ? e : e.getCause());
+                    done = true;
+                } catch (InterruptedException e) {
+                    if (!interrupted) {
+                        interrupted = true;
+                        failure = addFailure(failure, e);
+                    }
+                }
             }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
         if (failure != null) {
             rethrow(failure);

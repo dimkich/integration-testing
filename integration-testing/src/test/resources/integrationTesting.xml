@@ -354,6 +354,13 @@
             <result>ok</result>
         </test>
     </test>
+    <test type="Container" name="execution pool">
+        <test type="Case" name="interrupted invokeAll awaits tasks">
+            <bean>poolProbe</bean>
+            <method>interruptedInvokeAllAwaitsTasks</method>
+            <result>ok</result>
+        </test>
+    </test>
     <test type="Container" name="stubCall index order">
         <stubCall name="converter" method="charge">
             <arg type="BigDecimal">1</arg>

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.dimkich.integration.testing.assertion.StringAssertion;
 import io.github.dimkich.integration.testing.execution.StubBean;
 import io.github.dimkich.integration.testing.execution.StubCall;
+import io.github.dimkich.integration.testing.execution.TestExecutionPool;
 import io.github.dimkich.integration.testing.format.common.map.JsonMapAsEntries;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -35,6 +36,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 @SpringBootTest(classes = IntegrationTestingTest.Config.class,
@@ -92,6 +96,11 @@ public class IntegrationTestingTest {
         @Bean
         ConcurrentProbe concurrentProbe(ConcurrentConverter concurrentConverter) {
             return new ConcurrentProbe(concurrentConverter);
+        }
+
+        @Bean
+        PoolProbe poolProbe() {
+            return new PoolProbe();
         }
 
         @Bean
@@ -300,6 +309,51 @@ public class IntegrationTestingTest {
             } finally {
                 release.countDown();
                 executor.shutdownNow();
+            }
+        }
+    }
+
+    public static class PoolProbe {
+        @SuppressWarnings("SameReturnValue")
+        public String interruptedInvokeAllAwaitsTasks() throws Exception {
+            CountDownLatch tasksStarted = new CountDownLatch(2);
+            CountDownLatch release = new CountDownLatch(1);
+            AtomicInteger finished = new AtomicInteger();
+            AtomicReference<Throwable> thrown = new AtomicReference<>();
+            AtomicBoolean interruptedFlag = new AtomicBoolean();
+            Thread caller = new Thread(() -> {
+                try {
+                    TestExecutionPool.instance().invokeAll(List.of("a", "b"), item -> {
+                        tasksStarted.countDown();
+                        if (!release.await(5, TimeUnit.SECONDS)) {
+                            throw new IllegalStateException("pool probe release timeout");
+                        }
+                        finished.incrementAndGet();
+                        return item;
+                    });
+                    thrown.set(new AssertionError("invokeAll returned without failure"));
+                } catch (Throwable e) {
+                    thrown.set(e);
+                }
+                interruptedFlag.set(Thread.currentThread().isInterrupted());
+            }, "pool-probe-caller");
+            caller.start();
+            try {
+                Assertions.assertTrue(tasksStarted.await(5, TimeUnit.SECONDS));
+                caller.interrupt();
+                caller.join(500);
+                Assertions.assertTrue(caller.isAlive(), "invokeAll abandoned tasks after interruption");
+                release.countDown();
+                caller.join(5000);
+                Assertions.assertFalse(caller.isAlive());
+                Assertions.assertEquals(2, finished.get());
+                Assertions.assertInstanceOf(InterruptedException.class, thrown.get(), String.valueOf(thrown.get()));
+                Assertions.assertTrue(interruptedFlag.get(), "interrupt flag must be restored");
+                return "ok";
+            } finally {
+                release.countDown();
+                caller.interrupt();
+                caller.join(5000);
             }
         }
     }

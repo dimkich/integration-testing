@@ -177,7 +177,9 @@ the same time and is not recreated between tests.
 
 A wait error (a Kafka timeout, a dead Redis replicator) is propagated to the test thread after the
 other strategies of the current step finish: no work from the previous test may stay on the shared
-pool. The global test timeout is still not awaited.
+pool. An interrupted test thread also waits for every task of the step to finish before the
+interruption is propagated and the interrupt flag is restored. The global test timeout is still not
+awaited.
 
 ## Limitations
 
