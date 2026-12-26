@@ -2,6 +2,7 @@ package io.github.dimkich.integration.testing.execution.junit;
 
 import io.github.dimkich.integration.testing.IntegrationTesting;
 import io.github.dimkich.integration.testing.container.probe.ContainerProbe;
+import io.github.dimkich.integration.testing.initialization.Failure;
 import io.github.dimkich.integration.testing.instrumentation.InstrumentationManager;
 import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.extern.slf4j.Slf4j;
@@ -124,27 +125,31 @@ final class ClassSetup {
             preparation.get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            InstrumentationManager.clear();
-            throw new IllegalStateException("Interrupted while installing instrumentation for "
-                    + testClass.getName(), e);
+            IllegalStateException failure = new IllegalStateException("Interrupted while installing "
+                    + "instrumentation for " + testClass.getName(), e);
+            Failure.suppress(failure, InstrumentationManager::clear);
+            throw failure;
         } catch (ExecutionException e) {
-            InstrumentationManager.clear();
             Throwable cause = e.getCause();
             if (cause instanceof RuntimeException runtime) {
+                Failure.suppress(runtime, InstrumentationManager::clear);
                 throw runtime;
             }
             if (cause instanceof Error error) {
+                Failure.suppress(error, InstrumentationManager::clear);
                 throw error;
             }
-            throw new IllegalStateException("Failed to install instrumentation for "
+            IllegalStateException failure = new IllegalStateException("Failed to install instrumentation for "
                     + testClass.getName(), cause);
+            Failure.suppress(failure, InstrumentationManager::clear);
+            throw failure;
         }
         ContainerProbe.Preparation probe = containers.get();
         if (probe != null) {
             try {
                 probe.await();
             } catch (RuntimeException | Error e) {
-                InstrumentationManager.clear();
+                Failure.suppress(e, InstrumentationManager::clear);
                 throw e;
             }
         }
@@ -165,6 +170,10 @@ final class ClassSetup {
         if (probe != null) {
             probe.abort();
         }
-        InstrumentationManager.clear();
+        try {
+            InstrumentationManager.clear();
+        } catch (RuntimeException | Error e) {
+            log.warn("Failed to clean up instrumentation of {}", testClass.getName(), e);
+        }
     }
 }

@@ -74,6 +74,11 @@ public interface InstrumentationPlugin {
 
     /**
      * Releases resources and instrumentation state after the test class has finished.
+     * <p>
+     * An exception thrown by this method is not ignored: the remaining plugins are still cleaned up,
+     * and the first failure fails the test class teardown with a message naming the plugin. A plugin
+     * must therefore release all global state it owns, otherwise the state would leak into the next
+     * test class.
      *
      * @throws Exception if cleanup fails
      */

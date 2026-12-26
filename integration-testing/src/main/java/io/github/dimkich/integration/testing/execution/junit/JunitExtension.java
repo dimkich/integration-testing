@@ -5,6 +5,7 @@ import io.github.dimkich.integration.testing.execution.StubBean;
 import io.github.dimkich.integration.testing.execution.StubConstruction;
 import io.github.dimkich.integration.testing.execution.StubStaticMethods;
 import io.github.dimkich.integration.testing.expression.PointcutRegistry;
+import io.github.dimkich.integration.testing.initialization.Failure;
 import io.github.dimkich.integration.testing.instrumentation.InstrumentationManager;
 import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.Getter;
@@ -82,7 +83,8 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
         ContainerProbe.afterTestClass(context.getRequiredTestClass());
         TestTimings.stop("teardown.containers", releaseStart);
         long clearStart = TestTimings.start();
-        InstrumentationManager.clear();
+        Failure failures = new Failure();
+        failures.run(InstrumentationManager::clear);
         TestTimings.stop("teardown.instrumentation", clearStart);
         PointcutRegistry.clear();
         currentTestClass = null;
@@ -91,5 +93,6 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback {
         staticMethodStubs = List.of();
         TestTimings.mark("class.after-all.end");
         TestTimings.classEnded();
+        failures.throwIfFailed();
     }
 }

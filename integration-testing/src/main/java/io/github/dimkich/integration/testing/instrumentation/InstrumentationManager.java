@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.instrumentation;
 
+import io.github.dimkich.integration.testing.initialization.Failure;
 import io.github.dimkich.integration.testing.util.TestTimings;
 import lombok.Getter;
 import net.bytebuddy.ByteBuddy;
@@ -140,13 +141,21 @@ public class InstrumentationManager {
 
     /**
      * Removes the installed transformer, reverts class modifications, and cleans up plugins.
+     * <p>
+     * Every active plugin is cleaned up even when an earlier cleanup fails, and the transformer is
+     * reset regardless of plugin failures, so a broken plugin cannot leave instrumentation installed.
+     * A cleanup failure is not swallowed: it is rethrown, because a plugin that did not release its
+     * global state would otherwise leak it into the next test class without any diagnostics. The first
+     * failure is the primary one and names the failed plugin; later ones are attached as suppressed.
      */
     public static void clear() {
+        Throwable failure = null;
         for (InstrumentationPlugin plugin : activePlugins) {
             try {
                 plugin.cleanup();
             } catch (Exception e) {
-                // Log or propagate depending on necessity
+                failure = Failure.combine(failure, new IllegalStateException(
+                        "Failed to clean up instrumentation plugin " + plugin.getClass().getName(), e));
             }
         }
         activePlugins.clear();
@@ -159,6 +168,8 @@ public class InstrumentationManager {
                 } else {
                     transformer.reset(instrumentation, AgentBuilder.RedefinitionStrategy.DISABLED);
                 }
+            } catch (RuntimeException e) {
+                failure = Failure.combine(failure, e);
             } finally {
                 transformer = null;
                 transformedClasses.clear();
@@ -166,5 +177,6 @@ public class InstrumentationManager {
                 instrumentation = null;
             }
         }
+        Failure.rethrow(failure);
     }
 }
