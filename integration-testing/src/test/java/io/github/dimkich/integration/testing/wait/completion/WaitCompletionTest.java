@@ -9,6 +9,8 @@ import io.github.dimkich.integration.testing.storage.diff.model.DiffEntry;
 import io.github.dimkich.integration.testing.wait.completion.future.like.FutureLike5Consumer;
 import io.github.dimkich.integration.testing.wait.completion.future.like.FutureLikeTracker;
 import io.github.dimkich.integration.testing.wait.completion.method.counting.MethodCountingTracker;
+import io.github.dimkich.integration.testing.wait.completion.method.pair.MethodPair21;
+import io.github.dimkich.integration.testing.wait.completion.method.pair.MethodPair22;
 import io.github.dimkich.integration.testing.wait.completion.method.pair.MethodPairTracker;
 import io.github.dimkich.integration.testing.wait.completion.queue.like.QueueLikeFunction6;
 import lombok.Data;
@@ -181,6 +183,29 @@ public class WaitCompletionTest {
             result.add("MethodCountingTracker.activeTasks = " + MethodCountingTracker.getActiveTasks());
             result.add("MethodPairTracker.activeTasks = " + MethodPairTracker.getActiveTasks());
             System.gc();
+            return result;
+        }
+
+        /**
+         * Starts a pair chain, opens a new activity window while it is still in flight and
+         * checks that the counters are kept across the window boundary: the end of the old
+         * chain must not drop the count of a chain started after the window was opened.
+         *
+         * @return the active task counts at the window boundary and after each chain end
+         */
+        public List<String> pairInFlightAcrossStart() {
+            MethodCalls.reset();
+            waitCompletionList.start();
+            MethodPair21.method();
+            waitCompletionList.start();
+            List<String> result = new ArrayList<>();
+            result.add("MethodPairTracker.activeTasks after start = " + MethodPairTracker.getActiveTasks());
+            MethodPair21.method();
+            MethodPair22.method();
+            result.add("MethodPairTracker.activeTasks after old chain end = " + MethodPairTracker.getActiveTasks());
+            MethodPair22.method();
+            result.add("MethodPairTracker.activeTasks after new chain end = " + MethodPairTracker.getActiveTasks());
+            waitCompletionList.waitCompletion();
             return result;
         }
 

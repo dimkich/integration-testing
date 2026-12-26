@@ -162,9 +162,12 @@ its own `timeoutMs` in the annotation.
 ## How it works
 
 Before every test action (and before initialization) a new activity window opens. After the action
-the coordinator runs all strategies in parallel; each waits until its subsystem is empty. If at
-least one strategy reports activity, the loop repeats: an event in one subsystem may have caused a
-cascade in another. When every strategy returns `false`, the test proceeds to assertions.
+the coordinator runs all strategies in parallel; each waits until its subsystem is empty. Work that
+started before the window opened (a method call or a start/end pair already in flight) is not
+discarded: it is still awaited by the current window, so the end of an old chain cannot be mistaken
+for the end of a new one. If at least one strategy reports activity, the loop repeats: an event in
+one subsystem may have caused a cascade in another. When every strategy returns `false`, the test
+proceeds to assertions.
 
 This extra round is what makes a plain `@MethodCountingAwait` enough for message handling: sending
 a message marks the sending subsystem as active (Kafka, the web mock, Redis), so the next round

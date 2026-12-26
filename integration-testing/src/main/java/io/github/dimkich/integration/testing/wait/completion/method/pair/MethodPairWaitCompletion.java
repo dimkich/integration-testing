@@ -86,9 +86,9 @@ public class MethodPairWaitCompletion implements WaitCompletion, Instrumentation
     }
 
     /**
-     * Resets the {@link MethodPairTracker} state for the upcoming test.
-     * <p>Sets all shared counters to zero and clears the activity flag while
-     * maintaining the pointcut pair registrations.</p>
+     * Opens a new activity window in {@link MethodPairTracker}: clears the activity flag
+     * and keeps the chains that are already in flight, so they are still awaited by the
+     * current window.
      */
     @Override
     public void start() {

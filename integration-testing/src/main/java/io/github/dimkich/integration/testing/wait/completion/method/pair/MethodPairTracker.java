@@ -78,14 +78,20 @@ public class MethodPairTracker {
     }
 
     /**
-     * Resets all shared counters to zero and clears the activity flag.
-     * <p>Keeps the registration of pointcut pairs intact, allowing for reuse in
-     * subsequent tracking cycles without re-registration.</p>
+     * Opens a new activity window: clears the activity flag and reports activity straight
+     * away if paired tasks are already in flight.
+     *
+     * <p>Keeps the registration of pointcut pairs and their counters intact. The counters are
+     * deliberately kept: a chain that started before this call must still be awaited by the
+     * current window. Zeroing a counter would let the end of an old chain decrement a counter
+     * that already belongs to a new chain, so the wait could pass while the new chain is still
+     * running. Keeping the counters makes the wait engage until every in-flight chain finishes,
+     * and the {@code true} flag forces one extra stabilization step to re-check the system
+     * after they are done.</p>
      */
     public static void reset() {
         synchronized (lock) {
-            counters.values().forEach(c -> c.set(0));
-            anyActivity = false;
+            anyActivity = getActiveTasks() > 0;
         }
     }
 

@@ -352,6 +352,15 @@
                 <result>MethodPairTracker.activeTasks = 0</result>
             </result>
         </test>
+        <test type="Case" name="in-flight chain survives start">
+            <bean>reflection</bean>
+            <method>pairInFlightAcrossStart</method>
+            <result type="ArrayList">
+                <result>MethodPairTracker.activeTasks after start = 1</result>
+                <result>MethodPairTracker.activeTasks after old chain end = 1</result>
+                <result>MethodPairTracker.activeTasks after new chain end = 0</result>
+            </result>
+        </test>
     </test>
     <test type="Container" name="pending tasks">
         <test type="Case" name="base class and subclasses">
