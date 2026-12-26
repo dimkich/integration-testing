@@ -117,6 +117,8 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
 * **[Time Mocking](MockJavaTime.md)** — Deterministic time control with `@MockJavaTime`.
 * **[Deterministic Collections](Deterministic-Collections.md)** — Ordered
   `Map.of`/`Set.of`/`HashMap`/`HashSet` and collectors via `@DeterministicCollections`.
+* **[Concurrent Test Class Execution](Parallel-Run.md)** — Classes in one JVM run sequentially;
+  parallel execution is only across separate JVMs.
 
 ### Advanced Features
 
