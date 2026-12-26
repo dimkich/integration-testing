@@ -540,11 +540,23 @@ public abstract class Test extends BeanMethodCall {
      * Only leaf tests are cleaned: a {@link TestPart} or a {@link TestCase} without parts.
      * Container tests and cases with parts keep their stub calls because nested tests may use them.
      */
-    public void removeUnusedStubCalls() {
+    public synchronized void removeUnusedStubCalls() {
         if (!isContainer()) {
             stubCall.removeIf(stubCall -> !stubCall.isUsed());
             webStubCall.removeIf(webStubCall -> !webStubCall.isUsed());
         }
+    }
+
+    /**
+     * Adds a dynamically recorded stub call to this test.
+     * <p>
+     * Called from stub invocations, so the list is updated under synchronization and is safe
+     * when the application under test invokes stubs from background threads.
+     *
+     * @param stubCall recorded stub call
+     */
+    public synchronized void addStubCall(StubCall stubCall) {
+        this.stubCall.add(stubCall);
     }
 
     /**

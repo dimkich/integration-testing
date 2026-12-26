@@ -341,6 +341,18 @@
             <arg type="Integer">1</arg>
             <result>real 1,real 1</result>
         </test>
+        <test type="Case" name="recorded call without arguments">
+            <bean>spyConverter</bean>
+            <method>noArgs</method>
+            <result>real no args</result>
+        </test>
+    </test>
+    <test type="Container" name="stubCall concurrency">
+        <test type="Case" name="parallel calls are all recorded">
+            <bean>concurrentProbe</bean>
+            <method>concurrentCalls</method>
+            <result>ok</result>
+        </test>
     </test>
     <test type="Container" name="stubCall index order">
         <stubCall name="converter" method="charge">

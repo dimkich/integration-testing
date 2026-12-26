@@ -85,7 +85,7 @@ public class StubCall extends MethodCall {
      * test is updated.
      */
     @JsonIgnore
-    private boolean used;
+    private volatile boolean used;
 
     /**
      * Appends a value to the list of results. A {@link Throwable} value is thrown
@@ -93,7 +93,7 @@ public class StubCall extends MethodCall {
      *
      * @param result value that should be returned or thrown on invocation
      */
-    public void addResult(Object result) {
+    public synchronized void addResult(Object result) {
         if (this.result == null) {
             this.result = new ArrayList<>();
         }
@@ -121,7 +121,7 @@ public class StubCall extends MethodCall {
      * from the first configured result and the first entry of every argument-change queue.
      */
     @JsonIgnore
-    public void reset() {
+    public synchronized void reset() {
         callIndex = 0;
     }
 
@@ -143,7 +143,7 @@ public class StubCall extends MethodCall {
      * @return result value or {@code null} if none
      * @throws Throwable when the selected result is a throwable
      */
-    public Object getResultAtOrThrow(int invocationIndex) throws Throwable {
+    public synchronized Object getResultAtOrThrow(int invocationIndex) throws Throwable {
         if (result == null || result.isEmpty()) {
             return null;
         }

@@ -448,7 +448,7 @@ public class TestExecutor {
      * @param stubCall the stub call to add to the current test
      */
     public void addStubCall(StubCall stubCall) {
-        test.getStubCall().add(stubCall);
+        test.addStubCall(stubCall);
         stubCallRegistry.append(stubCall);
     }
 

@@ -14,6 +14,7 @@ import org.mockito.stubbing.Answer;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Mockito {@link Answer} implementation used by integration-testing to intercept method invocations,
@@ -30,7 +31,7 @@ public class StubAnswer implements Answer<Object> {
      * It is managed only by {@link #enable(SneakySupplier)} and {@link #enable(SneakyRunnable)}.
      */
     @Getter
-    private static boolean enabled = false;
+    private static volatile boolean enabled = false;
 
     private final String name;
     private final Set<String> methods;
@@ -41,9 +42,10 @@ public class StubAnswer implements Answer<Object> {
     private final boolean cloneArgsAndResult;
 
     /**
-     * Counter for nested calls to avoid recording internal recursive invocations.
+     * Threads that are currently executing a real method or a result action of this stub.
+     * A call made by such a thread is internal and is not recorded.
      */
-    private int nestedCalls = 0;
+    private final Set<Thread> realCallThreads = ConcurrentHashMap.newKeySet();
 
     /**
      * Executes the supplied code with interception globally enabled.
@@ -111,7 +113,7 @@ public class StubAnswer implements Answer<Object> {
             stubCall.setArgs(args);
         }
         if (addStubCall(stubCallFound)) {
-            if (cloneArgsAndResult) {
+            if (cloneArgsAndResult && stubCall.getArgs() != null) {
                 stubCall.setArgs(stubCall.getArgs().stream().map(cloner::clone).toList());
             }
             testExecutor.addStubCall(stubCall);
@@ -121,14 +123,14 @@ public class StubAnswer implements Answer<Object> {
             stubCall.applyArgChanges(callIndex, args);
         }
         if (callRealMethod(stubCallFound)) {
-            nestedCalls++;
+            boolean added = enterRealCall();
             try {
                 Object result = invocation.callRealMethod();
                 stubCall.addResult(result);
             } catch (Throwable e) {
                 stubCall.addResult(e);
             } finally {
-                nestedCalls--;
+                exitRealCall(added);
             }
         }
         if (returnMock(stubCallFound)) {
@@ -140,12 +142,12 @@ public class StubAnswer implements Answer<Object> {
         }
         Object result = stubCall.getResultAtOrThrow(callIndex);
         if (result instanceof StubResultAction action) {
-            nestedCalls++;
+            boolean added = enterRealCall();
             try {
                 Object actionResult = action.invoke(invocation);
                 return cloneArgsAndResult ? cloner.clone(actionResult) : actionResult;
             } finally {
-                nestedCalls--;
+                exitRealCall(added);
             }
         }
         return cloneArgsAndResult ? cloner.clone(result) : result;
@@ -156,8 +158,19 @@ public class StubAnswer implements Answer<Object> {
                 || properties.isCallRealMethodsOnNoData() && !stubCallFound;
     }
 
+    private boolean enterRealCall() {
+        return realCallThreads.add(Thread.currentThread());
+    }
+
+    private void exitRealCall(boolean added) {
+        if (added) {
+            realCallThreads.remove(Thread.currentThread());
+        }
+    }
+
     private boolean addStubCall(boolean stubCallFound) {
-        return nestedCalls == 0 && (!stubCallFound || properties.isAlwaysCallRealMethods())
+        return !realCallThreads.contains(Thread.currentThread())
+                && (!stubCallFound || properties.isAlwaysCallRealMethods())
                 && (!isSpy || properties.isSpyCreateData());
     }
 

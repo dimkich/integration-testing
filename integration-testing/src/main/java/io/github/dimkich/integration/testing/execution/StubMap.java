@@ -19,13 +19,14 @@ public class StubMap<K, E> {
     private final Map<K, List<E>> stubs = new HashMap<>();
 
     /**
-     * Returns the entries list for the key, or {@code null} when nothing matches.
+     * Returns a snapshot of the entries list for the key, or {@code null} when nothing matches.
      *
      * @param key lookup key
      * @return entries list in reverse search order
      */
-    public List<E> get(K key) {
-        return stubs.get(key);
+    public synchronized List<E> get(K key) {
+        List<E> entries = stubs.get(key);
+        return entries == null ? null : new ArrayList<>(entries);
     }
 
     /**
@@ -34,7 +35,7 @@ public class StubMap<K, E> {
      * @param key   lookup key
      * @param entry entry to append
      */
-    public void addLast(K key, E entry) {
+    public synchronized void addLast(K key, E entry) {
         stubs.computeIfAbsent(key, k -> new ArrayList<>()).add(entry);
     }
 
@@ -44,7 +45,7 @@ public class StubMap<K, E> {
      * @param key   lookup key
      * @param entry entry to remove
      */
-    public void remove(K key, E entry) {
+    public synchronized void remove(K key, E entry) {
         List<E> entries = stubs.get(key);
         if (entries == null) {
             return;
@@ -65,7 +66,7 @@ public class StubMap<K, E> {
      *
      * @return {@code true} when empty
      */
-    public boolean isEmpty() {
+    public synchronized boolean isEmpty() {
         return stubs.isEmpty();
     }
 }

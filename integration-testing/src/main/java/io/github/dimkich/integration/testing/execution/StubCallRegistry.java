@@ -22,7 +22,7 @@ public class StubCallRegistry {
      *
      * @param test entered test node
      */
-    public void add(Test test) {
+    public synchronized void add(Test test) {
         List<StubCall> stubCalls = test.getStubCall();
         for (int i = stubCalls.size() - 1; i >= 0; i--) {
             addLast(stubCalls.get(i));
@@ -34,7 +34,7 @@ public class StubCallRegistry {
      *
      * @param test left test node
      */
-    public void remove(Test test) {
+    public synchronized void remove(Test test) {
         for (StubCall stubCall : test.getStubCall()) {
             remove(stubCall);
         }
@@ -47,7 +47,7 @@ public class StubCallRegistry {
      * @param method stubbed method name
      * @return stub calls in reverse search order, or {@code null}
      */
-    public List<StubCall> get(String name, String method) {
+    public synchronized List<StubCall> get(String name, String method) {
         StubMap<String, StubCall> byMethod = stubs.get(name);
         return byMethod == null ? null : byMethod.get(method);
     }
@@ -57,7 +57,7 @@ public class StubCallRegistry {
      *
      * @param stubCall recorded stub call
      */
-    public void append(StubCall stubCall) {
+    public synchronized void append(StubCall stubCall) {
         addLast(stubCall);
     }
 
@@ -66,8 +66,8 @@ public class StubCallRegistry {
      *
      * @param test current test node
      */
-    public void removeUnused(Test test) {
-        for (StubCall stubCall : test.getStubCall()) {
+    public synchronized void removeUnused(Test test) {
+        for (StubCall stubCall : List.copyOf(test.getStubCall())) {
             if (!stubCall.isUsed()) {
                 remove(stubCall);
             }

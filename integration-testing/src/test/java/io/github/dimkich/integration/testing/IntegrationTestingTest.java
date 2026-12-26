@@ -30,15 +30,22 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 @SpringBootTest(classes = IntegrationTestingTest.Config.class,
         properties = "integration.testing.stub.spy-create-data=true")
 @StubBean(stubClass = IntegrationTestingTest.Converter.class)
 @StubBean(name = "spyConverter", stubClass = IntegrationTestingTest.Converter.class, spy = true,
-        methods = {"convertToString", "fail"}, cloneArgsAndResult = true)
+        methods = {"convertToString", "noArgs", "fail"}, cloneArgsAndResult = true)
 @StubBean(name = "limitedConverter", stubClass = IntegrationTestingTest.LimitedConverter.class,
         methods = "charge")
+@StubBean(name = "concurrentConverter", stubClass = IntegrationTestingTest.ConcurrentConverter.class, spy = true,
+        methods = "convert")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class IntegrationTestingTest {
     private final DynamicTestBuilder dynamicTestBuilder;
@@ -78,6 +85,16 @@ public class IntegrationTestingTest {
         }
 
         @Bean
+        ConcurrentConverter concurrentConverter() {
+            return new ConcurrentConverter();
+        }
+
+        @Bean
+        ConcurrentProbe concurrentProbe(ConcurrentConverter concurrentConverter) {
+            return new ConcurrentProbe(concurrentConverter);
+        }
+
+        @Bean
         @Primary
         Assertion assertion(StringAssertion stringAssertion) {
             return new Assertion() {
@@ -97,6 +114,31 @@ public class IntegrationTestingTest {
                         Assertions.assertEquals("convertToString", stubCall.getMethod());
                         Assertions.assertEquals(List.of(1), stubCall.getArgs());
                         Assertions.assertEquals(List.of("real 1"), stubCall.getResult());
+                        return;
+                    }
+                    if ("concurrentCalls".equals(actual.getMethod())) {
+                        Assertions.assertEquals("ok", actual.getResult());
+                        List<StubCall> stubCalls = actual.getStubCall();
+                        Assertions.assertEquals(4, stubCalls.size());
+                        Map<Integer, String> results = new TreeMap<>();
+                        for (StubCall stubCall : stubCalls) {
+                            Assertions.assertEquals("concurrentConverter", stubCall.getName());
+                            Assertions.assertEquals("convert", stubCall.getMethod());
+                            Assertions.assertEquals(1, stubCall.getArgs().size());
+                            results.put((Integer) stubCall.getArgs().get(0), (String) stubCall.getResult().get(0));
+                        }
+                        Assertions.assertEquals(Map.of(1, "real 1", 2, "real 2", 3, "real 3", 4, "real 4"), results);
+                        return;
+                    }
+                    if ("noArgs".equals(actual.getMethod()) && "spyConverter".equals(actual.getBean())) {
+                        Assertions.assertEquals("real no args", actual.getResult());
+                        List<StubCall> stubCalls = actual.getStubCall();
+                        Assertions.assertEquals(1, stubCalls.size());
+                        StubCall stubCall = stubCalls.get(0);
+                        Assertions.assertEquals("spyConverter", stubCall.getName());
+                        Assertions.assertEquals("noArgs", stubCall.getMethod());
+                        Assertions.assertNull(stubCall.getArgs());
+                        Assertions.assertEquals(List.of("real no args"), stubCall.getResult());
                         return;
                     }
                     stringAssertion.assertTestsEquals(actual);
@@ -208,6 +250,57 @@ public class IntegrationTestingTest {
 
         public void fillList(List<Object> data) {
             throw new UnsupportedOperationException("real fillList must not be called in tests");
+        }
+    }
+
+    public static class ConcurrentConverter {
+        private CountDownLatch entered;
+        private CountDownLatch release;
+
+        public void arm(CountDownLatch entered, CountDownLatch release) {
+            this.entered = entered;
+            this.release = release;
+        }
+
+        public String convert(Integer value) throws InterruptedException {
+            if (Integer.valueOf(1).equals(value)) {
+                entered.countDown();
+                if (!release.await(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("concurrent probe release timeout");
+                }
+            }
+            return "real " + value;
+        }
+    }
+
+    @RequiredArgsConstructor
+    public static class ConcurrentProbe {
+        private final ConcurrentConverter concurrentConverter;
+
+        @SuppressWarnings("SameReturnValue")
+        public String concurrentCalls() throws Exception {
+            CountDownLatch entered = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            concurrentConverter.arm(entered, release);
+            ExecutorService executor = Executors.newFixedThreadPool(4);
+            try {
+                Future<String> first = executor.submit(() -> concurrentConverter.convert(1));
+                Assertions.assertTrue(entered.await(5, TimeUnit.SECONDS));
+                List<Future<String>> others = new ArrayList<>();
+                for (int value = 2; value <= 4; value++) {
+                    int current = value;
+                    others.add(executor.submit(() -> concurrentConverter.convert(current)));
+                }
+                for (Future<String> other : others) {
+                    other.get(5, TimeUnit.SECONDS);
+                }
+                release.countDown();
+                first.get(5, TimeUnit.SECONDS);
+                return "ok";
+            } finally {
+                release.countDown();
+                executor.shutdownNow();
+            }
         }
     }
 
