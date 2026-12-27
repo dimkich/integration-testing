@@ -195,10 +195,10 @@
         </test>
     </test>
     <test type="Container" name="before stub answer">
+        <before applyTo="TestCase" bean="hookProbe" method="recordStub"/>
         <stubCall name="stubProbe" method="next">
             <result>stubbed</result>
         </stubCall>
-        <before applyTo="TestCase" bean="hookProbe" method="recordStub"/>
         <test type="Case" name="stubbed">
             <bean>hookProbe</bean>
             <method>events</method>
@@ -209,12 +209,12 @@
         <before bean="hookProbe" method="clear"/>
         <test type="Case" name="parts">
             <test type="Part" name="none">
-                <after bean="hookProbe" method="record">
-                    <arg>part after</arg>
-                </after>
                 <bean>hookProbe</bean>
                 <method>eventsOrNone</method>
                 <result>none</result>
+                <after bean="hookProbe" method="record">
+                    <arg>part after</arg>
+                </after>
             </test>
             <test type="Part" name="part after">
                 <bean>hookProbe</bean>
@@ -283,6 +283,9 @@
                 <arg>case leaf</arg>
             </after>
             <test type="Part" name="none">
+                <bean>hookProbe</bean>
+                <method>eventsOrNone</method>
+                <result>none</result>
                 <after bean="hookProbe" method="record">
                     <arg>part own</arg>
                 </after>
@@ -292,9 +295,6 @@
                 <after applyTo="TestPart" bean="hookProbe" method="record">
                     <arg>part part</arg>
                 </after>
-                <bean>hookProbe</bean>
-                <method>eventsOrNone</method>
-                <result>none</result>
             </test>
             <test type="Part" name="part own,part leaf,case leaf,container leaf,part part">
                 <bean>hookProbe</bean>
@@ -1387,15 +1387,15 @@
     </test>
     <test type="Container" name="dataset formats">
         <init type="SqlStorageSetup" name="dataSource">
-            <dbUnitPath>initializationData.xml</dbUnitPath>
-            <dbUnitPath format="flatXml">dataset-formats/flat.xml</dbUnitPath>
-            <dbUnitPath format="xml">dataset-formats/xml.xml</dbUnitPath>
             <dbUnitPath format="yaml">dataset-formats/data.yaml</dbUnitPath>
+            <dbUnitPath format="flatXml">dataset-formats/flat.xml</dbUnitPath>
+            <dbUnitPath>initializationData.xml</dbUnitPath>
+            <dbUnitPath format="custom">dataset-formats/custom.dat</dbUnitPath>
+            <dbUnitPath format="xml">dataset-formats/xml.xml</dbUnitPath>
             <dbUnitPath format="json">dataset-formats/data.json</dbUnitPath>
             <dbUnitPath format="csv">dataset-formats/csv</dbUnitPath>
-            <dbUnitPath format="custom">dataset-formats/custom.dat</dbUnitPath>
         </init>
-        <test type="Case" name="[public.t1: id=1, public.t2: id=1, public.t4: id=1 name=Alice note=, public.t4: id=2 name=Bob note=&lt;null&gt;, public.t5: id=1 name=Alice note=, public.t5: id=2 name=Bob note=&lt;null&gt;, public.t6: id=1 name=Alice note= data={&quot;x&quot;:1}, public.t6: id=2 name=Bob note=&lt;null&gt; data=&lt;null&gt;, public.t6: id=3 name=Carol note=&lt;null&gt; data=&lt;null&gt;, public.t7: id=1 name=Alice note= data={&quot;x&quot;:1}, public.t7: id=2 name=Bob note=&lt;null&gt; data=&lt;null&gt;, public.t7: id=3 name=Carol note=&lt;null&gt; data=&lt;null&gt;, public.t8: id=1 name=Alice note=, public.t8: id=2 name=Bob note=&lt;null&gt;, public.t9: id=1 name=Custom]">
+        <test type="Case" name="[public.t1: id=1, public.t2: id=1, public.t4: id=1 name=Alice note=, public.t4: id=2 name=Bob note=&lt;null>, public.t5: id=1 name=Alice note=, public.t5: id=2 name=Bob note=&lt;null>, public.t6: id=1 name=Alice note= data={&quot;x&quot;:1}, public.t6: id=2 name=Bob note=&lt;null> data=&lt;null>, public.t6: id=3 name=Carol note=&lt;null> data=&lt;null>, public.t7: id=1 name=Alice note= data={&quot;x&quot;:1}, public.t7: id=2 name=Bob note=&lt;null> data=&lt;null>, public.t7: id=3 name=Carol note=&lt;null> data=&lt;null>, public.t8: id=1 name=Alice note=, public.t8: id=2 name=Bob note=&lt;null>, public.t9: id=1 name=Custom]">
             <init type="SqlStorageInit" name="dataSource" loadAllTables="true"/>
             <bean>testSQLDataStorage</bean>
             <method>loadedFixture</method>
@@ -1403,17 +1403,17 @@
                 <result>public.t1: id=1</result>
                 <result>public.t2: id=1</result>
                 <result>public.t4: id=1 name=Alice note=</result>
-                <result>public.t4: id=2 name=Bob note=&lt;null&gt;</result>
+                <result>public.t4: id=2 name=Bob note=&lt;null></result>
                 <result>public.t5: id=1 name=Alice note=</result>
-                <result>public.t5: id=2 name=Bob note=&lt;null&gt;</result>
+                <result>public.t5: id=2 name=Bob note=&lt;null></result>
                 <result>public.t6: id=1 name=Alice note= data={"x":1}</result>
-                <result>public.t6: id=2 name=Bob note=&lt;null&gt; data=&lt;null&gt;</result>
-                <result>public.t6: id=3 name=Carol note=&lt;null&gt; data=&lt;null&gt;</result>
+                <result>public.t6: id=2 name=Bob note=&lt;null> data=&lt;null></result>
+                <result>public.t6: id=3 name=Carol note=&lt;null> data=&lt;null></result>
                 <result>public.t7: id=1 name=Alice note= data={"x":1}</result>
-                <result>public.t7: id=2 name=Bob note=&lt;null&gt; data=&lt;null&gt;</result>
-                <result>public.t7: id=3 name=Carol note=&lt;null&gt; data=&lt;null&gt;</result>
+                <result>public.t7: id=2 name=Bob note=&lt;null> data=&lt;null></result>
+                <result>public.t7: id=3 name=Carol note=&lt;null> data=&lt;null></result>
                 <result>public.t8: id=1 name=Alice note=</result>
-                <result>public.t8: id=2 name=Bob note=&lt;null&gt;</result>
+                <result>public.t8: id=2 name=Bob note=&lt;null></result>
                 <result>public.t9: id=1 name=Custom</result>
             </result>
         </test>
@@ -1685,16 +1685,13 @@
         </test>
     </test>
     <test type="Container" name="on table change sync inside stub answer">
-        <init type="SqlStorageSetup" name="dataSource">
-            <dbUnitPath>initializationData.xml</dbUnitPath>
+        <init type="OnTableChangeInit" name="dataSource">
+            <onTableChange tableName="t1" bean="stubProbe" method="next"/>
         </init>
         <stubCall name="stubProbe" method="next">
             <result>sync stub</result>
             <result>test stub</result>
         </stubCall>
-        <init type="OnTableChangeInit" name="dataSource">
-            <onTableChange tableName="t1" bean="stubProbe" method="next"/>
-        </init>
         <test type="Case" name="test stub">
             <init type="SqlStorageInit" name="dataSource">
                 <sql>update t1 set column = 201</sql>

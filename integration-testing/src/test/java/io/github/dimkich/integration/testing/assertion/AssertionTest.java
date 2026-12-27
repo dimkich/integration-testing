@@ -6,6 +6,7 @@ import io.github.dimkich.integration.testing.execution.TestExecutor;
 import io.github.dimkich.integration.testing.format.CompositeTestMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.opentest4j.AssertionFailedError;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -165,6 +166,17 @@ class AssertionTest {
         assertion.afterTests(root);
 
         verify(mapper).writeRootTest(root);
+    }
+
+    @Test
+    void comparisonFailureIsJunitAssertionFailure() {
+        FileComparisonFailure failure = new FileComparisonFailure("message", "expected", "actual", null, null);
+
+        assertThat(failure).isInstanceOf(AssertionFailedError.class);
+        // IDEA 2024.1 shows a text diff for an AssertionFailedError with defined expected/actual
+        // instead of the file comparison, so they must stay undefined
+        assertThat(failure.isExpectedDefined()).isFalse();
+        assertThat(failure.isActualDefined()).isFalse();
     }
 
     @Test

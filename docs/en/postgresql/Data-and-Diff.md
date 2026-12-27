@@ -128,6 +128,9 @@ The current custom XML: each table is a tag, each row repeats that tag, and colu
 * Field order inside a row does not matter. A table's columns are the union of all fields across all
   rows in first-appearance order; a field omitted in a row is `NULL`.
 * A duplicate field in one row is an error.
+* `DOCTYPE`, external entities and external DTDs are not supported: a document with
+  `<!DOCTYPE ...>` is rejected during parsing. The same restrictions apply to XML read by
+  migrations (see [Format Migration](../Migration.md)).
 
 ### flatXml
 

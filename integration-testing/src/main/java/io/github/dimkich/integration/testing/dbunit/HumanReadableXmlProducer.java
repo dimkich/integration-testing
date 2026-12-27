@@ -1,5 +1,6 @@
 package io.github.dimkich.integration.testing.dbunit;
 
+import io.github.dimkich.integration.testing.util.XmlSecurity;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.dbunit.dataset.Column;
@@ -53,11 +54,11 @@ public class HumanReadableXmlProducer extends DefaultHandler
         activeColumnName = null;
         activeRowPresent.clear();
 
-        SAXParserFactory saxParserFactory = SAXParserFactory.newInstance();
+        SAXParserFactory saxParserFactory = XmlSecurity.createSaxParserFactory();
         XMLReader xmlReader = saxParserFactory.newSAXParser().getXMLReader();
 
         xmlReader.setContentHandler(this);
-        xmlReader.setEntityResolver(this);
+        xmlReader.setEntityResolver(XmlSecurity.rejectingEntityResolver());
         xmlReader.setErrorHandler(this);
         xmlReader.parse(inputSource);
 

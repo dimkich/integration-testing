@@ -1,13 +1,13 @@
 package io.github.dimkich.integration.testing.assertion;
 
 import com.intellij.rt.execution.junit.FileComparisonData;
-import junit.framework.ComparisonFailure;
 import lombok.Getter;
+import org.opentest4j.AssertionFailedError;
 
 import java.io.File;
 
 @Getter
-public class FileComparisonFailure extends ComparisonFailure implements FileComparisonData {
+public class FileComparisonFailure extends AssertionFailedError implements FileComparisonData {
     private final String filePath;
     private final String actualFilePath;
     private final String actualStringPresentation;
@@ -15,7 +15,10 @@ public class FileComparisonFailure extends ComparisonFailure implements FileComp
 
     public FileComparisonFailure(String message, String expected, String actual, String expectedFilePath,
                                  String actualFilePath) {
-        super(message, expected, actual);
+        // expected and actual are kept as string presentation only: IDEA 2024.1 treats an
+        // AssertionFailedError with defined expected/actual as a text comparison failure and
+        // shows a text diff instead of the file comparison, so they must stay undefined
+        super(message);
         if (expected == null) throw new NullPointerException("'expected' must not be null");
         if (actual == null) throw new NullPointerException("'actual' must not be null");
         expectedStringPresentation = expected;

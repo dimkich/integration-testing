@@ -8,13 +8,18 @@ import org.dbunit.dataset.DataSetException;
 import org.dbunit.dataset.IDataSet;
 import org.dbunit.dataset.xml.FlatXmlDataSetBuilder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.xml.sax.SAXParseException;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -98,6 +103,18 @@ class DbUnitOperationsTest {
 
         assertThatThrownBy(() -> new HumanReadableXmlWriter(new FailingWriter()).write(source))
                 .isInstanceOf(DataSetException.class);
+    }
+
+    @Test
+    void humanXmlRejectsExternalEntity(@TempDir Path dir) throws Exception {
+        Path secret = dir.resolve("secret.txt");
+        Files.writeString(secret, "secret-content");
+        String xml = "<!DOCTYPE dataset [<!ENTITY xxe SYSTEM \"" + secret.toUri()
+                + "\">]><dataset><users><id>&xxe;</id></users></dataset>";
+
+        assertThatThrownBy(() -> new HumanReadableXmlDataSet(new ByteArrayInputStream(xml.getBytes())))
+                .isInstanceOf(SAXParseException.class)
+                .hasMessageContaining("DOCTYPE is disallowed");
     }
 
     private void prepareConnection() throws Exception {

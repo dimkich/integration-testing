@@ -1,16 +1,21 @@
 package io.github.dimkich.integration.testing.format.xml.tnode;
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TNodeTest {
     private static final String ls = System.lineSeparator();
@@ -89,6 +94,22 @@ class TNodeTest {
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + ls + expected.replace("\n", ls) + ls,
                 toString(root)
         );
+    }
+
+    @Test
+    void rejectsExternalEntity(@TempDir Path dir) throws Exception {
+        Path secret = dir.resolve("secret.txt");
+        Files.writeString(secret, "secret-content");
+        String xml = "<!DOCTYPE t [<!ENTITY xxe SYSTEM \"" + secret.toUri() + "\">]><t>&xxe;</t>";
+
+        assertThrows(Exception.class, () -> TNode.create(new ByteArrayInputStream(xml.getBytes())));
+    }
+
+    @Test
+    void rejectsInternalEntityExpansion() {
+        String xml = "<!DOCTYPE t [<!ENTITY xxe \"expanded\">]><t>&xxe;</t>";
+
+        assertThrows(Exception.class, () -> TNode.create(new ByteArrayInputStream(xml.getBytes())));
     }
 
     private static TNode fc(TNode node) {
