@@ -1,439 +1,481 @@
-Хуки и преобразователи (BeforeTest, AfterTest, TestConverter)
-=============================================================
+# Хуки и преобразователи (BeforeTest, AfterTest, TestConverter)
+
+[English version](../en/Hooks-and-Converters.md)
 
 > **Разграничение:** здесь описаны lifecycle-хуки теста (`BeforeTest`, `AfterTest`, `TestConverter`). Хуки на методы
-> приложения на уровне байт-кода (`@OnMethodEnter`, `@OnMethodExit`) описаны в [Хуки на методы](Method-Hooks.md).
+> приложения на уровне байт-кода (`@OnMethodEnter`, `@OnMethodExit`) описаны в [Хуки на методы](Method-Hooks.md),
+> декларативные XML-хуки `<before>` и `<after>` — в разделе [Инициализация](Initialization.md).
 
-Обзор
------
+## Обзор
 
 Фреймворк предоставляет три функциональных интерфейса для расширения поведения тестов:
 
-| Интерфейс       | Когда вызывается                        | Назначение                                      | Выполняется для Container |
-|-----------------|-----------------------------------------|-------------------------------------------------|---------------------------|
-| `BeforeTest`    | Перед выполнением каждого теста         | Инициализация, настройка состояния, логирование | **Да**                    |
-| `AfterTest`     | После выполнения каждого теста          | Очистка, освобождение ресурсов, пост-обработка  | **Да**                    |
-| `TestConverter` | После выполнения теста, перед assertion | Преобразование данных теста для сравнения       | **Нет**                   |
+| Интерфейс       | Когда вызывается                         | Назначение                                      | Container |
+|-----------------|------------------------------------------|-------------------------------------------------|-----------|
+| `BeforeTest`    | Перед выполнением теста                  | Инициализация, настройка состояния, логирование | Да        |
+| `AfterTest`     | После выполнения теста                   | Очистка, освобождение ресурсов, пост-обработка  | Да        |
+| `TestConverter` | После выполнения теста, перед сравнением | Преобразование данных теста для сравнения       | Нет       |
 
-Важные особенности
-------------------
+`BeforeTest`, `AfterTest` и `TestConverter` — Spring-бины. Они вызываются для каждого узла дерева (`Container`,
+`TestCase`, `TestPart`), кроме отключённых (`disabled`).
 
-### Хуки не наследуются
+`TestConverter` вызывается только для исполняемых листьев — `TestCase` без частей и каждого `TestPart`. `TestCase`
+с частями считается контейнером, поэтому конвертер выполняется для каждого его `Part`.
 
-`BeforeTest`, `AfterTest` и `TestConverter` --- это **Spring-бины** , которые:
+Хуки не наследуются от родительских узлов (в отличие от `init`). Порядок выполнения задаёт `@Order` (`Ordered`), а без
+него — порядок регистрации бинов в контексте.
 
-* Выполняются **для каждого `Test`** (Container, Case, Part)
-* **Не участвуют в наследовании настроек** (в отличие от `init`)
-* Вызываются **всегда** , если тест не отключен (`disabled`)
-* Порядок выполнения определяется порядком регистрации бинов в Spring-контексте
+Хуки не меняют ожидаемый результат: `assertion.setExpected()` вызывается до `BeforeTest`, а сравнение — до
+`AfterTest`. Для нормализации данных используйте `TestConverter`.
 
-### TestConverter выполняется только для не-контейнеров
+## BeforeTest
 
-Важное отличие `TestConverter`:
+Функциональный интерфейс для выполнения кода перед тестом:
 
-| Тип теста   | BeforeTest | AfterTest | TestConverter |
-|-------------|------------|-----------|---------------|
-| `Container` | **Да**     | **Да**    | **Нет**       |
-| `TestCase`  | **Да**     | **Да**    | **Да**        |
-| `TestPart`  | **Да**     | **Да**    | **Да**        |
-
-**Причина:** `TestConverter` предназначен для преобразования данных теста (`result`, `args` и т.д.), а
-у `Container` этих данных нет --- он только группирует дочерние тесты.
-
-BeforeTest
-----------
-
-### Описание
-
-Функциональный интерфейс для выполнения кода **перед** каждым тестом.
-
-```
-java  
-@FunctionalInterface  
-public interface BeforeTest {  
-    void before(Test test) throws Exception;  
-}  
-
+```java
+@FunctionalInterface
+public interface BeforeTest {
+    void before(Test test) throws Exception;
+}
 ```
 
-### Когда вызывается
+Пример:
 
-```
-TestExecutor.before()  
-    └── beforeConsumer()  
-        ├── initializationService.beforeTest()  
-        └── BeforeTest.before() ← вызывается здесь (для Container, Case, Part)  
+```java
+@Configuration
+static class Config {
 
-```
+    @Bean
+    BeforeTest logTestStart() {
+        return test -> log.info("Before: {}", test.getFullName());
+    }
 
-### Пример использования
-
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    BeforeTest logTestStart() {  
-        return test -> System.out.println("Before: " + test.getName());  
-    }  
-    
-    @Bean  
-    BeforeTest clearDatabase() {  
-        return test -> {  
-            // Очистка БД перед каждым тестом (включая контейнеры)  
-            jdbcTemplate.update("DELETE FROM users");  
-            jdbcTemplate.update("DELETE FROM orders");  
-        };  
-    }  
-}  
-
+    @Bean
+    BeforeTest clearTables() {
+        return test -> {
+            jdbcTemplate.update("DELETE FROM users");
+            jdbcTemplate.update("DELETE FROM orders");
+        };
+    }
+}
 ```
 
-### Порядок выполнения
+Несколько `BeforeTest` выполняются последовательно; порядок задаёт `@Order`:
 
-Если зарегистрировано несколько `BeforeTest`, они выполняются **последовательно** в порядке регистрации:
+```java
+@Configuration
+static class OrderedConfig {
 
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    @Order(1)  
-    BeforeTest first() {  
-        return test -> System.out.println("First: " + test.getName());  
-    }  
-    
-    @Bean  
-    @Order(2)  
-    BeforeTest second() {  
-        return test -> System.out.println("Second: " + test.getName());  
-    }  
-}  
+    @Bean
+    @Order(1)
+    BeforeTest first() {
+        return test -> System.out.println("First: " + test.getFullName());
+    }
 
+    @Bean
+    @Order(2)
+    BeforeTest second() {
+        return test -> System.out.println("Second: " + test.getFullName());
+    }
+}
 ```
 
-AfterTest
----------
+## AfterTest
 
-### Описание
+Функциональный интерфейс для выполнения кода после теста:
 
-Функциональный интерфейс для выполнения кода **после** каждого теста.
-
-```
-java  
-@FunctionalInterface  
-public interface AfterTest {  
-    void after(Test test) throws Exception;  
-}  
-
+```java
+@FunctionalInterface
+public interface AfterTest {
+    void after(Test test) throws Exception;
+}
 ```
 
-### Когда вызывается
+Пример:
 
-```
-TestExecutor.after()  
-    └── afterConsumer()  
-        ├── initializationService.afterTest()  
-        └── AfterTest.after() ← вызывается здесь (для Container, Case, Part)  
+```java
+@Configuration
+static class Config {
 
-```
+    @Bean
+    AfterTest logTestEnd() {
+        return test -> log.info("After: {}", test.getFullName());
+    }
 
-### Пример использования
-
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    AfterTest logTestEnd() {  
-        return test -> System.out.println("After: " + test.getName());  
-    }  
-    
-    @Bean  
-    AfterTest logExecutionTime() {  
-        return test -> {  
-            long duration = test.getExecutionTime();  
-            log.info("Test {} executed in {} ms", test.getName(), duration);  
-        };  
-    }  
-}  
-
+    @Bean
+    AfterTest cleanupResources() {
+        return test -> Files.deleteIfExists(Path.of("/tmp/test-" + test.getFullName()));
+    }
+}
 ```
 
-TestConverter
--------------
+## TestConverter
 
-### Описание
+Функциональный интерфейс для преобразования данных теста перед сравнением:
 
-Функциональный интерфейс для **преобразования данных теста** перед сравнением.
-
-```
-java  
-@FunctionalInterface  
-public interface TestConverter {  
-    void convert(Test test) throws Exception;  
-}  
-
+```java
+@FunctionalInterface
+public interface TestConverter {
+    void convert(Test test) throws Exception;
+}
 ```
 
-### Когда вызывается
+Пример:
 
-```
-TestExecutor.runTest()  
-    ├── test.executeMethod() или sendInboundMessage()  
-    ├── waitCompletion.waitCompletion()  
-    ├── pollMessages()  
-    ├── testDataStorages.getDiff()  
-    ├── TestConverter.convert() ← вызывается здесь (только для Case/Part)  
-    └── assertion.assertTestsEquals()  
+```java
+@Configuration
+static class Config {
 
-```
+    @Bean
+    TestConverter trimStrings() {
+        return test -> {
+            if (test.getResult() instanceof String) {
+                test.setResult(((String) test.getResult()).trim());
+            }
+        };
+    }
 
-### Почему TestConverter не вызывается для Container
+    @Bean
+    TestConverter normalizeBigDecimal() {
+        return test -> {
+            if (test.getResult() instanceof BigDecimal) {
+                test.setResult(((BigDecimal) test.getResult()).stripTrailingZeros());
+            }
+        };
+    }
 
-| Причина                       | Объяснение                                              |
-|-------------------------------|---------------------------------------------------------|
-| Нет данных для преобразования | У `Container` нет `result`, `args`, `bean`, `method`    |
-| Container только группирует   | Его задача --- организация иерархии, не выполнение кода |
-| Преобразование бессмысленно   | Нечего нормализовать/маскировать на уровне контейнера   |
-
-### Пример использования
-
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    TestConverter trimStrings() {  
-        return test -> {  
-            // Удаляем пробелы из строковых результатов  
-            if (test.getResult() instanceof String) {  
-                test.setResult(((String) test.getResult()).trim());  
-            }  
-        };  
-    }  
-    
-    @Bean  
-    TestConverter addReadableCustomData() {  
-        return test -> {  
-            // Добавляем читаемое представление в custom  
-            if (test.getResult() instanceof ComplexObject) {  
-                ComplexObject obj = (ComplexObject) test.getResult();  
-                test.addCustom("readableSummary", obj.toSummaryString());  
-                test.addCustom("itemCount", obj.getItems().size());  
-            }  
-        };  
-    }  
-}  
-
+    @Bean
+    TestConverter sortStrings() {
+        return test -> {
+            if (test.getResult() instanceof List<?> list) {
+                test.setResult(list.stream()
+                        .sorted(Comparator.comparing(Object::toString))
+                        .toList());
+            }
+        };
+    }
+}
 ```
 
-Полная схема жизненного цикла теста
------------------------------------
+### Test.custom
+
+Поле `Test.custom` предназначено для хранения дополнительных читаемых данных о тесте. В него пишут через
+`test.addCustom(key, value)`; ключи хранятся в `TreeMap`, поэтому в XML они выводятся по алфавиту.
+
+| Задача                                               | Как решить через `custom`                |
+|------------------------------------------------------|------------------------------------------|
+| Сложные объекты в `result` плохо читаются в XML      | Добавить краткое описание                |
+| Нужны метаданные для отладки                         | Сохранить в `custom`                     |
+| Нужна дополнительная информация для отчёта           | Добавить в `custom`                      |
+
+```java
+@Bean
+TestConverter addReadableCustomData() {
+    return test -> {
+        if (test.getResult() instanceof ComplexObject obj) {
+            test.addCustom("readableSummary", obj.toSummaryString());
+            test.addCustom("itemCount", obj.getItems().size());
+        }
+    };
+}
+```
+
+В XML это выглядит так (значение `Integer` помечается типом, строки — без типа):
+
+```xml
+<test type="Case" name="complexTest">
+    <bean>service</bean>
+    <method>run</method>
+    <result type="ComplexObject">
+        ...
+    </result>
+    <custom>
+        <itemCount type="Integer">5</itemCount>
+        <readableSummary>Order created with 5 items</readableSummary>
+    </custom>
+</test>
+```
+
+### Порядок выполнения конвертеров
+
+Если зарегистрировано несколько `TestConverter`, они выполняются последовательно; порядок задаёт `@Order`:
+
+```java
+@Configuration
+static class Config {
+
+    @Bean
+    @Order(1)
+    TestConverter trim() {
+        return test -> test.setResult(((String) test.getResult()).trim());
+    }
+
+    @Bean
+    @Order(2)
+    TestConverter lowerCase() {
+        return test -> test.setResult(((String) test.getResult()).toLowerCase());
+    }
+}
+```
+
+Результат: `trim()` → `toLowerCase()`.
+
+## Полная схема жизненного цикла теста
 
 ```
-┌─────────────────────────────────────────────────────────────┐  
-│                    TestExecutor.before()                    │  
-│  ├── test = expectedTest                                    │  
-│  ├── assertion.setExpected(test)                            │  
-│  ├── waitCompletion.start()                                 │  
-│  ├── test.before()                                          │  
-│  │   ├── initializationService.beforeTest()                 │  
-│  │   └── BeforeTest.before() ← Для Container, Case, Part    │  
-│  ├── waitCompletion.waitCompletion()                        │  
+┌─────────────────────────────────────────────────────────────┐
+│                    TestExecutor.before()                    │
+│  ├── assertion.setExpected(test)                            │
+│  ├── testMessages.reset(), waitCompletion.start()           │
+│  ├── test.before()                                          │
+│  │   ├── initializationService.beforeTest()                 │
+│  │   └── BeforeTest.before() ← Container, Case, Part        │
+│  ├── waitCompletion.waitCompletion()                        │
 │  └── testDataStorages.prepareForTest()                      │
-└─────────────────────────────────────────────────────────────┘  
-                            ↓  
-┌─────────────────────────────────────────────────────────────┐  
-│              TestExecutor.runTest() (только Case/Part)      │  
-│  ├── waitCompletion.start()                                 │  
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│           TestExecutor.runTest() (исполняемые листья)       │
+│  ├── waitCompletion.start()                                 │
 │  ├── StubAnswer.enable()                                    │
-│  │   ├── sendInboundMessage() или executeMethod()           │  
-│  │   └── waitCompletion.waitCompletion()                    │  
-│  ├── pollMessages()                                         │  
-│  ├── testDataStorages.getDiff()                              │  
-│  ├── TestConverter.convert() ← ТОЛЬКО для Case/Part         │  
-│  └── assertion.assertTestsEquals()                          │  
-└─────────────────────────────────────────────────────────────┘  
-                            ↓  
-┌─────────────────────────────────────────────────────────────┐  
-│                    TestExecutor.after()                     │  
-│  ├── test.after()                                           │  
-│  │   ├── initializationService.afterTest()                  │  
-│  │   └── AfterTest.after() ← Для Container, Case, Part      │  
-│  └── assertion.afterTests() (только для root, один раз)     │  
-└─────────────────────────────────────────────────────────────┘  
-
+│  │   ├── testMessages.send() или executeMethod()            │
+│  │   └── waitCompletion.waitCompletion()                    │
+│  ├── testMessages.pollMessages()                            │
+│  ├── testDataStorages.getDiff()                             │
+│  ├── TestConverter.convert() ← только листья                │
+│  └── assertion.assertTestsEquals()                          │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│                    TestExecutor.after()                     │
+│  ├── test.after()                                           │
+│  │   ├── initializationService.afterTest()                  │
+│  │   ├── AfterTest.after() ← Container, Case, Part          │
+│  │   └── assertion.afterTests() ← только для root           │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-Пример выполнения (из теста)
-----------------------------
+## Порядок выполнения хуков
 
-```
-xml  
-<test type="Container">  
-    <test type="Container" name="#2">  
-        <test type="Case" name="#2#2">  
-            <test type="Part" name="#2#2#1">...</test>  
-            <test type="Part" name="#2#2#2">...</test>  
-        </test>  
-    </test>  
-</test>  
+Для дерева из примера:
 
-```
-
-**Порядок выполнения хуков:**
-
-```
-before root          ← Container (корень)  
-before #2            ← Container (вложенный)  
-before #2#2          ← TestCase  
-before #2#2#1        ← TestPart  
-#2#2#1               ← Выполнение теста (только Case/Part)  
-after #2#2#1         ← TestPart  
-before #2#2#2        ← TestPart  
-#2#2#2               ← Выполнение теста (только Case/Part)  
-after #2#2#2         ← TestPart  
-after #2#2           ← TestCase  
-after #2             ← Container (вложенный)  
-after root           ← Container (корень)  
-afterTests root      ← Assertion (только для root)  
-
+```xml
+<test type="Container">
+    <test type="Container" name="#2">
+        <test type="Case" name="#2#2">
+            <test type="Part" name="#2#2#1">...</test>
+            <test type="Part" name="#2#2#2">...</test>
+        </test>
+    </test>
+</test>
 ```
 
-⚠️ **Важно:** Обратите внимание, что `BeforeTest` и `AfterTest` выполняются для **всех** уровней иерархии,
-включая `Container`. `TestConverter` выполняется только для `TestCase` и `TestPart`.
+хуки вызываются в таком порядке:
 
-Сравнение хуков
----------------
+```
+before root          ← Container (корень)
+before #2            ← Container (вложенный)
+before #2#2          ← TestCase
+before #2#2#1        ← TestPart
+#2#2#1               ← выполнение теста (только Case/Part)
+after #2#2#1         ← TestPart
+before #2#2#2        ← TestPart
+#2#2#2               ← выполнение теста (только Case/Part)
+after #2#2#2         ← TestPart
+after #2#2           ← TestCase
+after #2             ← Container (вложенный)
+after root           ← Container (корень)
+afterTests root      ← Assertion (только для root)
+```
 
-| Характеристика                     | BeforeTest             | AfterTest              | TestConverter                |
-|------------------------------------|------------------------|------------------------|------------------------------|
-| **Когда вызывается**               | Перед тестом           | После теста            | После теста, перед assertion |
-| **Вызывается для Container**       | **Да**                 | **Да**                 | **Нет**                      |
-| **Вызывается для Case**            | Да                     | Да                     | Да                           |
-| **Вызывается для Part**            | Да                     | Да                     | Да                           |
-| **Может модифицировать тест**      | Да (custom данные)     | Да (custom данные)     | **Да (result, args, и др.)** |
-| **Вызывается для disabled тестов** | Нет                    | Нет                    | Нет                          |
-| **Наследуется от родителей**       | Нет (бины)             | Нет (бины)             | Нет (бины)                   |
-| **Порядок выполнения**             | По порядку регистрации | По порядку регистрации | По порядку регистрации       |
-| **Типичное использование**         | Инициализация, setup   | Очистка, логирование   | Нормализация данных          |
+## Хуки и init
 
-Практический пример
--------------------
+| Характеристика               | BeforeTest/AfterTest/TestConverter | init (TestInit)                      |
+|------------------------------|------------------------------------|--------------------------------------|
+| **Тип**                      | Spring-бины                        | XML-конфигурация                     |
+| **Наследование**             | **Нет** (выполняются для всех)     | **Да** (наследуется сверху вниз)     |
+| **Выполнение для Container** | Да                                 | Да                                   |
+| **Выполнение для Case**      | Да                                 | Да                                   |
+| **Выполнение для Part**      | Да                                 | Да                                   |
+| **Сброс состояния**          | Нет (зависит от кода)              | Да (перед каждым Case)               |
+| **Когда использовать**       | Логирование, очистка, нормализация | Инициализация данных, очистка таблиц |
+
+## Практический пример
 
 ### Конфигурация с хуками и конвертерами
 
-```
-java  
-package com.example.config;  
+```java
+package com.example.config;
 
-import io.github.dimkich.integration.testing.*;  
-import org.springframework.context.annotation.Bean;  
-import org.springframework.context.annotation.Configuration;  
-import org.springframework.jdbc.core.JdbcTemplate;  
+import io.github.dimkich.integration.testing.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 
-@Configuration  
-public class TestHooksConfig {  
-    
-    private final JdbcTemplate jdbcTemplate;  
-    
-    public TestHooksConfig(JdbcTemplate jdbcTemplate) {  
-        this.jdbcTemplate = jdbcTemplate;  
-    }  
-    
-    @Bean  
-    BeforeTest logAllTests() {  
-        // Выполняется для Container, Case, Part  
-        return test -> System.out.println("Before: " + test.getName() +  
-                                          " (type=" + test.getScope() + ")");  
-    }  
-    
-    @Bean  
-    BeforeTest clearTables() {  
-        // Выполняется для Container, Case, Part  
-        return test -> {  
-            jdbcTemplate.update("DELETE FROM orders");  
-            jdbcTemplate.update("DELETE FROM users");  
-        };  
-    }  
-    
-    @Bean  
-    AfterTest logAllTestsEnd() {  
-        // Выполняется для Container, Case, Part  
-        return test -> System.out.println("After: " + test.getName());  
-    }  
-    
-    @Bean  
-    TestConverter normalizeResult() {  
-        // Выполняется ТОЛЬКО для Case/Part  
-        return test -> {  
-            if (test.getResult() instanceof String) {  
-                test.setResult(((String) test.getResult()).trim());  
-            }  
-            
-            // Добавляем читаемое представление в custom  
-            if (test.getResult() instanceof Order) {  
-                Order order = (Order) test.getResult();  
-                test.addCustom("orderId", order.getId());  
-                test.addCustom("itemCount", order.getItems().size());  
-            }  
-        };  
-    }  
-}  
+@Configuration
+public class TestHooksConfig {
 
+    private final JdbcTemplate jdbcTemplate;
+
+    public TestHooksConfig(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Bean
+    BeforeTest logAllTests() {
+        // Выполняется для Container, Case, Part
+        return test -> System.out.println("Before: " + test.getFullName()
+                + " (type=" + test.getScope() + ")");
+    }
+
+    @Bean
+    BeforeTest clearTables() {
+        return test -> {
+            jdbcTemplate.update("DELETE FROM orders");
+            jdbcTemplate.update("DELETE FROM users");
+        };
+    }
+
+    @Bean
+    AfterTest logAllTestsEnd() {
+        return test -> System.out.println("After: " + test.getFullName());
+    }
+
+    @Bean
+    TestConverter normalizeResult() {
+        // Выполняется только для исполняемых листьев
+        return test -> {
+            if (test.getResult() instanceof String) {
+                test.setResult(((String) test.getResult()).trim().replaceAll("\\s+", " "));
+            }
+            if (test.getResult() instanceof Order order) {
+                test.addCustom("orderId", order.getId());
+                test.addCustom("itemCount", order.getItems().size());
+            }
+        };
+    }
+}
 ```
 
-Частые проблемы
----------------
+### XML тест
 
-### BeforeTest не вызывается для Container
+```xml
+<?xml version='1.1' encoding='UTF-8'?>
+<test type="Container">
+    <test type="Case" name="createOrder">
+        <bean>orderService</bean>
+        <method>create</method>
+        <arg>ORDER-123</arg>
+        <result type="Order">
+            <id>ORDER-123</id>
+            <status>CREATED</status>
+        </result>
+        <custom>
+            <itemCount type="Integer">1</itemCount>
+            <orderId>ORDER-123</orderId>
+        </custom>
+    </test>
+</test>
+```
 
-**Причина:** Ожидается, что хуки не выполняются для контейнеров.  
+### Класс теста
+
+```java
+package com.example;
+
+import com.example.config.TestHooksConfig;
+import io.github.dimkich.integration.testing.*;
+import org.junit.jupiter.api.DynamicNode;
+import org.junit.jupiter.api.TestFactory;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+import java.util.stream.Stream;
+
+@IntegrationTesting
+@SpringBootTest
+@Import(TestHooksConfig.class)
+public class OrderIntegrationTest {
+
+    private final DynamicTestBuilder dynamicTestBuilder;
+
+    public OrderIntegrationTest(DynamicTestBuilder dynamicTestBuilder) {
+        this.dynamicTestBuilder = dynamicTestBuilder;
+    }
+
+    @TestFactory
+    Stream<DynamicNode> tests() throws Exception {
+        return dynamicTestBuilder.build("tests/order.xml");
+    }
+}
+```
+
+## Частые проблемы
+
+### Хуки выполняются для Container
+
+**Причина:** ожидается, что хуки не выполняются для контейнеров.
+
 **Решение:**
 
-* Это **нормальное поведение** --- `BeforeTest` и `AfterTest` выполняются для **всех** типов тестов, включая `Container`
-* Если хук не вызывается, проверьте регистрацию бина в Spring-контексте
+* Это нормальное поведение: `BeforeTest` и `AfterTest` выполняются для всех типов узлов, включая `Container`.
+* Если хук не вызывается, проверьте регистрацию бина в Spring-контексте.
 
-### TestConverter вызывается для Container
+### TestConverter не вызывается для Container
 
-**Причина:** Ожидается, что конвертер выполняется для всех тестов.  
+**Причина:** ожидается, что конвертер выполняется для всех тестов.
+
 **Решение:**
 
-* `TestConverter` **не вызывается** для `Container` по дизайну
-* У контейнеров нет данных (`result`, `args`) для преобразования
-* Используйте `BeforeTest`/`AfterTest` для логики на уровне контейнера
+* `TestConverter` не вызывается для `Container` по дизайну.
+* У контейнеров нет данных (`result`, `args`) для преобразования.
+* Для логики на уровне контейнера используйте `BeforeTest`/`AfterTest`.
 
 ### Хуки выполняются в неправильном порядке
 
-**Причина:** Не задан порядок регистрации бинов.  
+**Причина:** не задан порядок бинов.
+
 **Решение:**
 
-* Используйте `@Order` для явного указания порядка выполнения
-* Или зарегистрируйте хуки в нужном порядке в конфигурации
+* Используйте `@Order` для явного указания порядка выполнения.
+* Без `@Order` порядок определяется порядком регистрации бинов.
 
-Рекомендации
-------------
+### TestConverter не применяется
 
-1. **BeforeTest** --- используйте для:
-    * Очистки состояния (БД, файлы, кэш) --- выполняется для Container, Case, Part
-    * Установки тестовых данных
-    * Логирования начала теста (включая контейнеры)
-2. **AfterTest** --- используйте для:
-    * Очистки ресурсов --- выполняется для Container, Case, Part
-    * Логирования результатов (включая контейнеры)
-    * Отправки метрик/уведомлений
-3. **TestConverter** --- используйте для:
-    * Нормализации данных перед сравнением --- **только Case/Part**
-    * Удаления нестабильных полей (timestamp, id)
-    * Маскирования чувствительных данных
-    * Добавления читаемых данных в `Test.custom`
-4. **Помните:**
-    * `BeforeTest` и `AfterTest` выполняются для **всех** типов тестов (Container, Case, Part)
-    * `TestConverter` выполняется **только** для `TestCase` и `TestPart`
+**Причина:** конвертер зарегистрирован неправильно или выполняется для контейнера.
 
-* Хуки --- это Spring-бины, они **не наследуются** , а выполняются для каждого теста  
+**Решение:**
+
+* Убедитесь, что `TestConverter` — бин в Spring-контексте.
+* Проверьте, что узел является исполняемым листьем (`TestCase` без частей или `TestPart`).
+
+### Настройки не наследуются в хуках
+
+**Причина:** хуки не участвуют в наследовании настроек.
+
+**Решение:**
+
+* Для наследуемых настроек используйте `init` в XML.
+* Хуки выполняются одинаково для всех узлов дерева независимо от иерархии.
+
+## Рекомендации
+
+1. **BeforeTest** используйте для:
+   * очистки состояния (БД, файлы, кэш) — выполняется для Container, Case, Part;
+   * установки тестовых данных;
+   * логирования начала теста (включая контейнеры).
+2. **AfterTest** используйте для:
+   * очистки ресурсов — выполняется для Container, Case, Part;
+   * логирования результатов (включая контейнеры);
+   * отправки метрик и уведомлений.
+3. **TestConverter** используйте для:
+   * нормализации данных перед сравнением — только для исполняемых листьев;
+   * удаления нестабильных полей (timestamp, id);
+   * маскирования чувствительных данных;
+   * добавления читаемых данных в `Test.custom`.
+4. **Избегайте** в хуках:
+   * сложной бизнес-логики;
+   * сетевых вызовов;
+   * долгих операций.
+5. **Помните:** `BeforeTest` и `AfterTest` выполняются для **всех** узлов (Container, Case, Part), `TestConverter` —
+   только для `TestCase` без частей и `TestPart`. Хуки — Spring-бины, они **не наследуются**.

@@ -14,8 +14,8 @@ type detector as for a value:
 
 * a scalar body (`String`, a number, an enum, `UUID`, `BigDecimal`, a type with `@JsonValue`) is
   written as a single line by the serializer of the current format;
-* a structured body (an object, a `Map`, a `Set`, a `Collection`) is written as an object: type,
-  attributes and body.
+* a structured body (an object, a `Map`, a `Set`, a `Collection`, an array) is written as an
+  object: type, attributes and body.
 
 So one method covers both cases. For an unregistered type the form is detected automatically: a
 scalar type is written as text, a structured type as an object projected by the Jackson rules the
@@ -29,15 +29,15 @@ If the key should be shortened to a line, return a scalar from the presenter:
 @Bean
 TestSetupModule testSetupModule() {
     return new TestSetupModule()
-            .addDiffKeyPresenter(MarketInstrumentKey.class,
-                    (key, attributes) -> key.getExchange() + "," + key.getClassCode() + "," + key.getTicker());
+            .addDiffKeyPresenter(CompositeKey.class,
+                    (key, attributes) -> key.getNamespace() + "," + key.getGroup() + "," + key.getId());
 }
 ```
 
 In a diff this gives a readable key:
 
 ```xml
-<insert key="MOEX,TQCB,SBER">...</insert>
+<insert key="crm,orders,42">...</insert>
 ```
 
 Requirements for the string: stable between runs, free of line breaks and control characters,
@@ -53,14 +53,14 @@ A text key stays the `key` attribute, an object key is a `<key>` child; in the u
 forms do not collide:
 
 ```xml
-<insert type="MD">
-    <key type="MarketInstrumentKey">
-        <exchange>MOEX</exchange>
-        <classCode>TQCB</classCode>
-        <ticker>SBER</ticker>
+<insert type="Order">
+    <key type="CompositeKey">
+        <namespace>crm</namespace>
+        <group>orders</group>
+        <id>42</id>
     </key>
     <value>
-        <closePrice type="BigDecimal">259.43</closePrice>
+        <amount type="BigDecimal">259.43</amount>
     </value>
 </insert>
 ```
@@ -69,18 +69,19 @@ forms do not collide:
 `<value>` is absent:
 
 ```xml
-<delete type="MD">
-    <key type="MarketInstrumentKey">
-        <exchange>MOEX</exchange>
-        <classCode>TQCB</classCode>
-        <ticker>SBER</ticker>
+<delete type="Order">
+    <key type="CompositeKey">
+        <namespace>crm</namespace>
+        <group>orders</group>
+        <id>42</id>
     </key>
 </delete>
 ```
 
-An element without the `key` attribute whose body is exactly a `key` field (or `key` and `value`)
-is structurally the same as an object key. When other fields follow the `<key>`, they stay ordinary
-body fields.
+An element with an operation tag (`insert`, `update`, `delete`) and no `key` attribute whose body
+consists of exactly `<key>` (or `<key>` followed by `<value>`) is read as an element with an object
+key. When any other field is present, `<key>` and `<value>` are ordinary body fields:
+`<insert type="Order"><key>abc</key><status>PAID</status></insert>`.
 
 What is important to know:
 
@@ -100,8 +101,8 @@ What is important to know:
   `LinkedHashMap`/`LinkedHashSet` keep their insertion order; `TreeMap`/`TreeSet` keep their
   comparator order even when the keys are objects. If the comparator relies on identity hashes, the
   order is not stable: use `LinkedHashMap`/`LinkedHashSet` or a custom renderer;
-* `MultiValueMap` (for example, Kafka headers) requires a text key: repeated elements are written
-  by field name, so the presenter of such a key has to return a scalar body;
+* `MultiValueMap` (for example, Kafka headers) is written as repeated elements with the same key:
+  for a string key (a header name) it is an ordinary text key, `<insert key="header">…</insert>`;
 * if the key appears in a test `<arg>`/`<result>`, register it as a regular subtype
   (`addSubTypes`).
 
@@ -159,8 +160,8 @@ What is important to know:
 * attributes are a `Map<String, String>` from a name to a value. `addAttribute` validates the name
   and the value immediately; the same value added twice is ignored, different values for one name
   throw `IllegalStateException`. `addAttributes` accepts a ready map: `LinkedHashMap`/`SortedMap`
-  set the order, an unordered map with 2+ attributes is sorted by name; an absent attribute is
-  simply not added;
+  set the order, an unordered map with 2+ attributes is sorted by name; an empty map or `null` adds
+  nothing, and a `null` attribute value is an error (`IllegalArgumentException`);
 * `type` by default returns the type of the value itself. The built-in container presenter (`Map`,
   `Set`, `Collection`) writes no type for a non-empty map, because its fields describe the
   structure; a map without changed fields keeps its type. A collection, set or array always writes
@@ -254,14 +255,14 @@ order of the source, a hash based one is sorted by the full element entry.
 
 ## Value comparison — `addEqualsForType`
 
-If a change of a type is not a change (for example, `SecureRandom`), register an equality predicate —
-such a record will not appear in a diff:
+If a change of a type is not a change (for example, a technical identifier), register an equality
+predicate — such a record will not appear in a diff:
 
 ```java
 @Bean
 TestSetupModule testSetupModule() {
     return new TestSetupModule()
-            .addEqualsForType(SecureRandom.class, (first, second) -> true);
+            .addEqualsForType(ClientId.class, (first, second) -> first.getId().equals(second.getId()));
 }
 ```
 
@@ -269,10 +270,11 @@ A user predicate is the strongest comparison rule for a pair of values: it is ap
 renderer and before the type and body-presence checks. When the predicate says "equal", the record
 does not appear in the diff, even if the value changed its type or lost its body.
 
-Library presets (`BigDecimal`, `ZonedDateTime`, `Temporal`, `Map`, `SecureRandom` and reference
-types) are an equality rule. For plain scalars (`BigDecimal` `0.1` and `0.1000`) a preset suppresses
-the diff; for structured values it hides neither attributes nor a type change. A user predicate is
-stronger: it can hide both attributes and a type change — that is a deliberate choice.
+Library presets (`BigDecimal`, `ZonedDateTime`, `Temporal`, `Map`, `SecureRandom`,
+`ByteArrayInputStream`, `AtomicReference`, `AtomicMarkableReference`) are an equality rule. For
+plain scalars (`BigDecimal` `0.1` and `0.1000`) a preset suppresses the diff; for structured values
+it hides neither attributes nor a type change. A user predicate is stronger: it can hide both
+attributes and a type change — that is a deliberate choice.
 
 ## Custom data types
 

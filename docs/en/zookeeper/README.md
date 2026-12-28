@@ -78,16 +78,22 @@ spring:
       connect-string: ${integration.testing.zookeeper.connections.zk.connect-string}
 ```
 
-For an external ZooKeeper, set `connect-string` or `host` and disable the container
-(`container.enabled: false`).
+For an external ZooKeeper, set `connect-string` or `host`. If the connection has a `container`
+block, disable the container with `container.enabled: false`: with `enabled: true` (the default) the
+container starts even when `connect-string` or `host` is set. Without a `container` block, a
+configured `connect-string` or `host` already makes the connection external.
 
 Shutdown
 --------
 
-When the JUnit session ends, the pre-Spring probe closes the clients of the live Spring contexts
-before it stops the containers. When a context closes earlier, the module closes its clients and
-the change tracker before the probe releases and stops the container. No separate JUnit extension
-is required: the same order applies to application tests that use the module.
+When a Spring context closes, the module closes the change tracker and the ZooKeeper clients while
+the container is still available, and the container is released after the ordinary beans; raw
+`ZooKeeper` beans of the application that already exist are closed in background threads so the
+context does not wait for the session timeout.
+
+When the JUnit session ends, the probe stops only containers not held by any application context;
+containers of cached Spring contexts are stopped when those contexts close. No separate JUnit
+extension is required: the same order applies to application tests that use the module.
 
 Quick Start
 -----------
@@ -154,7 +160,7 @@ Isolation
 
 * `root-path` is the management boundary; the default is `/`. On a shared ZooKeeper always
   configure a dedicated subtree.
-* The `/zookeeper` subtree is always protected.
+* The `/zookeeper` and `/.integration-testing-zookeeper` subtrees are always protected.
 * `ignore: true` on a path schema takes the whole subtree out of management: it is invisible
   to the diff, is not cleaned, and declarations below it are rejected.
 * Data outside `root-path` is neither read nor changed.

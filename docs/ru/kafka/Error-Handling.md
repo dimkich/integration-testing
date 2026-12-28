@@ -19,6 +19,9 @@
 Kafka wait completion timeout. Unprocessed messages remaining on broker.
 ```
 
+Если не готовы сниффер или группы из `expected-groups`, сообщение вместо этого перечисляет
+причины — см. [Устранение неполадок](Troubleshooting.md).
+
 Если приложение обработало ошибку, но не коммитит offset пропущенного сообщения
 (`AckMode.MANUAL` без `acknowledge()`, ручной коммит только при успехе, тест логики rollback и так
 далее), лаг сам не исчезнет. Есть два пути.
@@ -32,7 +35,6 @@ Kafka wait completion timeout. Unprocessed messages remaining on broker.
 Spring Kafka, обычный слушатель:
 
 ```java
-
 @Bean
 DefaultErrorHandler errorHandler(KafkaTemplate<Object, Object> template) {
     DefaultErrorHandler handler = new DefaultErrorHandler(new DeadLetterPublishingRecoverer(template));
@@ -49,7 +51,6 @@ DefaultErrorHandler errorHandler(KafkaTemplate<Object, Object> template) {
 Spring Kafka, транзакционный (EOS) слушатель:
 
 ```java
-
 @Bean
 DefaultAfterRollbackProcessor<Object, Object> rollbackProcessor(KafkaTemplate<Object, Object> template) {
     return new DefaultAfterRollbackProcessor<>(
@@ -138,7 +139,6 @@ public class KafkaForceCommitAction implements MethodAction {
 ### 2. Аннотация
 
 ```java
-
 @EnableTestKafka
 @SpringBootTest
 @OnMethodExit(
@@ -169,8 +169,8 @@ Pointcut покрывает любой `CommonErrorHandler`, включая `Def
 * Для batch-слушателей точка перехвата — `handleBatch`, а `args[1]` — это `ConsumerRecords<?, ?>`,
   а не список записей.
 * Ошибки действия не ломают приложение: `MethodHookAdvice` логирует их на уровне `FINE`.
-* Если хук не срабатывает, потому что класс обработчика ошибок был загружен раньше, добавьте
-  `@RepeatInstrumentation({"org.springframework.kafka"})` — см.
+* Если хук не срабатывает, потому что класс обработчика ошибок позже перезагрузил или переопределил
+  другой инструмент, добавьте `@RepeatInstrumentation({"org.springframework.kafka"})` — см.
   [Хуки на методы](../Method-Hooks.md#устранение-неполадок).
 
 Рабочий пример
@@ -183,7 +183,7 @@ Pointcut покрывает любой `CommonErrorHandler`, включая `Def
 * `integration-testing-kafka/src/test/java/io/github/dimkich/integration/testing/kafka/uncommitted/SutErrorHandlingExamples.java`
   — конфигурация из Пути 1 (проверяется компиляцией, в тестовый контекст не входит)
 * `integration-testing-kafka/src/test/java/io/github/dimkich/integration/testing/kafka/KafkaInFlightTest.java`
-  и `KafkaAdminTest.java` — здесь объявлен `@OnMethodExit`; оба гоняют `kafka.xml`
+  и `KafkaAdminTest.java` — в обоих объявлен `@OnMethodExit`; оба гоняют `kafka.xml`
 * `integration-testing-kafka/src/test/resources/kafka.xml` — кейсы «Poison message: offset is
   force-committed by the hook» и «Next case is not blocked by leftover lag»
 

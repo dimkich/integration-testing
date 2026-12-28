@@ -36,11 +36,13 @@ Both options are described in [Error Scenarios and Uncommitted Offsets](Error-Ha
 
 ### Cause 3: a message remained in an open transaction
 
-The application sent a message inside a transaction but did not commit it. In the default mode such
-messages are intentionally not counted as processed.
+The application sent a message inside a transaction but did not commit it. In `inflight = false`
+(Admin API) the broker sees such messages as uncommitted: the end offset grows while no offset is
+committed, so lag remains. In `inflight = true` (the default) a message of an open transaction is not
+counted at all — no lag is awaited for it.
 
 **Fix:** check the transaction logic in the application; for diagnostics, temporarily use
-`@EnableTestKafka(inflight = false)` — the Admin API mode will show what the broker sees.
+`@EnableTestKafka(inflight = false)` — the Admin API mode shows such messages as lag.
 
 ### Cause 4: the SUT has not started yet
 
@@ -68,7 +70,7 @@ other serde errors are shared by all platforms; their causes and fixes are colle
 In Kafka the error text additionally includes the path to the setting:
 
 ```text
-Invalid serializer config at connection[kafka1].topics[order-in]: Both 'beanRef' and 'type' are set on the same serde config. ...
+Invalid serde config at connection[kafka1].topics[order-in].serializer.value: Both 'beanRef' and 'type' are set on the same serde config. ...
 ```
 
 The full table of allowed combinations is in [Configuration](Configuration.md). If the `serializer`
@@ -91,6 +93,13 @@ Connection [kafka1] must have bootstrap-servers configured or declare a containe
 The connection has no `bootstrap-servers`. The address is required — the framework cannot create
 clients without it.
 
+For an external connection (`container.enabled: false`) the error comes earlier — during the probe
+before Spring starts, with a different message:
+
+```text
+Kafka connection 'kafka1' has no bootstrap-servers: set integration.testing.kafka.connections.kafka1.bootstrap-servers or declare a container
+```
+
 ### Fix
 
 Declare a container in `application.yml` and annotate the test with `@EnableTestKafka` — its address
@@ -103,6 +112,11 @@ integration:
       connections:
         kafka1:
 ```
+
+An empty `kafka1:` entry works only together with `@EnableTestKafka`: only such tests start the
+container, and its address is published when they run. If the Kafka context is built without starting
+the container (for example, `KafkaConfig` is imported without `@EnableTestKafka`), the address is not
+published and the context build fails with the error above.
 
 Or set an external address in `application.yml`:
 
@@ -121,12 +135,15 @@ Kafka container does not start
 ### Symptoms
 
 `${integration.testing.kafka.connections.kafka1.bootstrap-servers}` is not resolved, and the
-container is missing from `docker ps`, although the connection is declared in `application-test.yml`.
+container is missing from `docker ps`, although the connection is declared in `application-test.yml`
+(and the `test` profile is active).
 
 ### Cause
 
 Containers are started only for tests annotated with `@EnableTestKafka`. Declaring the connection
-in `application.yml` is not enough: the configuration alone does not activate a container.
+in `application.yml` is not enough: the configuration alone does not activate a container. Profile
+files are read only when the profile is active (`spring.profiles.active=test` or
+`@ActiveProfiles("test")`).
 
 ### Fix
 
@@ -142,9 +159,9 @@ At test startup the context fails with a message mentioning `@Order on JunitExte
 
 ### Cause
 
-The Kafka context is built before the framework's JUnit extension has activated its plugins. Usually
-this means the test was started without `@EnableTestKafka` (or with incompatible extension
-ordering).
+The Kafka context is built before the framework's JUnit extension (`JunitExtension`) has activated
+its plugins. Usually this means incompatible JUnit extension ordering: the context with `KafkaConfig`
+is built before `JunitExtension.beforeAll`.
 
 ### Fix
 
@@ -210,8 +227,9 @@ The Diff shows a "raw" record (key/value as `byte[]` in Base64) and an `<excepti
 
 ### Cause
 
-The topic `deserializer` does not match the data format the application sends, or `target-class` is
-missing.
+The topic `deserializer` does not match the data format the application sends. For `json`/`xml`
+without `target-class` the value is read into a `Map`/`List` instead of a DTO; `spring-json`/`spring-xml`
+without type headers and without `target-class` fails with `No type information in headers and no default type provided`.
 
 ### Fix
 

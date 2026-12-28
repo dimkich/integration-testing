@@ -106,8 +106,8 @@ The Content-Type of a seed object is resolved as follows:
 
 This matters: a seed without Content-Type and without a known extension is a string
 (`text/plain`), while an object written by the application without Content-Type is usually returned
-by S3 as `application/octet-stream` and read as `bytes`. If JSON is expected, set Content-Type
-explicitly or use a key with the `.json` extension.
+by S3 as `application/octet-stream`, and without a recognized key extension the framework reads it
+as `bytes`. If JSON is expected, set Content-Type explicitly or use a key with the `.json` extension.
 
 ### Declaration lifecycle
 
@@ -119,8 +119,8 @@ explicitly or use a key with the `.json` extension.
 * a case without its own `init` keeps the container declaration;
 * an empty `<init type="S3StorageInit" name="s3"/>` resets the accumulated declaration of that
   connection — on a full apply the managed buckets become empty;
-* an `init` inside `<test type="Part">` only adds and updates objects; it never deletes anything.
-  An empty `init` inside a part clears nothing.
+* an `init` inside `<test type="Part">` only adds and updates the declared objects and buckets and
+  never deletes anything. An empty `init` inside a part clears nothing.
 
 A full apply (container, case) makes the declaration authoritative:
 
@@ -131,8 +131,9 @@ A full apply (container, case) makes the declaration authoritative:
 * with an explicit `buckets` list, configured buckets are not removed, but if the SUT deletes one,
   the next `init` restores it.
 
-Before the first case with no declarations at all, the managed buckets are treated as empty. So
-objects left by a previous case do not affect the next one.
+When neither a container nor a case declares S3 init, no initialization runs and the managed buckets
+keep their content. When a declaration exists, it is applied again before every case, so objects left
+by the previous case do not affect the next one.
 
 If the file declares several connections, each is cleared and restored independently: an empty
 `init` of one connection does not touch another.
@@ -151,9 +152,12 @@ The operation is set by the element tag:
 * `update` — the record existed and changed;
 * `delete` — the record existed and disappeared.
 
+A `delete` element omits the body, but `type` is written when the value has an explicit type (for
+example, `LinkedHashMap` or `byte[]`).
+
 For an object, the body is its deserialized content. The `contentType` attribute describes the
-Content-Type after the test. Size and ETag are not written to expectations: they are technical
-metadata used to decide whether the body must be read again.
+Content-Type after the test (when the server reports it). Size and ETag are not written to
+expectations: they are technical metadata used to decide whether the body must be read again.
 
 ### Examples
 
@@ -185,7 +189,7 @@ Deleting an object:
 
 ```xml
 <diff storage="s3">
-    <delete key="documents/orders/order-1.json"/>
+    <delete key="documents/orders/order-1.json" type="LinkedHashMap"/>
 </diff>
 ```
 
@@ -195,7 +199,7 @@ removed earlier; the diff contains both the object deletions and the bucket dele
 ```xml
 <diff storage="s3">
     <delete key="bucket:archive" type="bucket"/>
-    <delete key="archive/report.pdf"/>
+    <delete key="archive/report.pdf" type="byte[]"/>
 </diff>
 ```
 
@@ -212,9 +216,9 @@ A new empty bucket:
 If only the Content-Type of an object changed, the diff shows the object as `update` with the new
 `contentType` attribute; the body may stay the same.
 
-Content-Type is part of the object snapshot. MinIO returns it in listings when the corresponding
-extension is enabled. If the server does not report Content-Type in listings, a metadata-only
-change with the same size and ETag may be invisible until the body is read.
+Content-Type is part of the object snapshot. The module requests object metadata in the same listing
+request, and MinIO returns Content-Type right away. If the server does not report Content-Type in
+listings, a metadata-only change with the same size and ETag may be invisible until the body is read.
 
 ### Excluding fields
 
@@ -237,8 +241,8 @@ An empty diff is a normal result when:
 * the application did not change the managed buckets;
 * the change happened in an unmanaged bucket (not listed in `buckets`);
 * only an excluded field changed;
-* the object did not change by size and ETag, and the server does not report Content-Type in
-  listings.
+* only Content-Type changed, and the server does not report it in listings (size and ETag are the
+  same).
 
 If the change should have been visible, check Content-Type, the key extension and the key pattern
 settings — see [Troubleshooting](Troubleshooting.md).

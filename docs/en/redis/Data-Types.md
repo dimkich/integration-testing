@@ -53,12 +53,31 @@ are added, so changes made by earlier parts survive. An empty declaration
 `<init type="KeyValueStorageInit" name="connection_name"/>` declares the database empty.
 
 On a repeated full declaration (for example, for every case inside a container), only new or changed
-declared keys and keys changed by the application since the previous full apply are sent over the
-network. Other declared keys are not rewritten. Keys with a TTL are always rewritten so the TTL is
-reset on every full apply.
+keys of the declaration and keys changed by the application since the previous full apply are
+written again. Other declared keys are not rewritten. Keys with a TTL are always rewritten so the TTL
+is reset on every full apply.
 
 * `name` — the connection name from `integration.testing.redis.connections` (for example,
   `redissonConnectionFactory`).
+
+A key in a non-zero database with `multipleDatabases` is declared as a `RedisKey` object with `db`
+and `key` fields inside `LinkedHashMapObjectObject`:
+
+```xml
+<init type="KeyValueStorageInit" name="connection_name">
+    <map type="LinkedHashMapObjectObject">
+        <entry>
+            <key type="RedisKey">
+                <db>1</db>
+                <key>user:profile:100</key>
+            </key>
+            <value>ACTIVE</value>
+        </entry>
+    </map>
+</init>
+```
+
+Keys without `RedisKey` are written to the connection's `database` (0 by default).
 
 The initializer supports two data formats: **Abbreviated** and **Full**.
 
@@ -86,6 +105,9 @@ In this format, the key value is written as text directly inside the `<entry>` t
     </map>
 </init>
 ```
+
+The `type` attribute sets the value type when reading from XML; how the value is written to Redis
+is determined by the key schema — by default the value is written as a string.
 
 ### Full Format
 
@@ -153,27 +175,26 @@ Example: a field with its own TTL was added to a hash:
 
 The TTL is an ordinary attribute of the record. Like every attribute, it describes the state after
 the test: an `update` repeats the `ttl` even when the TTL did not change, and a record without the
-attribute has no TTL. A TTL decrease caused by a time shift is not a change by itself: the "before"
-and "after" snapshots are recalculated at the same instant.
+attribute has no TTL. A TTL decrease caused by a time shift is not a change by itself: both snapshots
+refer to the same virtual time.
 
 A hash field key can be an object too: when the field key type is structured, the field name is
 written as a `<key>` structure, exactly like a key of any other map; return a scalar from
 `addDiffKeyPresenter` to shorten it to a line (see
 [Diff Extensibility](../Storage-Diff-Extensibility.md#record-key--adddiffkeypresenter)).
 
-XML Representation for All Redis Data Structures (Full Format)
----------------------------------------------------------------
+XML Representation of Redis Data Structures
+-------------------------------------------
 
-Below are ready-to-use templates for writing any Redis data type in full format. Use them in
-`<init>` (to prepare the state) — this is the value format, not the diff. `<diff>` is
-built according to the rules above; the shared contract is collected in
-[Storage Changes](../Storage-Diff.md).
+Below are ready-to-use value templates for `<init>`: the full format (with `RedisEntry`) and the
+abbreviated one (no TTL). For ZSET and STREAM it is also shown how the same type looks in `<diff>`;
+the shared contract is collected in [Storage Changes](../Storage-Diff.md).
 
 ### HASH
 
-In Redis, a hash stores a set of fields and values. In our system it is represented by the
-`RedisHash` type. Each hash field is an independent `RedisEntry`, so each field can have its
-own TTL (via the `HPEXPIREAT` command, Redis 7.4+).
+In Redis, a hash stores a set of fields and values. The framework represents it with the `RedisHash`
+type. Each hash field is an independent `RedisEntry`, so each field can have its own TTL (via the
+`HPEXPIREAT` command, Redis 7.4+).
 
 ```xml
 <entry key="user:profile:100" type="RedisEntry">
@@ -181,14 +202,14 @@ own TTL (via the `HPEXPIREAT` command, Redis 7.4+).
         <!-- Field without TTL (permanent) -->
         <entry>
             <key>username</key>
-            <value type="RedisEntry">
+            <value>
                 <data>Ivan</data>
             </value>
         </entry>
         <!-- Field with an individual TTL of 30 seconds -->
         <entry>
             <key>temp_token</key>
-            <value type="RedisEntry">
+            <value>
                 <data>token_abc_123</data>
                 <ttl>PT30S</ttl>
             </value>
@@ -240,7 +261,7 @@ Lists preserve strict insertion order. They are represented by the `RedisList` t
 
 ### SET
 
-Sets contain only unique elements. Elements are sorted by `RedisDataComparator`: strings
+Sets contain only unique elements. Elements are written in a stable order: strings
 lexicographically, numbers numerically. Represented by the `RedisSet` type.
 
 ```xml
@@ -263,9 +284,8 @@ lexicographically, numbers numerically. Represented by the `RedisSet` type.
 
 ### ZSET (Sorted Set)
 
-Each record consists of a member and its numeric score, which determines sort order. The model is
-`RedisZSet`: a `member → score` map (`Map<Object, BigDecimal>`); the member is the record key and
-the score is its value.
+Each record consists of a member and its numeric score, which determines sort order. The type is
+`RedisZSet`: a `member → score` map; the member is the record key and the score is its value.
 
 **Full format:**
 
@@ -274,11 +294,11 @@ the score is its value.
     <data type="RedisZSet">
         <entry>
             <key>player_A</key>
-            <value type="BigDecimal">1500</value>
+            <value>1500</value>
         </entry>
         <entry>
             <key>player_B</key>
-            <value type="BigDecimal">2100.5</value>
+            <value>2100.5</value>
         </entry>
     </data>
 </entry>
@@ -300,8 +320,8 @@ the score is its value.
 ```
 
 **In a diff** the sorted set is written by the same map: a member is the key and its score is the
-value. A member that appears is a field `insert`, a changed score is a field `update`, and a
-removed member is a field `delete`:
+value (with `type="BigDecimal"`, unlike `<init>`). A member that appears is a field `insert`, a
+changed score is a field `update`, and a removed member is a field `delete`:
 
 ```xml
 <insert key="leaderboard" type="RedisZSet">
@@ -324,9 +344,9 @@ If a member is a complex object, it is written as a map key by the general rules
 
 ```xml
 <entry>
-    <key type="MarketInstrumentKey">
-        <exchange>MOEX</exchange>
-        <ticker>SBER</ticker>
+    <key type="CompositeKey">
+        <namespace>crm</namespace>
+        <id>42</id>
     </key>
     <value type="BigDecimal">1500</value>
 </entry>
@@ -335,8 +355,7 @@ If a member is a complex object, it is written as a map key by the general rules
 ### STREAM
 
 A stream stores records with a unique ID (for example, `1716530000000-0`) and a set of fields.
-The model is `RedisStream`: an `id → fields` map (`Map<String, Map<Object, Object>>`); the ID is
-the record key and fields are its value.
+The type is `RedisStream`: an `id → fields` map; the ID is the record key and fields are its value.
 
 **Full format:**
 

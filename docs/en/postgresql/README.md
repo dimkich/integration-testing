@@ -24,15 +24,15 @@ the configured parameters.
 
 ## How It Works
 
-1. **Preparation.** `SqlStorageSetup` and `SqlStorageInit` run before the test: the schema is created,
-   the DBUnit dataset is loaded, and SQL statements are applied.
+1. **Preparation.** `SqlStorageSetup` creates the schema, runs SQL statements, and registers DBUnit
+   datasets; `SqlStorageInit` clears and loads the required tables from the dataset and runs SQL.
 2. **Execution.** The test calls an application method or sends a message. Changes the application
    makes in PostgreSQL are captured in a technical journal.
 3. **Verification.** After the test, the framework reads the journal and compares the initial and
    final row states. The result is shown in `<diff>`.
 4. **Transition to the next test.** The next `init` restores the database to its target state. If
    reverting rows is cheaper than reloading a table, the framework reverts them; otherwise it reloads
-   the table from the DBUnit dataset.
+   the table from the DBUnit dataset (and clears a table declared empty).
 5. **End of the test file.** The storage default state is applied: tables still loaded after the last
    test are cleared, and the changes made by the system under test are rolled back or reset.
 
@@ -98,16 +98,8 @@ integration:
         dataSource:
 ```
 
-The remaining settings live in `application-test.yml`:
-
-```yaml
-integration:
-  testing:
-    postgresql:
-      connections:
-        dataSource:
-          defaultSchema: public
-```
+The connection can be extended in the same file; `defaultSchema` defaults to `public`, and the other
+parameters are described in [Configuration](Configuration.md).
 
 The `<diff>` shape is not configurable: it follows the general rules (see
 [Data and Diff](Data-and-Diff.md)).
@@ -151,7 +143,7 @@ The `<diff>` format and row key rules are described in
 
 ## Requirements
 
-* JDK 17 and Spring Boot 3.x.
+* JDK 17 and Spring Boot 3.0–4.2.
 * PostgreSQL. The container mode requires a running Docker.
 * The technical account must be able to create the service journal table, functions, and triggers,
   and to execute `ALTER SEQUENCE` and `SET session_replication_role`. See

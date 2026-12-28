@@ -207,10 +207,11 @@ Data Types for Args and Result
 Handling Varargs in Arguments
 -----------------------------
 
-If the Spring bean method you are calling uses variable arguments (varargs), for example:  
-public void rPush(String key, String... values)
-
-In the XML test file, you **must** explicitly specify the type Object[] for the variable part of the arguments. Using ArrayList will cause a "Method not found" error because Java reflection expects an array for the varargs parameter.
+If the Spring bean method you are calling uses variable arguments (varargs), for example
+`public Long rPush(String key, String... values)`, the variable part is passed as a single array
+argument. The array type must match the declared element type: `String[]` for `String...`,
+`Object[]` for generic `K...`/`V...` (erased to `Object[]`). A list (`ArrayList`) causes
+`Method '...' not found on bean '...'`: the method is matched by the exact array type.
 
 **Correct Example:**
 ```
@@ -218,8 +219,7 @@ In the XML test file, you **must** explicitly specify the type Object[] for the 
         <bean>redisStringFacade</bean>
         <method>rPush</method>
         <arg>list:key</arg>
-        <!-- Use Object[] to match varargs String... values -->
-        <arg type="Object[]">
+        <arg type="String[]">
             <item>v1</item>
             <item>v2</item>
             <item>v3</item>
@@ -266,7 +266,7 @@ Common Problems
 **Cause:** Attribute `disabled="true"` on test or parent.  
 **Solution:** Remove `disabled` or check inheritance of disabled state.
 
-### `Method not found in bean`
+### `Method '...' not found on bean '...'`
 
 **Cause:** Method not found by name and signature.  
 **Solution:**

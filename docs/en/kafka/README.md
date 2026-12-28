@@ -58,9 +58,9 @@ public class OrderKafkaIntegrationTest {
 }
 ```
 
-`@EnableTestKafka` activates the wait-completion subsystem: the framework waits for messages sent
-via `KafkaProducer.send(...)` to finish before assertions. The same annotation starts the broker
-containers declared in the local configuration.
+`@EnableTestKafka` enables Kafka test support: the framework waits for messages sent via
+`KafkaProducer.send(...)` to finish before assertions and turns on in-flight tracking (see below).
+The same annotation starts the broker containers declared in the local configuration.
 
 A connection starts its own broker container by default. Put the container settings in the local
 configuration (`application*.yml`), because they are read by the pre-Spring probe:
@@ -75,7 +75,9 @@ integration:
 ```
 
 The bare connection entry is enough: the container is enabled by default and starts only for a
-test annotated with `@EnableTestKafka`. A `application.yml` alone does not start a container.
+test annotated with `@EnableTestKafka` (including via a meta-annotation). Without the annotation,
+declaring the connection in `application.yml` does not start a container. A profile file
+(`application-test.yml`) is read only when the profile is active.
 
 The container publishes `${integration.testing.kafka.connections.kafka1.bootstrap-servers}`; both
 the application and the framework can use it:
@@ -96,11 +98,13 @@ integration:
 
 The default image keeps the previous embedded Kafka behavior: Confluent 7.x with an embedded
 ZooKeeper. The startup mode is set by `container.mode` (`zookeeper`, `kraft`, `custom`); when it is
-not set, the mode is detected from the image: `apache/kafka*` and `confluentinc/cp-kafka` 8.x are
-KRaft, `confluentinc/cp-kafka` 7.x is ZooKeeper. For `latest`, digests and mirrored images set
-`mode` explicitly: an unknown image without a mode does not start. `custom` means the user supplies
-the startup `env` and `command`. An external broker is configured by `container.enabled: false`
-and an explicit `bootstrap-servers` without the `container` block.
+not set, the mode is detected from the image: `apache/kafka*` and `confluentinc/cp-kafka` 8.x and
+above are KRaft, `confluentinc/cp-kafka` 7.x and below are ZooKeeper. For images from other
+families, `latest`, digests and mirrored images set `mode` explicitly: without a mode such a
+container does not start. `custom` means the image starts as is, and the user supplies `env`,
+`command` and `wait-log-message`; this mode is never selected automatically. An external broker is
+configured by `container.enabled: false` and an explicit `bootstrap-servers` without the
+`container` block.
 
 > **Tip:** the default `inflight = true` mode is the main and fastest one: lag is computed from the
 > application's clients without contacting the broker. Use
@@ -108,8 +112,8 @@ and an explicit `bootstrap-servers` without the `container` block.
 > available (for example, the SUT runs in another process) — it queries the broker on every lag check
 > and is therefore slower. See [In-Flight Tracking and Lag Control](In-Flight-and-Lag.md) for details.
 
-Quick start: writing your first test
-------------------------------------
+Quick start: your first test
+----------------------------
 
 Create the file `src/test/resources/tests/kafka-order.xml`. The example uses the default serde
 settings (string key/value), so no extra topic configuration is needed:
@@ -166,9 +170,9 @@ What the module can do
 | Capability                                                           | Where to read                                                |
 |----------------------------------------------------------------------|--------------------------------------------------------------|
 | Sending messages from the test and asserting application responses   | [Kafka Records](Records-and-Headers.md)                      |
-| Headers, including repeated ones, partitions and time                | [Kafka Records](Records-and-Headers.md)                      |
+| Headers, including repeated ones; partitions and time                | [Kafka Records](Records-and-Headers.md)                      |
 | Tombstone records (key without value)                                | [Kafka Records](Records-and-Headers.md)                      |
-| Serde setup: String, JSON, XML, bytes, Spring JSON/XML               | [Serde](Serde.md)                                            |
+| Serde setup: String, JSON, XML, YAML, bytes, Spring JSON/XML         | [Serde](Serde.md)                                            |
 | Multiple broker connections, topic regex patterns                    | [Configuration](Configuration.md)                            |
 | Waiting until the application processes all messages                 | [In-Flight Tracking and Lag Control](In-Flight-and-Lag.md)   |
 | Topics created during the test, pattern subscriptions, manual assign | [In-Flight Tracking and Lag Control](In-Flight-and-Lag.md)   |

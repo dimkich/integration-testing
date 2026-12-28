@@ -16,20 +16,21 @@ How It Works
 
 You don't need to write manual assertions in Java. The framework does everything automatically:
 
-1. **Data Preparation:** Before a test starts, the framework writes the data you specified in the
-   `<init>` block to a real Redis instance.
+1. **Data Preparation:** Before a test starts, the framework brings Redis to the state declared in
+   `<init>`: it writes the declared keys and removes the keys outside the declaration.
 2. **Test Execution:** Your test runs (e.g., a service method is called or a message is sent to
    a queue).
-3. **Database Monitoring:** A special background mechanism instantly captures any changes your
+3. **Database Monitoring:** A special background mechanism captures any changes your
    application makes in Redis (creating, modifying, or deleting keys, or changing their TTL).
-4. **Result Verification:** At the end of the test, the framework compares the in-memory mirror
-   snapshot maintained by Redis replication with what you described in the `<diff>` block and
+4. **Result Verification:** At the end of each case or part, the framework compares the Redis state
+   it tracks through the replication stream with what you described in the `<diff>` block and
    displays the difference as a convenient visual diff if something went wrong.
 
 Project Setup
 -------------
 
-To enable Redis tests, just add one annotation to your test class in Java:
+To enable Redis tests, add the annotation to your test class in Java and declare a connection in
+the configuration (see "Test Container" below):
 
 ```java
 package com.example.redis;
@@ -72,9 +73,13 @@ integration:
         redissonConnectionFactory:
 ```
 
-The default image is `redis:8.0.2-alpine` and the default port is `6379`; container settings are
-described in [Configuration](Configuration.md). When the application uses the same Redis, point it
-to the published properties:
+The container is started only for tests with `@EnableTestRedis` — the configuration alone is not
+enough. Docker is required for the container; an external Redis does not need it.
+
+The default image is `redis:8.0.2-alpine` and the default port is `6379` inside the container (a
+mapped port is published outside); container settings are described in
+[Configuration](Configuration.md). When the application uses the same Redis, point it to the
+published properties:
 
 ```yaml
 spring:
@@ -85,8 +90,8 @@ spring:
       password: ${integration.testing.redis.connections.redissonConnectionFactory.password}
 ```
 
-For an external Redis, set `host` in the connection or disable the container with
-`container.enabled: false`.
+For an external Redis, set `host` and `port` in the connection without a `container` block, or
+disable the container with `container.enabled: false`.
 
 Quick Start: Writing Your First Test
 -------------------------------------
@@ -102,7 +107,7 @@ Create the file `src/test/resources/tests/redis-user.xml`. In this example we wi
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @formatter:off -->
 <test type="Container">
-    <!-- Clear the Redis database before running the test -->
+    <!-- Declare the database empty: extra keys are removed before the test -->
     <init type="KeyValueStorageInit" name="redissonConnectionFactory" />
 
     <test type="Case" name="Testing sessions in Redis">
@@ -157,15 +162,15 @@ Supported Redis Data Types
 
 You can work with all major Redis data types:
 
-| Redis Type            | Description                                                                                      |
-|-----------------------|--------------------------------------------------------------------------------------------------|
-| **String**            | Plain text                                                                                       |
-| **Hash**              | A set of field-value pairs (like folders with files). Each field can have its own TTL            |
-| **List**              | An ordered list of elements where insertion order matters                                        |
-| **Set**               | A collection of unique elements (no duplicates)                                                  |
-| **Sorted Set** (ZSet) | Elements with a numeric score that determines sorting order                                      |
-| **Stream**            | A message queue where each message has a unique ID (e.g., `1698400000000-0`) and a set of fields |
-| **HyperLogLog** (HLL) | A structure for estimating unique element count (displayed as a regular unique set in tests)     |
+| Redis Type            | Description                                                                                        |
+|-----------------------|----------------------------------------------------------------------------------------------------|
+| **String**            | Plain text                                                                                         |
+| **Hash**              | A set of field-value pairs (like folders with files). Each field can have its own TTL (Redis 7.4+) |
+| **List**              | An ordered list of elements where insertion order matters                                          |
+| **Set**               | A collection of unique elements (no duplicates)                                                    |
+| **Sorted Set** (ZSet) | Elements with a numeric score that determines sorting order                                        |
+| **Stream**            | A message queue where each message has a unique ID (e.g., `1698400000000-0`) and a set of fields   |
+| **HyperLogLog** (HLL) | A structure for estimating unique element count (displayed as a regular unique set in tests)       |
 
 ---
 [← Back to Home](../README.md)

@@ -39,8 +39,8 @@ Global parameters provide defaults for every connection:
 | `connections` | Map     | Connections keyed by storage name | empty   |
 
 A containerized connection does not need these values: after startup the container publishes
-`host`, `port`, `database`, `user`, and `password`. For an external database, set the values
-explicitly, either globally or per connection.
+`host`, `port`, `database`, `user`, and `password`. For an external database, set them in the
+connection itself: global values do not change the container-or-external choice.
 
 ### PostgreSQL Container
 
@@ -77,10 +77,10 @@ Common container settings (`command`, `env`, `label`, `wait-timeout-in-seconds`,
 `use-pull-always-policy`, `attach-container-log`, `faketime`, `mount-volumes`, `files-to-include`,
 `tmp-fs`, `capabilities`) work as in the other container modules.
 
-To use an external database instead of a container, set `host` in the connection (or globally), or
-disable the container explicitly. The probe sees the whole local configuration, so an external
-`host` in `application.yml` or a profile-specific file is enough. If you need a container with a
-non-standard endpoint, set `container.enabled: false` and `host` in the same place.
+To use an external database instead of a container, set `host` in the connection or disable the
+container explicitly. The probe sees the whole local configuration, so an external `host` in
+`application.yml` or a profile-specific file is enough. If you need a container with a non-standard
+endpoint, set `container.enabled: false` and `host` in the same place.
 
 ```yaml
 integration:
@@ -136,9 +136,13 @@ Each connection can override the global values:
 | `password`             | String  | Password                                               | global   |
 | `container`            | Object  | Container settings; `null` means the default container | `null`   |
 | `defaultSchema`        | String  | Schema for unqualified names and diff keys             | `public` |
-| `batchSize`            | int     | JDBC batch size for DBUnit fixture loading             | `10000`  |
+| `batchSize`            | int     | Deprecated; use `dbunit.batch-size`                    | `10000`  |
 | `sequenceRestartValue` | long    | `RESTART WITH` value for connection sequences          | `1`      |
 | `columns`              | Map     | Per-column settings                                    | empty    |
+
+Global `host`, `port`, `database`, `user`, and `password` are defaults. For a containerized
+connection they are overridden by the properties published by the container, and the
+container-or-external choice is decided by `host` in the connection itself.
 
 `defaultSchema` affects how names such as `users` and `orders` are resolved. If the tables live in a
 different schema, set `defaultSchema` or use fully qualified `schema.table` names.
@@ -157,16 +161,13 @@ integration:
         dataSource:
 ```
 
-The remaining settings live in `application-test.yml`:
+The remaining settings live in `application-test.yml` (the `dataSource` connection is declared above):
 
 ```yaml
 integration:
   testing:
     postgresql:
       connections:
-        dataSource:
-          defaultSchema: public
-
         billing:
           host: db.example.test
           port: 5432
@@ -212,13 +213,25 @@ also shifts generated IDs and diff keys, so tests that assert absolute IDs must 
 If a single table needs a different value, override it with an SQL query in the test after the
 automatic sequence reset.
 
+### DBUnit Settings
+
+DBUnit settings are declared on two levels and inherited: the module
+`integration.testing.postgresql.dbunit.*`, then the connection
+`integration.testing.postgresql.connections.<name>.dbunit.*`. By default, PostgreSQL uses DBUnit with
+`qualified-table-names`, `allow-empty-fields`, and `batched-statements`, and `batch-size` is `10000`.
+Main parameters: `allow-empty-fields`, `batched-statements`, `case-sensitive-table-names`,
+`qualified-table-names`, `datatype-warning`, `batch-size`, `fetch-size`, `escape-pattern`,
+`table-type`, `datatype-factory`, `properties`, and the nested `flat-xml.*` and `replacement.*`
+(`null-tokens`, `objects`, `substrings`, `strict-replacement`). A custom `datatype-factory` must keep
+support for PostgreSQL-specific types (json/jsonb, hstore, arrays, enums, etc.).
+
 ## Diff Shape in XML
 
 The diff shape is not configurable: `<diff>` follows the general rules — the
 operation is the `insert`, `update` or `delete` tag and the identifier is the `key` attribute (see
 [Storage Changes](../Storage-Diff.md) and [Data and Diff](Data-and-Diff.md)). A PostgreSQL row key
-is always text (`[schema.]table/pk`); object keys apply to maps inside values when their type is
-structured. The former `integration.testing.storage.storages` section with
+is always text (`[schema.]table/pk`; composite PK values are comma-separated, a table without a PK
+uses a row hash); object keys apply to maps inside values when their type is structured. The former `integration.testing.storage.storages` section with
 `keyType`, `valueType` and `changeType` is no longer read; if it is still present in the
 configuration, it can be removed.
 
@@ -296,13 +309,14 @@ The module expects the standard `bytea_output = 'hex'`. With `bytea_output = 'es
 not decoded: the converter keeps the escape literal as `byte[]`, so it renders incorrectly in XML.
 Use `hex`.
 
-Service journal tables (the legacy audit log and `_it_postgres_journal_` tables) are excluded from
-metadata. DBUnit fixtures are not filtered: do not add these tables to a dataset. Do not clear or
+Service journal tables (the legacy `_it_audit_log` and `_it_postgres_journal_*` tables) are excluded
+from metadata. DBUnit fixtures are not filtered: do not add these tables to a dataset. Do not clear or
 modify them manually.
 
-`@EnableTestPostgreSQL` activates the PostgreSQL containers declared in `application.yml`. For an
-external database, declare the connection with `container.enabled: false` and `host` in the local configuration,
-or do not declare it in the local configuration at all and set `host` in `application.yml`.
+`@EnableTestPostgreSQL` activates the PostgreSQL containers declared in the local configuration
+(`application.yml`, `application-<profile>.yml`): the probe does not read remote sources. For an
+external database, set `host` in the connection and, if needed, disable the container with
+`container.enabled: false`.
 
 ## Complete Example
 

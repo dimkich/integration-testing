@@ -1,6 +1,8 @@
 Stubs in Integration Tests (StubBean, StubConstruction, StubStaticMethods)
 ==============================================================================
 
+[Russian version](../ru/Stubs.md)
+
 Overview
 --------
 
@@ -16,6 +18,7 @@ All annotations:
 
 * Are applied at the test class level
 * Support repetition (repeatable)
+* Are meta-annotated with `@IntegrationTesting`, so a separate `@IntegrationTesting` on the class is not needed
 * Integrate with the `StubCall` system for configuring expected calls in XML
 
 StubBean
@@ -25,88 +28,65 @@ StubBean
 
 Stubs or creates a spy for a **Spring bean** by name or type.
 
-```
-java  
-@Inherited  
-@Target(TYPE)  
-@Retention(RUNTIME)  
+```java
+@Inherited
+@Target(TYPE)
+@Retention(RUNTIME)
+@IntegrationTesting
 @Repeatable(StubBean.List.class)
 public @interface StubBean {
-    String name() default "";                    // Bean name in Spring context  
+    String name() default "";                    // Bean name in Spring context
     Class<?> stubClass() default Null.class;     // Bean type (if name not specified)
     String stubClassName() default "";           // FQN of type (alternative to stubClass)
     String[] methods() default {};               // Specific methods to stub
     boolean spy() default false;                 // Use spy instead of stub
-    boolean cloneArgsAndResult() default false;  // Deep clone arguments/results  
-}  
-
+    boolean cloneArgsAndResult() default false;  // Deep clone arguments/results
+}
 ```
 
 ### When to Use
 
-**Use `@StubBean` when you need to stub a Spring bean:**
-
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
-@StubBean(name = "paymentService")
-public class OrderTest {  
-    // paymentService will be replaced with a stub
-}  
-
-```
+**Use `@StubBean` when you need to stub a Spring bean.**
 
 ### Usage Examples
 
 **Stubbing a bean by name:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubBean(name = "paymentService")
-public class OrderTest {  
+public class OrderTest {
     // paymentService will be replaced with a stub
-}  
-
+}
 ```
 
 **Multiple stubs:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubBean(name = "emailService")
 @StubBean(name = "smsService", spy = true)
-public class NotificationTest {  
+public class NotificationTest {
     // emailService --- stub, smsService --- spy
-}  
-
+}
 ```
 
 **Spy for a bean by type:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubBean(stubClass = UserService.class, spy = true)
-public class UserTest {  
-    // All beans of type UserService will be spies  
-}  
-
+public class UserTest {
+    // All beans of type UserService will be spies
+}
 ```
 
 ### When to Use Spy
 
-`spy = true` is used when you need to **sometimes execute the real method and sometimes not** :
+`spy = true` is used when you need to **sometimes execute the real method and sometimes not**:
 
-```
-java  
+```java
 @StubBean(name = "paymentService", spy = true)
-
 ```
 
 **Typical scenarios:**
@@ -115,57 +95,45 @@ java
 * Partially preserving real logic
 * Verifying calls while maintaining behavior
 
-**Important:** You can also specify specific methods in stubs via `methods = {...}`. Spy is not needed just to limit
-stubbed methods.
+**Important:** you can also specify specific methods in stubs via `methods = {...}`. `spy` is not needed just to limit
+stubbed methods: `methods` is enough.
 
 ### Behavior
 
-| Parameter                   | Default Value                    | Effect                                                 |
-|-----------------------------|----------------------------------|--------------------------------------------------------|
-| `spy = false`               | Full stubbing                    | Methods don't execute unless specified in `<stubCall>` |
-| `spy = true`                | Spy mode                         | Real methods execute unless overridden                 |
-| `cloneArgsAndResult = true` | Arguments and results are cloned | Avoids side effects from shared references             |
+| Parameter                   | Default Value                    | Effect                                                                                       |
+|-----------------------------|----------------------------------|----------------------------------------------------------------------------------------------|
+| `spy = false`               | Full stubbing                    | Real methods are not called: `<result>` from `<stubCall>` is returned, or `null` by settings |
+| `spy = true`                | Spy mode                         | Real methods execute unless the call matches a `<stubCall>`                                  |
+| `cloneArgsAndResult = true` | Arguments and results are cloned | Avoids side effects from shared references                                                   |
 
 StubConstruction
 -------------------
 
 ### Description
 
-Stubs constructor calls of the specified class.
+Intercepts creation of objects of the specified class.
 
-```
-java  
-@Inherited  
-@Target(TYPE)  
-@Retention(RUNTIME)  
+```java
+@Inherited
+@Target(TYPE)
+@Retention(RUNTIME)
+@IntegrationTesting
 @Repeatable(StubConstruction.List.class)
 public @interface StubConstruction {
-    String name() default "";                    // Logical configuration name  
-    Class<?> stubClass() default Null.class;     // Class for constructor stubbing
+    String name() default "";                    // Stub name; defaults to the simple class name
+    Class<?> stubClass() default Null.class;     // Class whose constructors are intercepted
     String stubClassName() default "";           // FQN of class (alternative to stubClass)
-    String[] methods() default {};               // Constructor signatures (optional)  
-    boolean spy() default false;                 // Spy for created instances  
-    boolean cloneArgsAndResult() default false;  // Clone arguments/results  
-}  
-
+    String[] methods() default {};               // Method names of created instance (optional)
+    boolean spy() default false;                 // Spy for created instances
+    boolean cloneArgsAndResult() default false;  // Clone arguments/results
+}
 ```
 
 ### When to Use
 
-**Use `@StubConstruction` when you need to stub objects that are not Spring beans:**
+**Use `@StubConstruction` when you need to stub objects that are not Spring beans.**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
-@StubConstruction(stubClass = ExternalApiClient.class)
-public class ApiTest {  
-    // new ExternalApiClient(...) will return a stub instead of real object
-}  
-
-```
-
-**Suitable for any object created through a constructor:**
+Suitable for any object created through a constructor:
 
 * DTOs and data models
 * External service clients
@@ -174,91 +142,64 @@ public class ApiTest {
 
 ### Usage Examples
 
-**Stubbing all constructors of a class:**
+**Stubbing object creation of a class:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubConstruction(stubClass = ExternalApiClient.class)
-public class ApiTest {  
+public class ApiTest {
     // new ExternalApiClient(...) will return a stub instead of real object
-}  
-
+}
 ```
 
 **Spy for created instances:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubConstruction(stubClass = Order.class, spy = true)
-public class OrderTest {  
-    // new Order(...) will create a real object but wrap it in a spy  
-}  
-
+public class OrderTest {
+    // new Order(...) will create a real object but wrap it in a spy
+}
 ```
 
 ### When to Use stubClassName
 
-`stubClassName` is useful when the class is **not directly accessible** :
+`stubClassName` is useful when the class is **not directly accessible**:
 
 * Private classes
 * Internal classes
 * Classes without direct access in test classpath
 
-```
-java  
+```java
 @StubConstruction(stubClassName = "com.example.internal.PrivateClass")
-
 ```
-
-### How It Works
-
-1. Mockito intercepts constructor calls via `Mockito.mockConstruction()`
-2. A stub/spy is created instead of the real instance
-3. `StubConstructionAnswer` maintains the stub → original object mapping for spy mode
-4. Method calls on the stub are handled via `StubAnswer`
 
 StubStaticMethods
 --------------
 
 ### Description
 
-Stubs static methods of the specified class.
+Intercepts static methods of the specified class.
 
-```
-java  
-@Inherited  
-@Target(TYPE)  
-@Retention(RUNTIME)  
+```java
+@Inherited
+@Target(TYPE)
+@Retention(RUNTIME)
+@IntegrationTesting
 @Repeatable(StubStaticMethods.List.class)
 public @interface StubStaticMethods {
-    String name() default "";                    // Logical configuration name  
+    String name() default "";                    // Stub name; defaults to the simple class name
     Class<?> stubClass() default Null.class;     // Class for static stubbing
     String stubClassName() default "";           // FQN of class (alternative to stubClass)
-    String[] methods() default {};               // Specific static methods  
+    String[] methods() default {};               // Specific static methods
     boolean spy() default false;                 // Spy instead of full stub
-    boolean cloneArgsAndResult() default false;  // Clone arguments/results  
-}  
-
+    boolean cloneArgsAndResult() default false;  // Clone arguments/results
+}
 ```
 
 ### When to Use
 
-**Use `@StubStaticMethods` for stubbing static methods of utility classes:**
-
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
-@StubStaticMethods(stubClass = IdGenerator.class, methods = {"generate"})
-public class OrderTest {  
-    // IdGenerator.generate() will be intercepted  
-}  
-
-```
+**Use `@StubStaticMethods` for stubbing static methods of utility classes.**
 
 **Typical use cases:**
 
@@ -271,65 +212,52 @@ public class OrderTest {
 
 **Stubbing a static method of a utility class:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubStaticMethods(stubClass = IdGenerator.class, methods = {"generate"})
-public class OrderTest {  
+public class OrderTest {
     // IdGenerator.generate() will return value from <stubCall>
-}  
-
+}
 ```
 
 **Stub for crypto utilities:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubStaticMethods(stubClassName = "com.example.utils.CryptoHelper")
-public class CryptoTest {  
+public class CryptoTest {
     // All static methods of CryptoHelper will be stubbed
-}  
-
+}
 ```
 
 **Multiple static stubs:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubStaticMethods(stubClass = IdGenerator.class, methods = {"generate"})
 @StubStaticMethods(stubClass = Validators.class, methods = {"isValid"})
-public class ValidationTest {  
+public class ValidationTest {
     // Both static classes will be stubbed
-}  
-
+}
 ```
 
 ### When to Use stubClassName
 
-`stubClassName` is useful when the class is **not directly accessible** :
+`stubClassName` is useful when the class is **not directly accessible**:
 
 * Private classes
 * Internal classes
 * Classes without direct access in test classpath
 
-```
-java  
+```java
 @StubStaticMethods(stubClassName = "com.example.internal.InternalUtils")
-
 ```
 
 ### Features
 
-* Uses `Mockito.mockStatic()` for interception
-* Requires ByteBuddy for class instrumentation
 * Static stubs are active only within the test scope
 
-⚠️ **Important:** For stubbing time, use `@MockJavaTime` and `NowSetter`, not `<stubCall>`
+⚠️ **Important:** For time management, use `@MockJavaTime` and `<init type="DateTimeInit">`, not `<stubCall>`
 for `System.currentTimeMillis()`.
 
 Integration with XML Tests
@@ -337,61 +265,57 @@ Integration with XML Tests
 
 Stubs are configured via the `<stubCall>` element in the test file:
 
-```
-xml  
+```xml
 <test type="Case" name="withStub">
-    <bean>orderService</bean>  
-    <method>create</method>  
-    <arg>ORDER-123</arg>  
-    
+    <bean>orderService</bean>
+    <method>create</method>
+    <arg>ORDER-123</arg>
+
     <!-- Expected stub call -->
     <stubCall name="paymentService" method="charge">
-        <arg>ORDER-123</arg>  
-        <arg type="BigDecimal">100.00</arg>  
-        <!-- Expected result -->  
-        <result type="PaymentResult">  
-            <status>SUCCESS</status>  
-        </result>  
-        <!-- Or expected exception -->  
-        <!-- <result type="PaymentException">Error</result> -->  
+        <arg>ORDER-123</arg>
+        <arg type="BigDecimal">100.00</arg>
+        <!-- Expected result -->
+        <result type="PaymentResult">
+            <status>SUCCESS</status>
+        </result>
+        <!-- Or expected exception -->
+        <!-- <result type="PaymentException">Error</result> -->
     </stubCall>
-    
-    <result type="Order">  
-        <id>ORDER-123</id>  
-        <status>CREATED</status>  
-    </result>  
-</test>  
 
+    <result type="Order">
+        <id>ORDER-123</id>
+        <status>CREATED</status>
+    </result>
+</test>
 ```
 
 ### stubCall Inheritance
 
-`<stubCall>` elements **inherit up the test hierarchy** . This allows you to move frequently used stubs to the
+`<stubCall>` elements **inherit up the test hierarchy**. This allows you to move frequently used stubs to the
 container level or even root:
 
-```
-xml  
-<test type="Container">  
+```xml
+<test type="Container">
     <!-- Common stubs for all tests in this container -->
     <stubCall name="IdGenerator" method="generate">
-        <result>ID-001</result>  
-        <result>ID-002</result>  
-        <result>ID-003</result>  
+        <result>ID-001</result>
+        <result>ID-002</result>
+        <result>ID-003</result>
     </stubCall>
-    
-    <test type="Case" name="test1">  
-        <bean>service1</bean>  
-        <method>run</method>  
-        <!-- IdGenerator.generate() will return values from parent stubCall -->
-    </test>  
-    
-    <test type="Case" name="test2">  
-        <bean>service2</bean>  
-        <method>run</method>  
-        <!-- IdGenerator.generate() will return values from parent stubCall -->
-    </test>  
-</test>  
 
+    <test type="Case" name="test1">
+        <bean>service1</bean>
+        <method>run</method>
+        <!-- IdGenerator.generate() will return values from parent stubCall -->
+    </test>
+
+    <test type="Case" name="test2">
+        <bean>service2</bean>
+        <method>run</method>
+        <!-- IdGenerator.generate() will return values from parent stubCall -->
+    </test>
+</test>
 ```
 
 **stubCall search** goes from the current test up to the root --- the first match by `name`/`method`/`args` is used.
@@ -407,13 +331,13 @@ was recorded after a real method invocation.
 
 ### stubCall Attributes
 
-| Attribute    | Description                                                                                                    |
-|--------------|----------------------------------------------------------------------------------------------------------------|
-| `name`       | Stub name (matches `name` in annotation or bean name)                                                          |
-| `method`     | Method name to intercept                                                                                       |
-| `disabled`   | Do not apply `<result>` or change arguments: arguments are not checked, the real method is always called       |
-| `anyArgs`    | Do not check arguments, but apply `<result>` as usual                                                          |
-| `repeatLast` | Repeat the last `<result>` and the last `<argChange>` in every queue forever; without the attribute they cycle |
+| Attribute    | Description                                                                                                          |
+|--------------|----------------------------------------------------------------------------------------------------------------------|
+| `name`       | Stub name: bean name for `@StubBean`; `name()` or the simple class name for `@StubConstruction`/`@StubStaticMethods` |
+| `method`     | Method name to intercept                                                                                             |
+| `disabled`   | Do not apply `<result>` or change arguments: arguments are not checked, the real method is always called             |
+| `anyArgs`    | Do not check arguments, but apply `<result>` as usual                                                                |
+| `repeatLast` | Repeat the last `<result>` and the last `<argChange>` in every queue forever; without the attribute they cycle       |
 
 If both `disabled` and `anyArgs` are set, `disabled` wins: the real method is called without applying a result.
 
@@ -431,14 +355,12 @@ Exceptions with a `(String)` or no-arg constructor are restored from `<message>`
 
 If multiple `<result>` are specified, they are returned in sequence:
 
-```
-xml  
+```xml
 <stubCall name="counter" method="next">
-    <result type="Integer">1</result>  
-    <result type="Integer">2</result>  
-    <result type="Integer">3</result>  
+    <result type="Integer">1</result>
+    <result type="Integer">2</result>
+    <result type="Integer">3</result>
 </stubCall>
-
 ```
 
 First call to `counter.next()` returns `1`, second returns `2`, third returns `3`, then the cycle repeats.
@@ -447,8 +369,7 @@ At the start of every `Case` the result counter is reset, so the first call in a
 
 With `repeatLast="true"` the last result repeats forever:
 
-```
-xml
+```xml
 <stubCall name="counter" method="next" repeatLast="true">
     <result type="Integer">1</result>
     <result type="Integer">2</result>
@@ -494,22 +415,15 @@ Rules:
   be changed in place and fail with `IllegalStateException`. An invalid `index`, a `null` value or a
   type mismatch fail with `IllegalArgumentException` with the stub context.
 
-In JSON the value is stored as a regular `value` property:
-
-```json
-{"index": 1, "value": ["byte[]", "BAUG"]}
-```
-
-Format limitation: a `Map` key named `index` in XML conflicts with the `<argChange index="...">`
-attribute and is not supported.
+If a `Map` in XML has a key named `index`, it conflicts with the `<argChange index="...">` attribute
+and is not supported.
 
 ### Calling the Real Method (`CallRealMethod`)
 
 To call the real method instead of returning a value or throwing an exception, use the result marker:
 
-```
-xml
-<stubCall name="sizamLetterSender" method="send" anyArgs="true" repeatLast="true">
+```xml
+<stubCall name="emailSender" method="send" anyArgs="true" repeatLast="true">
     <result type="IllegalStateException">
         <message>simulated broker outage</message>
     </result>
@@ -528,9 +442,8 @@ The first call fails with the configured exception, and all following calls go t
 
 With `anyArgs="true"` the stub matches by `name` and `method` only, without checking call arguments:
 
-```
-xml
-<stubCall name="sizamLetterSender" method="send" anyArgs="true">
+```xml
+<stubCall name="emailSender" method="send" anyArgs="true">
     <result>sent</result>
 </stubCall>
 ```
@@ -539,8 +452,7 @@ This is useful for arguments that are inconvenient to describe in XML, for examp
 
 For a wildcard in a single position use `<arg any="true"/>`; the other arguments are still compared as usual:
 
-```
-xml
+```xml
 <stubCall name="sender" method="send">
     <arg>ORDER-123</arg>
     <arg any="true"/>
@@ -550,24 +462,22 @@ xml
 
 Do not confuse it with `disabled="true"`: `anyArgs` disables only argument comparison and applies `<result>`,
 while `disabled` disables the stub itself and calls the real method. Search still goes from the current test
-up to the root and uses the first matching `name`/`method`/`args`; narrower `stubCall` entries should be placed
-before a wildcard.
+up to the root and uses the first matching `name`/`method`/`args`; declare narrower `<stubCall>` entries before a
+wildcard in the same test or in a deeper one.
 
 ### Custom Argument Comparison
 
 For complex types, register custom comparison in `TestSetupModule`:
 
-```
-java  
-@Configuration  
-public class TestConfig {  
-    @Bean  
-    TestSetupModule testSetupModule() {  
-        return new TestSetupModule()  
-            .addEqualsForType(MyComplexType.class, (a, b) -> a.getId().equals(b.getId()));  
-    }  
-}  
-
+```java
+@Configuration
+public class TestConfig {
+    @Bean
+    TestSetupModule testSetupModule() {
+        return new TestSetupModule()
+            .addEqualsForType(MyComplexType.class, (a, b) -> a.getId().equals(b.getId()));
+    }
+}
 ```
 
 How Stubs Work
@@ -586,8 +496,9 @@ Search for stubCall by name/method/args (args are skipped with anyArgs; includin
     │            Throwable → throw;
     │            CallRealMethod → call the real method;
     │            otherwise → return the value
-    └── Not found → depending on settings:
-                    call the real method / return a deep stub / fail with "no expected call"
+    └── Not found → depending on integration.testing.stub.* settings:
+                    call the real method / return a deep mock / return null;
+                    the actual call is added to the test (except spy without spyCreateData)
 ```
 
 Common Problems
@@ -595,57 +506,45 @@ Common Problems
 
 ### Stub Not Applied
 
-**Cause:** Mismatch of name or type in annotation and configuration.  
+**Cause:** `name` in `<stubCall>` does not match the stub name (bean name for `@StubBean`; `name()` or the simple
+class name for `@StubConstruction`/`@StubStaticMethods`).
 **Solution:**
 
-```
-java  
-// ✅ Correct: name matches @Bean or @Component  
+```java
+// ✅ Correct: name matches @Bean or @Component
 @StubBean(name = "myService")
 
-// ❌ Error: name doesn't match  
+// ❌ Error: name doesn't match
 @StubBean(name = "wrongName")
-
 ```
 
 ### Stub Name Conflict
 
-**Cause:** Multiple stubs with the same `name`.
+**Cause:** Multiple stubs with the same name.
 **Solution:**
 
-```
-java  
-// ✅ Use unique names  
-@StubBean(name = "paymentServiceV1")
-@StubBean(name = "paymentServiceV2")
-
+```java
+// ✅ Use unique names
+@StubConstruction(name = "apiClientV1", stubClass = ExternalApiClient.class)
+@StubConstruction(name = "apiClientV2", stubClass = LegacyApiClient.class)
 ```
 
 ### Arguments Don't Match During Comparison
 
-**Cause:** Argument comparison in `StubCall` uses recursive AssertJ comparison.
+**Cause:** Argument comparison in `StubCall` is recursive (AssertJ).
 **Solution:**
 
 * Ensure argument types match
-* For complex objects, register custom comparison in `TestSetupModule`:
-
-```
-java  
-@Bean  
-TestSetupModule testSetupModule() {  
-    return new TestSetupModule()  
-        .addEqualsForType(MyComplexType.class, (a, b) -> a.getId().equals(b.getId()));  
-}  
-
-```
+* For complex objects, register custom comparison in `TestSetupModule` --- see "Custom Argument Comparison"
 
 ### Static Stub Not Working
 
-**Cause:** Class cannot be overridden (final, system class).  
+**Cause:** the method is not listed in `methods` (matching is by name, without parameters) or the class is not found
+by `stubClassName`.
 **Solution:**
 
-* Ensure the class is not `final`
-* For system classes, additional ByteBuddy configuration may be required
+* List the required method names in `methods`, or omit `methods` --- then all methods are stubbed
+* Check the fully qualified class name: for a nested class use `$` (`com.example.Outer$Inner`)
 
 Recommendations
 ---------------
@@ -655,7 +554,7 @@ Recommendations
 3. **Enable `cloneArgsAndResult` for mutable objects** --- prevents unexpected data changes between test and stub.
 4. **Move common stubs to container level** --- frequently used stubs (IdGenerator, random values) can be defined in a
    parent `Container` for reuse.
-5. **Don't use `<stubCall>` for time** --- use `@MockJavaTime` and `NowSetter` for time management.
+5. **Don't use `<stubCall>` for time** --- use `@MockJavaTime` and `DateTimeInit` for time management.
 6. **Check `name` uniqueness** --- duplicate names lead to `IllegalArgumentException`.
 7. **Use `disabled="true"` in `<stubCall>`** for temporarily disabling call verification without removing from XML.
 8. **Register custom comparison in `TestSetupModule`** --- use `addEqualsForType()` for complex argument types.

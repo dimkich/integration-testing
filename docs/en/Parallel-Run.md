@@ -1,10 +1,13 @@
 # Concurrent Test Class Execution
 
+[Russian version](../ru/Parallel-Run.md)
+
 ## Rule
 
 Several test classes with `@IntegrationTesting` running in one JVM is the normal mode, but they
-must run **sequentially**: when a class finishes, the library removes its time mocking, stubs and
-instrumentation, and the next class installs them again.
+must run **sequentially**: when a class finishes, the library removes its time mocking and
+instrumentation, and the next class installs them again. Stubs live in their Spring context and
+close when it closes.
 
 **Running two or more library test classes concurrently in one JVM is not supported.** The library
 does not detect concurrent execution, so a violation does not fail with a clear error: the
@@ -32,9 +35,10 @@ Possible symptoms:
 The key features of the library are JVM-wide by nature and cannot be separated for two
 concurrently running classes:
 
-* **Time mocking.** `@MockJavaTime` intercepts `System.currentTimeMillis()`, `Clock`, `Date` and
-  `Calendar` across the whole JVM; application threads that have no idea which test they serve
-  hit that interception. So two concurrent classes cannot have different time.
+* **Time mocking.** `@MockJavaTime` intercepts `Clock`, `Date` and `Calendar` across the whole
+  JVM, and `System.currentTimeMillis()` in application classes only for the prefixes from
+  `value()`. Application threads that have no idea which test they serve hit that interception.
+  So two concurrent classes cannot have different time.
 * **Static method and constructor stubs** are JVM-wide; call recording is enabled for the
   duration of a test regardless of the class.
 * **Bytecode instrumentation** is installed for a specific class and removed when it finishes:
@@ -42,8 +46,8 @@ concurrently running classes:
   removing one class reverts bytecode under a running neighbour.
 * **The library's static state** (current class, stub configuration, method interception
   settings, timing collection) is shared per JVM.
-* **Storages** (DB, Redis, Kafka, etc.) work over shared connections: classes share tables and
-  keys, so even with perfectly isolated instrumentation their data would interfere.
+* **Storages** (DB, Redis, Kafka, etc.) share the same data: classes share tables and keys, so
+  even with perfectly isolated instrumentation their data would interfere.
 
 Full concurrent execution in one JVM would require giving up time mocking, static stubs and
 instrumentation — the key features of the library.
@@ -65,10 +69,10 @@ Requirements for tests in a parallel run:
   on one port.
 * **Data isolation.** Each fork needs its own containers, or its own schema and database. With
   shared containers, parallel classes overwrite each other's data.
-* **PostgreSQL.** In the current version the audit helper functions and triggers have shared
-  names across all processes on one database, so parallel JVMs on the same database may
-  redirect each other's changes to their own journal. Parallel PostgreSQL runs need separate
-  databases or disabled audit.
+* **PostgreSQL.** Each process has its own change journal, but the audit functions and triggers
+  share names and are recreated when a test starts. So two parallel JVMs on one database overwrite
+  each other's audit, and changes end up in another process's journal. Parallel PostgreSQL runs
+  need separate databases: audit cannot be disabled in the current version.
 
 ## See also
 

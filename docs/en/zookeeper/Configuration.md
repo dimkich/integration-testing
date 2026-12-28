@@ -20,9 +20,11 @@ integration:
         zkContainer:
 ```
 
-The `connections` section is mandatory: without it no per-connection beans are registered.
-A connection without `connect-string` and without `host` is containerized and starts
-`zookeeper:3.9.7`.
+The `connections` section is mandatory: without it no per-connection beans are registered. The
+`container` block decides on its own: `enabled: true` (the default) starts a container even when
+`connect-string` or `host` is set, while `enabled: false` uses an external endpoint. Without a
+`container` block a connection is containerized only when neither `connect-string` nor `host` is
+set; the container starts with the `zookeeper:3.9.7` image.
 
 Global Settings
 ---------------
@@ -39,7 +41,7 @@ Global Settings
 | `root-path`                 | String  | `/`      | managed subtree                                                                                              |
 | `default-schema`            | Schema  | `string` | default node data serde                                                                                      |
 | `schemas`                   | Map     | empty    | schemas by absolute normalized path prefix                                                                   |
-| `excluded-fields`           | Set     | empty    | fields excluded from the data                                                                                |
+| `excluded-fields`           | Set     | empty    | fields excluded from the data comparison                                                                     |
 | `collapse-deleted-subtrees` | Boolean | `true`   | collapse a deleted subtree into one `delete`                                                                 |
 | `watch-changes`             | Boolean | `true`   | track changes with a watch and skip full reads; creates the technical `/.integration-testing-zookeeper` node |
 
@@ -92,7 +94,7 @@ A connection inherits every global setting and may override any of them. It also
 
 Common container settings (`command`, `env`, `label`, `wait-timeout-in-seconds`,
 `reuse-container`, `use-pull-always-policy`, `attach-container-log`, `mount-volumes`,
-`files-to-include`, `tmp-fs`, `capabilities`) work as in the Redis and S3 modules.
+`files-to-include`, `tmp-fs`, `capabilities`, `faketime`) work as in the Redis and S3 modules.
 
 The container starts with:
 
@@ -100,14 +102,14 @@ The container starts with:
 * `ZOO_ADMINSERVER_ENABLED=false`;
 * `ZOO_4LW_COMMANDS_WHITELIST=ruok,stat`;
 * `ZOO_CFG_EXTRA=zookeeper.extendedTypesEnabled=true`, so the SUT may use container and
-  TTL nodes.
+  TTL nodes; a custom `port` also adds `clientPort=<port>`.
 
 Do not enable `container.faketime` for ZooKeeper by default: session timeout and TTL are
 calculated by the server's real clock.
 
 ### Published Properties
 
-After startup the container publishes:
+After startup the container publishes the connection properties with the highest precedence:
 
 | Property            | Value              |
 |---------------------|--------------------|
@@ -184,10 +186,10 @@ schemas, including ignored ones, are resolved during context startup: an unknown
 `bean-ref` or `object-mapper-ref` fails startup instead of the first test.
 
 `ignore: true` takes the whole subtree out of management: no snapshot, no cleanup, and no
-declarations below it. The flag is inherited: a connection or path schema that does not set
-`ignore` keeps the global value, while an explicit `ignore: false` overrides it. An
-`ignore: true` in `default-schema` hides every path without its own schema; an explicit schema
-with `ignore: false` brings its subtree back into management. An ignored
+declarations below it. The flag is inherited the same way: a path schema or `default-schema`
+that does not set `ignore` keeps the inherited value, while an explicit `ignore: false` overrides
+it. An `ignore: true` in `default-schema` hides every path without a matching schema; an explicit
+schema with `ignore: false` brings its subtree back into management. An ignored
 subtree nested under a managed node prevents deleting that node: a full clear or a declaration
 that removes the parent fails with an explanatory `IllegalStateException`. Keep ignored roots
 outside the managed tree or remove such a parent manually.
@@ -196,12 +198,14 @@ outside the managed tree or remove such a parent manually.
 -----------
 
 `root-path` restricts everything: reading, seeding and removal. The default is `/`, which is
-the whole tree except the protected `/zookeeper`. On a shared ZooKeeper always configure a
-dedicated subtree such as `/test` or the application's namespace.
+the whole tree except the protected `/zookeeper` and `/.integration-testing-zookeeper`. On a
+shared ZooKeeper always configure a dedicated subtree such as `/test` or the application's
+namespace. A blank value means `/` and trailing `/` characters are stripped; an invalid path
+or a path inside the reserved subtrees fails at startup.
 
-The `root-path` itself is not part of the snapshot and is not removed. When missing, it and all
-its missing ancestors are created as persistent parents. If it is ephemeral, a declaration
-fails.
+The `root-path` itself is not part of the snapshot and is not removed. On a declaration, when
+it is missing, it and all its missing ancestors are created as persistent parents. If it is
+ephemeral, a declaration fails.
 
 Full Example
 ------------

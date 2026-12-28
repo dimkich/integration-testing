@@ -56,8 +56,10 @@ integration:
             - external-documents
 ```
 
-The `connections` section is required: without it no per-connection beans are registered. An empty
-`{}` entry is not bound by Spring Boot — provide at least one field.
+The `connections` section is required: without it no per-connection beans are registered. A
+connection declared without fields (`documents:`) is allowed with `@EnableTestS3`: a MinIO
+container starts with the default settings, and buckets work in auto-discovery mode. A `{}` entry
+is not bound by Spring Boot — use `documents:` or provide at least one field.
 
 Connection Container
 --------------------
@@ -66,7 +68,8 @@ By default, a connection starts its own container with the MinIO preset, but onl
 annotated with `@EnableTestS3`. The `container` block is optional: it overrides settings or disables
 the container with `enabled: false`. The block takes precedence over `host`: when the container is
 enabled, the connection uses the container, not an external endpoint. The `container` block alone
-does not activate a container — the test class needs `@EnableTestS3`.
+does not activate a container — the test class needs `@EnableTestS3`. Without a `container` block,
+a connection with `host` set is external, and one without `host` is containerized.
 
 ### Presets
 
@@ -97,8 +100,7 @@ The `container` block inherits the common container settings:
 | `env`                       | Environment variables; override preset variables                                                                |
 | `label`                     | Docker labels for the container                                                                                 |
 | `attach-container-log`      | Attach the container log to the test log                                                                        |
-| `faketime`                  | Mock the container system clock (libfaketime) for `@MockJavaTime`                                               |
-| `additional-ports`          | Additional exposed ports                                                                                        |
+| `faketime`                  | Mock the container system clock (libfaketime) for `@MockJavaTime`; incompatible with `reuse-container`          |
 | `mount-volumes`             | Mounted volumes                                                                                                 |
 | `files-to-include`          | Files copied into the container                                                                                 |
 | `tmp-fs`                    | tmpfs settings                                                                                                  |
@@ -123,8 +125,8 @@ The `container` block inherits the common container settings:
 an error. An explicitly configured readiness check overrides the preset check.
 
 The MinIO preset receives the command `server <directory>`, and credentials and region are passed
-through the preset environment variables. If `access-key` and `secret-key` are not set, the standard
-MinIO values are used; setting them explicitly is recommended for predictable access.
+through the preset environment variables. If `access-key` and `secret-key` are not set, the module
+defaults are used; setting them explicitly is recommended for predictable access.
 
 External Endpoint
 -----------------
@@ -158,8 +160,8 @@ integration:
 | `region`     | String  | Region sent by the client                       | `us-east-1` |
 | `secure`     | Boolean | Use TLS for the framework client                | `false`     |
 
-An external connection is validated at startup: without `host` or credentials the context fails
-with a descriptive error, and declared buckets are created if they do not exist yet.
+An external connection is validated by the pre-Spring probe: without `host` or credentials the run
+fails with a descriptive error, and declared buckets are created if they do not exist yet.
 
 Buckets
 -------
@@ -298,10 +300,10 @@ ready-made bean as is, and a class referenced by FQCN is created by Spring witho
 configuration. `binary-envelope` applies to any source, including `bean-ref` and FQCN.
 
 A codec configured by FQCN is instantiated once per direction. Such a codec must be stateless; use
-`bean-ref` for a stateful codec. S3 resolves codecs with the standard serde context; a codec with a
-custom context must support context-free calls. See
-[Serde and Content Types](Serde-and-Content-Types.md) and [Extensibility](Extensibility.md) for
-details.
+`bean-ref` for a stateful codec. S3 calls the codec with the standard `TestSerdeContext`: declare
+the codec as `SerdeCodec<Object, TestSerdeContext>`. A codec with its own context type is not
+supported in S3. See [Serde and Content Types](Serde-and-Content-Types.md) and
+[Extensibility](Extensibility.md) for details.
 
 Prefetch
 --------

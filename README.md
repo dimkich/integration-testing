@@ -10,7 +10,7 @@ asynchronous processing.
 
 - **Declarative scenarios**: a `Container` → `Case` → `Part` hierarchy, with steps as bean/method
   calls or inbound messages.
-- **Storage tracking and diff** for PostgreSQL, Redis, ZooKeeper, S3 and Kafka: only changed data is
+- **Storage tracking and diff** for PostgreSQL, Redis, ZooKeeper and S3: only changed data is
   compared.
 - **Wait-Completion**: five strategies for waiting until asynchronous work finishes.
 - **Time control**: `@MockJavaTime` for the Java Time API across the JVM.
@@ -26,14 +26,12 @@ asynchronous processing.
 ## Compatibility
 
 Supported Spring Boot lines: 3.0.X, 3.1.X, 3.2.X, 3.3.X, 3.4.X, 3.5.X, 4.0.X, 4.1.X and 4.2.X.
-The artifact is built against Spring Boot 3.1.12 and works on every line above; Testcontainers is
-managed by the Spring Boot line, so no dependency version pins are required. Spring Cloud is not a
-dependency.
+Testcontainers is managed by the Spring Boot line, so no dependency version pins are required.
 
 Containers are declared in the ordinary local Spring Boot configuration (`application*.yml`,
-local `spring.config.import`, test properties). A pre-Spring probe starts them before the
-application context, so remote config sources such as Vault or a config server can already use
-their endpoints. Bootstrap configuration and `bootstrap.yml` are not supported.
+local `spring.config.import`, test properties). They start before the application context, so
+remote config sources such as Vault or a config server can already use their endpoints. Bootstrap
+configuration and `bootstrap.yml` are not supported.
 
 ## Modules
 

@@ -98,7 +98,8 @@ public class PlainTextValueDeserializer
 --------------
 
 Заголовки — тоже конвертеры: сериализатор `TestSerdeConverter<MultiValueMap<String, Object>, Headers,
-TestSerdeContext>`, десериализатор — обратный.
+TestSerdeContext>`, десериализатор — `TestSerdeConverter<Headers, MultiValueMap<String, Object>,
+TestSerdeContext>`.
 
 ```java
 package com.example.kafka;
@@ -148,11 +149,11 @@ headers:
 доступен под своим именем и в настройке целиком, и в частях. Примеры:
 `io.github.dimkich.integration.testing.serde.providers.JsonSerializerFactory` /
 `JsonDeserializerFactory`, `StringSerializerFactory` / `StringDeserializerFactory`.
-Бинарная сторона такого конвертера — `ByteBuffer`; на границе с Kafka она превращается в
-`byte[]` нативным сериализатором записи.
+Бинарная сторона такого конвертера — `ByteBuffer`; у клиента Kafka она превращается в `byte[]`.
 
-В Kafka провайдер можно указывать и в настройке целиком, и в частях. Провайдеры, созданные для
-заголовков, не должны зависеть от контекста сообщения — иначе при старте будет ошибка с подсказкой.
+В Kafka провайдер можно указывать и в настройке целиком, и в частях. Провайдеры для заголовков
+получают контекст `TestSerdeContext`: провайдер с контекстом `KafkaSerdeContext` для `headers` не
+подходит, и для такого `headers` возникает ошибка `No converter for [...]` при первом использовании.
 
 Дополнительные свойства Kafka-клиента
 -------------------------------------

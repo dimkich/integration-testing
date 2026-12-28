@@ -98,7 +98,8 @@ Custom headers
 --------------
 
 Headers are converters too: the serializer is `TestSerdeConverter<MultiValueMap<String, Object>,
-Headers, TestSerdeContext>`, the deserializer is the reverse direction.
+Headers, TestSerdeContext>`, the deserializer is `TestSerdeConverter<Headers, MultiValueMap<String,
+Object>, TestSerdeContext>`.
 
 ```java
 package com.example.kafka;
@@ -148,11 +149,12 @@ A format provider is a shared extension point of the serde core: a factory that 
 available under its name both in a whole-record config and in parts. Examples:
 `io.github.dimkich.integration.testing.serde.providers.JsonSerializerFactory` /
 `JsonDeserializerFactory`, `StringSerializerFactory` / `StringDeserializerFactory`.
-The binary side of such a converter is `ByteBuffer`; at the Kafka boundary it becomes `byte[]`
-inside the native record serializer.
+The binary side of such a converter is `ByteBuffer`; at the Kafka client boundary it becomes
+`byte[]`.
 
-In Kafka a provider can be used both in a whole-record config and in parts. Providers created for
-headers must not depend on message context — otherwise startup fails with a hint.
+In Kafka a provider can be used both in a whole-record config and in parts. Header providers
+receive the `TestSerdeContext` context: a provider declared for `KafkaSerdeContext` does not match
+`headers`, and such `headers` fail with `No converter for [...]` on first use.
 
 Extra Kafka client properties
 -----------------------------

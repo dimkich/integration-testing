@@ -9,9 +9,10 @@ The framework uses a single DSL (domain-specific language) to describe instrumen
 * **`await`** — *what to do* when waiting for a future-like object (`@FutureLikeAwait`);
 * **`size`** — *how to count* remaining work for services with internal queues (`@QueueLikeAwait`).
 
-Expressions use Java-like syntax and are **compiled lazily by the Janino engine**: on first use (class load or first
-call), after which the result is cached. A syntax or type error is detected during instrumentation setup — that is, at
-test startup — and results in an exception with a detailed compiler message.
+Expressions use Java-like syntax and are compiled by the Janino engine. `pointcut`, `startPointcut` and `endPointcut`
+are compiled right away during instrumentation setup, so an error in them fails at test startup. `when`, `startWhen`,
+`endWhen`, `await` and `size` are compiled lazily on first firing, so an error in them surfaces only on the first call
+of an instrumented method. A compiled expression is cached.
 
 ## Contexts and variables
 
@@ -26,15 +27,17 @@ Full function references: [`t` and `m`](#pointcut-variables-t-and-m), [`o` and `
 
 ## Expression syntax
 
-* Regular Java constructs are supported: `&&`, `||`, `!`, comparisons, arithmetic, the ternary operator, `if`, `for`,
-  `instanceof`, casts, and static method calls (for example, `java.lang.Math.max(o.asInt(), 100)`).
+* Regular Java constructs are supported: `&&`, `||`, `!`, comparisons, arithmetic, the ternary operator, `instanceof`,
+  casts, and static method calls (for example, `java.lang.Math.max(o.asInt(), 100)`).
+* In `when`, `pointcut` and `size` the expression must produce a value. Blocks `{ ... }` and several statements
+  (`if`, `for`) are only allowed in `await`.
 * String literals may use single quotes (`'com.example.Service'`) or double quotes (`"com.example.Service"`); inside
   single quotes, escape with `\'`.
 * Classes are referenced with a `.class` literal: `o.isSameClass(com.example.Worker.class)`,
   `a.arg(0).isInstance(int.class)`.
 * Caching: identical expression text is compiled once and reused by every annotation.
 * A compilation error (a typo, a missing method, a wrong type) is an `IllegalArgumentException` carrying the Janino
-  message, thrown during instrumentation setup rather than at call time.
+  message. In `pointcut` it is thrown during instrumentation setup; in `when`/`await`/`size` — on first firing.
 
 ---
 
@@ -77,8 +80,10 @@ Full function references: [`t` and `m`](#pointcut-variables-t-and-m), [`o` and `
 ### The empty filter rule (important!)
 
 If a `pointcut` describes only a class and contains **no method condition** (`m.*`), **all** methods of that class are
-instrumented (and, for an enter hook, all constructors as well). This is convenient for debugging but adds CPU overhead
-and a stream of events. Always narrow the method down: `m.name(...)`, `m.isConstructor()`, `m.ann(...)`.
+instrumented, and for `@OnMethodEnter` all constructors as well. `@OnMethodExit` always excludes constructors (it adds
+`m.isMethod()` to the pointcut), so `m.isConstructor()` there selects nothing. This is convenient for debugging but
+adds CPU overhead and a stream of events. Always narrow the method down: `m.name(...)`, `m.isConstructor()`,
+`m.ann(...)`.
 
 > **Note for `@QueueLikeAwait`:** without a method filter, every method of the type is instrumented, so constructors are
 > usually targeted explicitly: `m.isConstructor()`.
@@ -183,8 +188,8 @@ See [Wait-Completion](wait-completion.md) for the strategies themselves.
   in `await`/`size` it occurs while waiting. Validate types with `isInstance(...)`/`isSameClass(...)`.
 * **`null` values:** `o.field('x').asString()` returns `null` when the field is empty; the next method call on `null`
   throws. Use `isNull()`.
-* **A compilation error** is not deferred to runtime: it fails during instrumentation setup with the Janino message
-  pointing at the problem.
+* **A compilation error** in a `pointcut` fails at test startup with the Janino message pointing at the problem. In
+  `when`, `await` and `size` the error surfaces on first firing — the exception is thrown on an application thread.
 
 ## Recommendations
 

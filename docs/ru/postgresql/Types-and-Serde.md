@@ -25,7 +25,7 @@
 | `date`                                                   | `LocalDate`                               |
 | `time`                                                   | `LocalTime`                               |
 | `timestamp`                                              | `LocalDateTime`                           |
-| `timestamptz`                                            | `LocalDateTime` в зоне теста              |
+| `timestamptz`                                            | `LocalDateTime` в зоне `DateTimeInit`     |
 | `timetz`                                                 | `OffsetTime`                              |
 | `json`, `jsonb`                                          | объект, массив или скаляр                 |
 | `hstore`                                                 | `Map`                                     |
@@ -44,22 +44,25 @@
 
 ### Время
 
-`timestamptz` приводится к зоне, которую использует `@MockJavaTime`, либо к UTC, если время не
-мокается. В XML значение имеет тип `LocalDateTime`:
+`timestamptz` приводится к зоне из `<init type="DateTimeInit">`, либо к UTC, если время в тесте
+не задано. В XML значение имеет тип `LocalDateTime`:
 
 ```xml
 <ts_tz type="LocalDateTime">2026-01-01T10:15:30.123456</ts_tz>
 ```
 
-`timetz` сохраняет смещение и имеет тип `OffsetTime`. В DBUnit-фикстурах время лучше задавать с
-явным смещением.
+`timetz` сохраняет смещение и имеет тип `OffsetTime` (`+04` приводится к `+04:00`). В DBUnit-фикстурах
+`timestamptz` без смещения читается в таймзоне JVM; для `timestamptz` и `timetz` указывайте смещение
+явно (`2026-01-01 10:15:30+03:00`, `10:15:30+03:00`): `timetz` без смещения загрузить нельзя.
+Значения `infinity` и `-infinity` остаются строками.
 
 ### JSON и JSONB
 
 `json`/`jsonb` разбираются Jackson-ом. Объект становится map, массив — списком, скаляр — обычным
-значением. Числа с плавающей точкой разбираются как `BigDecimal`.
+значением: целые числа — `Integer`/`Long`, дробные — `BigDecimal`.
 
-Если нужен конкретный DTO, укажите `target-class`:
+Если нужен конкретный DTO, укажите `target-class`: значения собираются в этот класс, и типы чисел
+определяются полями DTO:
 
 ```yaml
 columns:
@@ -126,7 +129,7 @@ columns:
 Пустой массив байт выглядит как пустой тег:
 
 ```xml
-<bin type="byte[]"></bin>
+<bin type="byte[]"/>
 ```
 
 Модуль ожидает стандартный `bytea_output = 'hex'`. При escape-формате значение не декодируется:
@@ -155,13 +158,14 @@ integration:
               binary-envelope: "{VER(1)}{LEN(INT, BE)}{CONTENT}"
 ```
 
-Способы задать источник:
+Способы задать источник (взаимоисключающие):
 
 * `type` без точки — имя зарегистрированного провайдера, например `my-normalizer`;
 * `type` с точкой — полное имя класса;
 * `bean-ref` — имя готового Spring-бина.
 
-Поля `target-class` и `object-mapper-ref` работают с Jackson-провайдерами (`json`, `xml`, `yaml`).
+Поля `target-class` и `object-mapper-ref` работают с Jackson-провайдерами (`json`, `xml`, `yaml`) и
+только с именованным провайдером в `type`: с `bean-ref` или полным именем класса они недопустимы.
 `binary-envelope` накладывается поверх выбранного источника; формат описан в
 [бинарных упаковках](../serde/Binary-Envelopes.md).
 
@@ -196,7 +200,7 @@ public class PointSerdeProvider implements TestSerdeProviderFactory<ByteBuffer, 
 }
 ```
 
-Если роль не нужна, можно объявить `ComponentRole` — как в общих примерах
+Если тип PostgreSQL в `create` не нужен, объявите роль `ComponentRole` — как в общих примерах
 [расширяемости Serde](../serde/Extensibility.md). В `PostgresColumnSerdeContext` доступны имя таблицы,
 имя колонки, SQL-тип и зона времени.
 
@@ -204,6 +208,8 @@ public class PointSerdeProvider implements TestSerdeProviderFactory<ByteBuffer, 
 
 Если для колонки настроен свой конвертер, он считается авторитетным: встроенный конвертер не
 подставляется как fallback. Если кастомный конвертер вернул `null`, значение считается `null`.
+Запись `columns`, где заданы только `ignore` или `excludedFields`, переопределением не считается:
+колонка использует встроенный конвертер.
 
 Если конвертация падает, сообщение содержит таблицу, колонку и SQL-тип:
 
@@ -216,8 +222,9 @@ Failed to convert PostgreSQL column public.events.payload of type jsonb
 ## Исключения и serde
 
 `ignore: true` исключает колонку из diff ещё до конвертации. `excludedFields` применяется после
-конвертации и удаляет только указанные вложенные поля. Аудит и откат при этом используют полное
-значение.
+конвертации и убирает только указанные вложенные поля: в мапах ключ удаляется, у DTO-объектов поле
+становится `null`. Аудит и откат при этом используют полное значение. Колонки первичного ключа
+нельзя исключать ни тем, ни другим способом — подготовка metadata завершится ошибкой.
 
 ---
 [← На главную](../README.md)

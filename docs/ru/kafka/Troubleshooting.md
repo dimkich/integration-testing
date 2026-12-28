@@ -37,11 +37,13 @@ integration:
 
 ### Причина 3: сообщение осталось в открытой транзакции
 
-Приложение отправило сообщение в транзакции, но не закоммитило её. В режиме по умолчанию такие
-сообщения намеренно не считаются обработанными.
+Приложение отправило сообщение в транзакции, но не закоммитило её. В `inflight = false` (Admin API)
+такие сообщения видны брокеру как незакоммиченные: end offset растёт, а закоммиченного offset'а нет,
+поэтому лаг держится. В `inflight = true` (по умолчанию) сообщение открытой транзакции вообще не
+учитывается — лаг по нему не ждётся.
 
 **Решение:** проверьте логику транзакций в приложении; для диагностики временно используйте
-`@EnableTestKafka(inflight = false)` — режим Admin API покажет, что видит брокер.
+`@EnableTestKafka(inflight = false)` — режим Admin API покажет такие сообщения как лаг.
 
 ### Причина 4: SUT ещё не стартовал
 
@@ -69,7 +71,7 @@ integration:
 В Kafka в тексте ошибки дополнительно указывается путь до настройки:
 
 ```text
-Invalid serializer config at connection[kafka1].topics[order-in]: Both 'beanRef' and 'type' are set on the same serde config. ...
+Invalid serde config at connection[kafka1].topics[order-in].serializer.value: Both 'beanRef' and 'type' are set on the same serde config. ...
 ```
 
 Полная таблица допустимых комбинаций — в [Конфигурации](Configuration.md). Если в `serializer`
@@ -92,6 +94,13 @@ Connection [kafka1] must have bootstrap-servers configured or declare a containe
 У подключения не заполнен `bootstrap-servers`. Адрес обязателен — без него фреймворк не создаст
 клиентов.
 
+Если подключение внешнее (`container.enabled: false`), ошибка приходит раньше — на probe до старта
+Spring, с другим текстом:
+
+```text
+Kafka connection 'kafka1' has no bootstrap-servers: set integration.testing.kafka.connections.kafka1.bootstrap-servers or declare a container
+```
+
 ### Решение
 
 Объявите контейнер в `application.yml` и пометьте тест `@EnableTestKafka` — адрес опубликуется сам:
@@ -103,6 +112,11 @@ integration:
       connections:
         kafka1:
 ```
+
+Пустая запись `kafka1:` работает только вместе с `@EnableTestKafka`: контейнер стартует только у
+таких тестов, и адрес публикуется при их запуске. Если Kafka-контекст поднят без старта контейнера
+(например, `KafkaConfig` импортирован без `@EnableTestKafka`), адрес не публикуется, и сборка
+контекста падает с ошибкой выше.
 
 Или задайте внешний адрес в `application.yml`:
 
@@ -121,12 +135,14 @@ integration:
 ### Симптомы
 
 `${integration.testing.kafka.connections.kafka1.bootstrap-servers}` не резолвится, контейнера нет
-в `docker ps`, хотя подключение объявлено в `application-test.yml`.
+в `docker ps`, хотя подключение объявлено в `application-test.yml` (и профиль `test` активен).
 
 ### Причина
 
 Контейнеры поднимаются только для тестов, помеченных `@EnableTestKafka`. Наличия настроек
 подключения в `application.yml` недостаточно: конфигурация сама по себе контейнер не активирует.
+Профильные файлы читаются только при активном профиле (`spring.profiles.active=test` или
+`@ActiveProfiles("test")`).
 
 ### Решение
 
@@ -141,9 +157,9 @@ integration:
 
 ### Причина
 
-Kafka-контекст собран раньше, чем JUnit-расширение фреймворка успело активировать свои плагины.
-Обычно это признак того, что тест запущен без `@EnableTestKafka` (или с несовместимым порядком
-расширений).
+Kafka-контекст собран раньше, чем JUnit-расширение фреймворка (`JunitExtension`) успело
+активировать свои плагины. Обычно это признак несовместимого порядка JUnit-расширений: контекст с
+`KafkaConfig` собирается до `JunitExtension.beforeAll`.
 
 ### Решение
 
@@ -210,8 +226,9 @@ Kafka-контекст собран раньше, чем JUnit-расширен�
 
 ### Причина
 
-`deserializer` топика не соответствует формату данных, которые отправляет приложение, или не указан
-`target-class`.
+`deserializer` топика не соответствует формату данных, которые отправляет приложение. У `json`/`xml`
+без `target-class` значение читается в `Map`/`List`, а не в DTO; `spring-json`/`spring-xml` без
+заголовков типа и без `target-class` падает с `No type information in headers and no default type provided`.
 
 ### Решение
 

@@ -1,5 +1,7 @@
 # Web module
 
+[Russian version](../../ru/web/README.md)
+
 The module starts embedded HTTP servers for tests. Through them an application can be exercised
 over a real loopback network: HTTP requests, Server-Sent Events and WebSocket.
 
@@ -57,8 +59,8 @@ external:
 @EnableTestWeb(
         openApis = {
                 @EnableTestWeb.OpenApi(
-                        apiClass = MarketDataApi.class,
-                        beanName = "marketData",
+                        apiClass = OrderApi.class,
+                        beanName = "orderApi",
                         basePath = "http://localhost:${local.server.port}/api/v2",
                         errorResponseClass = ApiErrorDto.class)
         },
@@ -128,8 +130,8 @@ The setting applies to HTTP exchange:
 
 Header names are matched case-insensitively; `body` values are dot-separated field paths. Response
 headers are serialized in an order that does not depend on the transport, so `MOCK` and a real
-server produce the same result. For responses with an error status the headers are cleaned; the
-exception body is not filtered.
+server produce the same result. Headers are cleaned in every response, including responses with an
+error status (in the exception they are already cleaned); the exception body is not filtered.
 
 Settings are inherited from `integration.testing.web` to a server, an endpoint and a method
 override. Sets are merged, so a narrower level only adds exclusions:
@@ -150,8 +152,8 @@ integration:
                     body: [updatedAt]
 ```
 
-Endpoint and method exclusions apply to HTTP mock servers; global settings apply to all web clients
-and mock servers. An external `RestTemplate` passed through `restTemplateBeanName` is configured by
+Server, endpoint and method exclusions apply to HTTP mock servers; global settings apply to all web
+clients and mock servers. An external `RestTemplate` passed through `restTemplateBeanName` is configured by
 the test itself.
 
 ### Clients to the application: `@EnableTestWeb.HttpClient`
@@ -255,7 +257,8 @@ TestHttpClientMapperCustomizer mapperCustomizer() {
 SSE and WebSocket connections are declared by init elements and described by ordinary requests:
 
 ```xml
-<init type="SseConnect" connection="events">
+<init type="SseConnect">
+    <connection>events</connection>
     <request>
         <url>/event/subscribe</url>
         <method>GET</method>
@@ -263,7 +266,9 @@ SSE and WebSocket connections are declared by init elements and described by ord
     <dataType>EventDto</dataType>
 </init>
 
-<init type="WebSocketConnect" client="admin" connection="chat">
+<init type="WebSocketConnect">
+    <connection>chat</connection>
+    <client>admin</client>
     <request>
         <url>/ws/chat</url>
         <method>GET</method>
@@ -272,8 +277,8 @@ SSE and WebSocket connections are declared by init elements and described by ord
 </init>
 ```
 
-The `client` attribute selects the client that opens the connection. It can be omitted only when a
-single client is declared; with several clients an init without the attribute fails and lists the
+The `<client>` element selects the client that opens the connection. It can be omitted only when a
+single client is declared; with several clients an init without the element fails and lists the
 available names. When `connection` is omitted, the name `default` is used. An init without
 `request` does not open a connection: with `connection` it closes only that connection, and without
 `connection` it closes all connections of the transport (`<init type="SseConnect"/>` or
@@ -320,8 +325,7 @@ response.
 
 A repeated init with the same `connection` and the same `client` closes the previous connection and
 opens a new one. The same connection name for another client is an error: always for SSE, and for
-WebSocket while the connection is open. A declaration without `request` closes one named connection
-when `connection` is specified, or all connections of the transport when it is omitted.
+WebSocket while the connection is open.
 
 Open connections are kept in the initialization state. A declaration in a container applies to the
 whole subtree, in a `Case` it applies to all its `Part` elements, and in a `Part` it accumulates
@@ -345,8 +349,8 @@ comparison.
 resolved through the registered test types, so short names (`EventDto`, `ChatMessage`) are accepted.
 Without `dataType` SSE data stays a string and WebSocket frames stay a string or `byte[]`.
 
-Client connection names must not clash with mock server names: the `connection` attribute is used
-by both.
+Client connection names must not clash with mock server names: the `connection` name is used by
+both.
 
 Client settings are configured with properties (the example shows the defaults):
 
@@ -365,8 +369,6 @@ integration:
 `request-timeout` limits an ordinary HTTP request, `connect-timeout` limits an SSE subscription,
 the WebSocket handshake and sending a WebSocket frame, and `delivery-timeout` limits waiting for
 events and frames written by the application, including the handling of frames sent by the test.
-A connection declaration can override `connect-timeout` with its own `connectTimeout` element; see
-the init elements above.
 
 `first-frame-timeout` limits the wait for WebSocket readiness after the handshake. For Spring
 WebSocket the client waits until the application has completed connection setup and sent the initial
@@ -477,8 +479,9 @@ For a response the format is derived from the `Content-Type` of the stub respons
 `response.type` is not set. If the response has a body and neither `response.type` nor a recognized
 `Content-Type` is set, the server finishes the request with `500`.
 
-`json`, `xml` and `yaml` work without a separate mapper bean: a standard mapper is created on
-first use. A custom mapper can be provided through `object-mapper-ref`.
+`json`, `xml` and `yaml` work without an explicit bean: when `object-mapper-ref` is not set, the
+single bean of the required type (`ObjectMapper`, `XmlMapper`, `YAMLMapper`) is used, and when it is
+absent a standard mapper is created; if several beans exist, specify `object-mapper-ref`.
 
 ### form-urlencoded
 
@@ -581,9 +584,6 @@ define both `fault` and `status`/`headers`/`body`.
 </webStubCall>
 ```
 
-Omitted parts of `<request>` already act as wildcards: an omitted field is not checked, and
-`anyArgs="true"` ignores the whole `<request>`.
-
 When no stub matches, the mock server returns `404`. HTTP requests to the mock server are not
 published as outbound messages: the application response and its state are checked instead.
 
@@ -638,9 +638,9 @@ database, Kafka and Redis. `@MethodPairAwait` for the "sent/processed" pair is n
 <inboundMessage type="Sse" connection="default" url="/api/stream/quotes">
     <event>quote</event>
     <id>1</id>
-    <data type="Quote">
-        <symbol>BTCUSD</symbol>
-        <price type="BigDecimal">100.00</price>
+    <data type="OrderEvent">
+        <id>order-1</id>
+        <amount type="BigDecimal">100.00</amount>
     </data>
 </inboundMessage>
 ```

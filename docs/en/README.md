@@ -25,13 +25,13 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
 * **[Test Initialization](Initialization.md)** — Environment setup: Time, DB, Caches, and Stubs.
 * **[Storage Changes](Storage-Diff.md)** — `<diff>`, operations, keys and updating expectations.
 
-### Serialization (Serde)
+### Serde
 
 * **[Serde Overview](serde/README.md)** — Source selection, `target-class`/`object-mapper-ref`, core providers,
   settings inheritance, diagnostics.
 * **[Binary Envelopes](serde/Binary-Envelopes.md)** — Envelope structure,
   tags `{CONTENT}`, `{LEN}`, `{VER}`, `{TS}`, `{CRC32}`, `{FIX}`, `{STR}`, examples for Redis,
-  Kafka and S3.
+  Kafka.
 * **[Serde Extensibility](serde/Extensibility.md)** — Custom formats (`TestSerdeProviderFactory`), converter
   factories (`TestSerdeConverterFactory`),
   adapters (`TestSerdeAdapter`), decorators (`TestSerdeDecoratorFactory`), `BinarySegment` tags.
@@ -94,7 +94,7 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
   `ignore`/`ignore-inbound`, `excluded-fields`.
 * **[Records & Headers](kafka/Records-and-Headers.md)** — `<inboundMessage>`/`<outboundMessage>`, headers,
   tombstones, deserialization errors.
-* **[Serialization (Serde in Kafka)](kafka/Serde.md)** — Whole-record and per-part setup,
+* **[Serde in Kafka](kafka/Serde.md)** — Whole-record and per-part setup,
   `spring-json`/`spring-xml`, type-info headers; shared rules are in the [Serde overview](serde/README.md).
 * **[In-Flight & Lag](kafka/In-Flight-and-Lag.md)** — Waiting for processing, two modes, timeouts, Cold Start,
   transactions.
@@ -111,7 +111,7 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
 
 ### Tools & Integration
 
-* **[IntelliJ IDEA Integration](IDEA-Plugin.md)** — **(New!)** Manage tests via the IDEA Plugin, Visual Diff tool, and
+* **[IntelliJ IDEA Integration](IDEA-Plugin.md)** — Manage tests via the IDEA Plugin, Visual Diff tool, and
   Live Coding mode.
 * **[Stubs in Integration Tests](Stubs.md)** — Using `@StubBean`, `@StubConstruction`, and `@StubStaticMethods`.
 * **[Time Mocking](MockJavaTime.md)** — Deterministic time control with `@MockJavaTime`.
@@ -122,7 +122,8 @@ with full control over the environment (Database, Time, Stubs, and Asynchrony).
 
 ### Advanced Features
 
-* **[Wait-Completion System](wait-completion.md)** — Handling asynchrony in reactive and event-driven stacks.
+* **[Expression DSL](Expression-DSL.md)** — `pointcut`, `when`, `await`, `size`: syntax and function reference.
+* **[Wait-Completion System](wait-completion.md)** — Waiting for asynchronous work to finish.
 * **[Diff Extensibility](Storage-Diff-Extensibility.md)** — Custom presenters and renderers for `<diff>`.
 * **[Method Hooks](Method-Hooks.md)** — `@OnMethodEnter`/`@OnMethodExit`: observe and inject behavior into application
   methods.

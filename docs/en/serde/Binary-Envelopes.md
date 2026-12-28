@@ -20,7 +20,7 @@ envelope structure directly in the configuration using a simple text template in
 Common case: Redisson
 ---------------------
 
-By default, many Redisson codecs append 8 empty filler bytes and an 8-byte Little-Endian length to
+By default, many Redisson codecs prepend 8 empty filler bytes and an 8-byte Little-Endian length to
 the value. The template for such a value:
 
 ```yaml
@@ -29,7 +29,7 @@ value:
   binary-envelope: "{FIX(8, 0)}{LEN(LONG, LE)}{CONTENT}"
 ```
 
-The full example with a key codec is in [Examples](#practical-configuration-examples) below.
+The full example is in [Examples](#practical-configuration-examples) below.
 
 Which envelope do I need? Ask the developers
 --------------------------------------------
@@ -60,10 +60,16 @@ serializer. The framework converts the source to the required form and wraps it.
 * **Kafka** — on the `key`/`value` record parts. Any source that resolves to a core
   serializer works: a core provider (`type: json`) or a native Kafka `Serializer`/`Deserializer`
   (FQCN `type` or `bean-ref`). `binary-envelope` is not supported for `headers`: headers are
-  serialized per value.
-* **S3** — on a connection `content` or a `keys` pattern. A pattern may set only
-  `binary-envelope` and inherit the source from `content`; the envelope also works for non-UTF-8
-  text.
+  serialized per value. It cannot be set on a whole record (`serializer`/`deserializer`): set it on
+  `key`/`value` instead.
+* **S3** — on a connection `content` or a `keys` pattern. A pattern may set its own source too; if
+  it sets only `binary-envelope`, the source and the other fields are inherited from `content`
+  (global or connection). The envelope also works for non-UTF-8 text.
+* **PostgreSQL** — on a column in `columns`.
+* **ZooKeeper** — on a path schema or `default-schema`. Fields not set in a path schema are
+  inherited from the connection `default-schema` and the global schema, so a schema may set only
+  `binary-envelope`.
+* **Web** — on `request`/`response` of an HTTP endpoint or a WebSocket.
 
 Binary Envelope Structure
 --------------------------
@@ -130,6 +136,8 @@ Built-in Tag Reference
 Marks the location of the main value.
 
 * Parameters: None.
+* The payload length comes from `{LEN}`. When the template has no `{LEN}`, the payload takes all
+  the bytes up to the footer (minus the fixed length of the segments after `{CONTENT}`).
 * When a corrupted or truncated frame is read (a negative length or a length exceeding the
   remaining bytes), a `RuntimeException` is thrown with the message
   `Corrupted frame: invalid payload length <length>`.
@@ -159,8 +167,9 @@ Writes a fixed version byte and validates it during reading.
 
 ### Timestamp: `{TS}`
 
-Writes the current test execution time in milliseconds (Unix Timestamp). During reading,
-these bytes are simply skipped.
+Writes the current test execution time in milliseconds (Unix Timestamp). The time comes from the
+test clock: it is overridden by `<init type="DateTimeInit">`. During reading, these bytes are
+simply skipped.
 
 * Parameters:
     * `type` (required): Data type for the timestamp (usually `LONG`).
@@ -198,11 +207,12 @@ Embeds text markers in UTF-8 encoding.
   reading, verifies that they match.
     * Example: `{STR(PING)}` writes 4 bytes: `PING` in ASCII.
 * **Option 2 (Length-prefixed string):** `{STR(text, type, order)}` — writes the string
-  length first, then the string itself. On read, verifies that the string read matches the
-  configured one.
+  length in UTF-8 bytes first, then the string itself. On read, verifies that the string read
+  matches the configured one.
     * Example: `{STR("Hello", INT, BE)}` writes 4 bytes of length (5) then 5 bytes of text.
-* **Quote escaping:** If the text contains commas, parentheses, or quotes, wrap it in single
-  `'` or double `"` quotes. Inside double quotes, escape inner quotes with `\"`.
+* **Quotes and escaping:** If the text contains spaces, commas, parentheses, or quotes, wrap it in
+  single `'` or double `"` quotes. Inside quotes a backslash escapes the next character: `\"`,
+  `\'`, `\\`.
     * Examples: `{STR('Hello, World')}`, `{STR("He said \"Hi\"")}`.
 
 Creating Custom Binary Tags
@@ -270,8 +280,8 @@ schemas:
 
 ### Example 3: Envelope in Kafka
 
-The envelope can be applied to a record part or to a whole-record config whose source resolves to a
-core serializer:
+The envelope is applied to a `key`/`value` record part whose source resolves to a core serializer.
+It cannot be set on a whole record (`serializer`/`deserializer`) — set it on `value`/`key`:
 
 ```yaml
 topics:

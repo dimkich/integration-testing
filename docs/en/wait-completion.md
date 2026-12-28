@@ -9,8 +9,8 @@ framework holds the test until that work is finished.
 ## Enabling
 
 The subsystem is always active whenever the framework is enabled; no separate property is needed.
-Wait annotations are placed on a test class that already enables the framework
-(`@IntegrationTesting` or a module annotation).
+Wait annotations are themselves meta-annotated with `@IntegrationTesting`, so on a class with
+`@SpringBootTest` no separate `@IntegrationTesting` is needed.
 
 ## Common attributes
 
@@ -25,6 +25,9 @@ when     = "o.isSameClass(com.app.CriticalProcessor.class)"
 The full syntax and the `t`, `m`, `o`, `a` functions are in [Expression DSL](Expression-DSL.md).
 Keep `pointcut` narrow: instrumenting every application method slows the tests down.
 
+For `@MethodPairAwait` the conditions are `startWhen` and `endWhen`; `@RedisKeyspaceEventsAwait`
+has no `when` attribute.
+
 ## Choosing a strategy
 
 | Situation in code                      | Strategy                    | When the task is considered complete     |
@@ -37,8 +40,9 @@ Keep `pointcut` narrow: instrumenting every application method slows the tests d
 
 ### `@FutureLikeAwait`
 
-For `CompletableFuture`, `Thread`, Apache MINA `IoFuture`, or a custom task class with a blocking
-method (`join()`, `get()`, `await()`).
+Suitable for `CompletableFuture`, `Thread`, Apache MINA `IoFuture` and custom task classes with a
+blocking method (`join()`, `get()`, `await()`): the type and the creating method are given in
+`pointcut`.
 
 ```java
 @FutureLikeAwait(
@@ -94,7 +98,9 @@ For a service that knows the size of its queue or pool.
 * `sizeFunction` — a `Function<Object, Integer>` class for complex counting; it needs a public
   no-args constructor.
 
-When `pointcut` has no method matcher, constructors of the matching type are instrumented.
+When `pointcut` has no method matcher, every method of the type is instrumented (see the empty
+filter rule in [Expression DSL](Expression-DSL.md)), so services are usually registered through a
+constructor: `m.isConstructor()`.
 
 ### `@RedisKeyspaceEventsAwait` (Redis module)
 
@@ -156,8 +162,8 @@ number of active tasks and a hint about what to check. For `@MethodPairAwait` th
 inconsistent `startWhen`/`endWhen` pair, for `@MethodCountingAwait` — a method that never exits, and
 for `@QueueLikeAwait` — a queue that never drains.
 
-`@FutureLikeAwait` and `@RedisKeyspaceEventsAwait` are not controlled by this property: Redis has
-its own `timeoutMs` in the annotation.
+`@FutureLikeAwait` is not controlled by this property: it waits in `await`/`awaitConsumer` without
+a timeout. `@RedisKeyspaceEventsAwait` has its own `timeoutMs` in the annotation.
 
 ## How it works
 
@@ -181,8 +187,7 @@ the same time and is not recreated between tests.
 A wait error (a Kafka timeout, a dead Redis replicator) is propagated to the test thread after the
 other strategies of the current step finish: no work from the previous test may stay on the shared
 pool. An interrupted test thread also waits for every task of the step to finish before the
-interruption is propagated and the interrupt flag is restored. The global test timeout is still not
-awaited.
+interruption is propagated and the interrupt flag is restored.
 
 ## Limitations
 

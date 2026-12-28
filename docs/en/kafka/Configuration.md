@@ -42,30 +42,30 @@ Complete parameter reference
 
 ### Global level (`integration.testing.kafka.*`)
 
-| Parameter                               | Type            | Default | Description                                                             |
-|-----------------------------------------|-----------------|---------|-------------------------------------------------------------------------|
-| `serializer`                            | Serde object    | not set | default serialization of messages the test sends                        |
-| `deserializer`                          | Serde object    | not set | default deserialization of captured messages                            |
-| `ignore`                                | boolean         | `false` | exclude topics from sniffer capture                                     |
-| `ignore-inbound`                        | boolean         | `true`  | hide messages sent by the test itself from assertions                   |
-| `excluded-fields`                       | list of strings | not set | fields excluded from message comparison                                 |
-| `lag-polling-interval-ms`               | long            | `5`     | pause between lag checks, ms                                            |
-| `lag-polling-timeout-ms`                | long            | `15000` | total time to wait for lag to clear, ms                                 |
-| `readiness-polling-interval-ms`         | long            | `100`   | pause between readiness checks of expected consumer groups, ms          |
-| `startup-stabilization-timeout-seconds` | long            | `30`    | time to wait for SUT readiness (sniffer + groups) before lag polling, s |
-| `connections`                           | map             | not set | broker connections                                                      |
+| Parameter                               | Type            | Default  | Description                                                             |
+|-----------------------------------------|-----------------|----------|-------------------------------------------------------------------------|
+| `serializer`                            | Serde object    | `string` | default serialization of messages the test sends                        |
+| `deserializer`                          | Serde object    | `string` | default deserialization of captured messages                            |
+| `ignore`                                | boolean         | `false`  | exclude topics from sniffer capture                                     |
+| `ignore-inbound`                        | boolean         | `true`   | hide messages sent by the test itself from assertions                   |
+| `excluded-fields`                       | list of strings | not set  | fields excluded from message comparison                                 |
+| `lag-polling-interval-ms`               | long            | `5`      | pause between lag checks, ms                                            |
+| `lag-polling-timeout-ms`                | long            | `15000`  | total time to wait for lag to clear, ms                                 |
+| `readiness-polling-interval-ms`         | long            | `100`    | pause between readiness checks of expected consumer groups, ms          |
+| `startup-stabilization-timeout-seconds` | long            | `30`     | time to wait for SUT readiness (sniffer + groups) before lag polling, s |
+| `connections`                           | map             | not set  | broker connections                                                      |
 
 ### Connection level (`integration.testing.kafka.connections.<NAME>.*`)
 
-| Parameter                                         | Type              | Default            | Description                                                                                              |
-|---------------------------------------------------|-------------------|--------------------|----------------------------------------------------------------------------------------------------------|
-| `bootstrap-servers`                               | string            | not set            | external broker address: `host:port` or a comma-separated list                                           |
-| `container`                                       | Container         | not set            | broker container settings; started for tests with `@EnableTestKafka` when `bootstrap-servers` is not set |
-| `properties`                                      | map               | `{}`               | extra Kafka client properties (`acks`, `security.protocol`, `sasl.*`, etc.)                              |
-| `topics`                                          | map               | not set            | topic settings; the key is a regular expression                                                          |
-| `expected-groups`                                 | list of strings   | not set            | SUT consumer groups awaited before a test and during the wait cycle                                      |
-| `serializer`, `deserializer`, `excluded-fields`   |                   |                    | inherited from the global level                                                                          |
-| `ignore`, `ignore-inbound`                        | boolean           | `false` / `true`   | not inherited: set the value at the connection or topic level                                            |
+| Parameter                                       | Type            | Default          | Description                                                                                              |
+|-------------------------------------------------|-----------------|------------------|----------------------------------------------------------------------------------------------------------|
+| `bootstrap-servers`                             | string          | not set          | broker address: `host:port` or a comma-separated list                                                    |
+| `container`                                     | Container       | not set          | broker container settings; started for tests with `@EnableTestKafka` when `bootstrap-servers` is not set |
+| `properties`                                    | map             | `{}`             | extra Kafka client properties (`acks`, `security.protocol`, `sasl.*`, etc.)                              |
+| `topics`                                        | map             | not set          | topic settings; the key is a regular expression                                                          |
+| `expected-groups`                               | list of strings | not set          | SUT consumer groups awaited before a test and during the wait cycle                                      |
+| `serializer`, `deserializer`, `excluded-fields` |                 |                  | inherited from the global level                                                                          |
+| `ignore`, `ignore-inbound`                      | boolean         | `false` / `true` | not inherited: set the value at the connection or topic level                                            |
 
 A connection without `bootstrap-servers` and without a `container` block starts its own broker
 container when the test is annotated with `@EnableTestKafka` (including through a meta-annotation).
@@ -104,12 +104,13 @@ belong to the serializer/deserializer/`Serde`, not to Kafka clients; use
 (validation error).
 
 The `spring-json` and `spring-xml` providers can be applied to individual parts as well: in
-`key`/`value` they work as Spring `JsonSerializer`/`JsonDeserializer` (`__KeyTypeId__` for the key),
+`key`/`value` they work as Spring `JsonSerializer`/`JsonDeserializer` (`__Key_TypeId__` for the key),
 and in `headers` as the Spring header mapper (`DefaultKafkaHeaderMapper`).
 
 For `spring-json`/`spring-xml` the `object-mapper-ref` field points to an `ObjectMapper`/`XmlMapper`
 bean. When the ref is not set, the single bean of the required type is used; if there is no such
-bean, a standard mapper is created, so a separate bean is optional.
+bean, a standard mapper is created, so a separate bean is optional. If several beans of the required
+type exist, startup fails with an error — specify `object-mapper-ref`.
 
 ### Allowed and forbidden combinations
 
@@ -118,7 +119,7 @@ bean, a standard mapper is created, so a separate bean is optional.
 | record-level `type`/`bean-ref`/`target-class`/`object-mapper-ref`             | base for all parts: merged into `key`/`value`/`headers`, a part overrides field by field |
 | `type: json` + `key`/`value`/`headers`                                        | allowed: the base is applied to every part, the configured parts override it             |
 | `key`/`value`/`headers` without a base                                        | allowed: the record is assembled from the components only                                |
-| `type` (provider) + `value`                                                   | allowed: the base fills the undefined part fields (e.g. `binary-envelope`)               |
+| `type` (provider) + `value`                                                   | allowed: the part gets the base, and its own fields (e.g. `binary-envelope`) are kept    |
 | `bean-ref` + `type` at one level                                              | forbidden: mutually exclusive ways to select the source                                  |
 | `bean-ref` or fully qualified class name + `target-class`/`object-mapper-ref` | forbidden: these fields are not applied to them                                          |
 | `properties` + `bean-ref`                                                     | forbidden: an existing bean is not reconfigured                                          |
@@ -128,7 +129,7 @@ bean, a standard mapper is created, so a separate bean is optional.
 An invalid combination fails at context startup, for example:
 
 ```text
-Invalid serializer config at connection[kafka1].topics[order-in]: Both 'beanRef' and 'type' are set on the same serde config. ...
+Invalid serde config at connection[kafka1].topics[order-in].serializer.value: Both 'beanRef' and 'type' are set on the same serde config. ...
 ```
 
 The message explains what conflicts and how to fix the configuration.
@@ -164,16 +165,15 @@ The `ignore` and `ignore-inbound` flags
 in `<outboundMessage>`. Sending messages to such a topic from the test still works — `<inboundMessage>`
 is unaffected.
 
-`ignore-inbound: true` (default) — captured messages that the test itself sent are excluded. This
-protects from "echo": if the application forwards or logs incoming messages, they will not show up in
-assertions. Set it to `false` for a "monitor" connection when you want the full stream, including what
-the test sent:
+`ignore-inbound: true` (default) — captured messages that the test itself sent are excluded: they
+are recognized by the record identity (topic, partition, offset). Set it to `false` for a "monitor"
+connection when you want the full stream, including what the test sent:
 
 ```yaml
 connections:
   kafka1:
-    ignoreInbound: false
-    excludedFields:
+    ignore-inbound: false
+    excluded-fields:
       - partition
       - offset
       - timestamp
@@ -189,12 +189,10 @@ excluded-fields:
   - partition
   - offset
   - timestamp
-  - headers.id
-  - headers.kafka_offset
 ```
 
-Technical fields are excluded most often: `partition`, `offset`, `timestamp` and Kafka service
-headers — they always differ and are not part of the test logic.
+Technical fields are excluded most often: `partition`, `offset`, `timestamp` — they always differ and
+are not part of the test logic. For headers, use nested paths, for example `headers.source`.
 
 Waiting for SUT readiness (`expected-groups`)
 ---------------------------------------------
@@ -208,8 +206,8 @@ assigned:
 connections:
   kafka1:
     expected-groups:
-      - fix-adapter.input.id
-      - fix-adapter.output.id
+      - order-processor.input.id
+      - order-processor.output.id
 ```
 
 How it works:
@@ -220,10 +218,12 @@ How it works:
 * every stabilization step (`awaitAndCheckActivity()`) first waits up to `startup-stabilization-timeout-seconds`
   for the sniffer assignment and for each expected group to become ready — live members holding
   assigned partitions ("running + assigned") — and, when groups are listed, for all known groups to
-  stop rebalancing. On timeout the test fails with
-  `Kafka wait completion timeout. expected consumer groups are not ready: ...`;
+  stop rebalancing. On timeout the test fails with a message of the form
+  `Kafka wait completion timeout. ...` that names what is not ready:
+  `expected consumer groups are not ready: ...` or
+  `sniffer is not assigned to all partitions, assigned: ...`;
 * only then the lag is awaited, up to `lag-polling-timeout-ms`. Readiness checks run no more often than
-  once per `readiness-polling-interval-ms`;
+  once per `max(readiness-polling-interval-ms, lag-polling-interval-ms)`;
 * an empty or missing list does not block: no expected group is required, so group readiness is not
   awaited at all — only the sniffer assignment and the lag are;
 * several connections to the same cluster join their lists.
@@ -266,16 +266,17 @@ The container publishes `integration.testing.kafka.connections.kafka1.bootstrap-
 application and the framework can both use that property. The startup mode is set by
 `container.mode`:
 
-* unset — auto-detected from the image: `apache/kafka*` and `confluentinc/cp-kafka` 8.x start KRaft,
-  `confluentinc/cp-kafka` 7.x starts ZooKeeper;
+* unset — auto-detected from the image: `apache/kafka*` and `confluentinc/cp-kafka` 8.x and above
+  start KRaft, `confluentinc/cp-kafka` 7.x and below start ZooKeeper;
 * `zookeeper` — embedded ZooKeeper and a ZooKeeper-based broker; the previous embedded Kafka
   behavior;
 * `kraft` — KRaft broker; supported by the `apache/kafka` and `confluentinc/cp-kafka` 8.x images;
 * `custom` — the image starts itself; `env`, `command` and `wait-log-message` are supplied by the
   user.
 
-When `mode` is not set and the image does not identify the architecture (`latest`, a digest or an
-unknown image), the container does not start: the error asks to set `mode`. The `custom` mode is
+When `mode` is not set and the image is not from the `apache/kafka` or `confluentinc/cp-kafka`
+families, or a `confluentinc/cp-kafka` tag has no major version (`latest`, a digest), the container
+does not start: the error asks to set `mode`. The `custom` mode is
 never selected automatically.
 
 Common container settings are inherited: `enabled`, `docker-image`, `command`, `env`,
@@ -317,8 +318,6 @@ integration:
             - partition
             - offset
             - timestamp
-            - headers.id
-            - headers.kafka_offset
           topics:
             "order-in":
               serializer:
@@ -337,7 +336,7 @@ integration:
                 trusted-packages: "*"
         monitor:
           bootstrap-servers: ${integration.testing.kafka.connections.kafka1.bootstrap-servers}
-          ignoreInbound: false
+          ignore-inbound: false
           excluded-fields:
             - partition
             - offset

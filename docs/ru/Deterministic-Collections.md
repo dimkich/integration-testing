@@ -1,5 +1,7 @@
 # Детерминированные коллекции — `@DeterministicCollections`
 
+[English version](../en/Deterministic-Collections.md)
+
 Аннотация для интеграционных тестов, которая делает порядок обхода коллекций предсказуемым.
 Она подменяет order-sensitive фабрики JDK и конструкторы `HashMap`/`HashSet` на их ordered-аналоги
 (`LinkedHashMap`/`LinkedHashSet`) прямо в байткоде классов приложения.
@@ -7,8 +9,9 @@
 ## Зачем это нужно
 
 Внутри JDK `Map.of`, `Map.ofEntries`, `Map.copyOf`, `Set.of`, `Set.copyOf` и
-`Collectors.toUnmodifiableMap/Set` используют `ImmutableCollections` с **random SALT на каждый
-запуск JVM**. Поэтому порядок обхода меняется от прогона к прогону даже для одинаковых аргументов:
+`Collectors.toUnmodifiableMap/Set` используют случайную соль (**SALT**), которая выбирается
+заново при каждом запуске JVM. Поэтому порядок обхода меняется от прогона к прогону даже для
+одинаковых аргументов:
 
 ```java
 Map.of("a", 1, "b", 2).keySet().forEach(System.out::println); // a, b или b, a
@@ -32,20 +35,21 @@ public class MyIntegrationTest {
 ```
 
 `value()` — обязательный список префиксов fully qualified имён классов/пакетов. Инструментируются
-только классы, чьё имя начинается с одного из префиксов.
+только классы, чьё имя начинается с одного из префиксов. Аннотация сама помечена
+`@IntegrationTesting`, поэтому отдельная `@IntegrationTesting` на классе не нужна.
 
 ## Что заменяется
 
 | JDK API                                        | Результат                        |
 |------------------------------------------------|----------------------------------|
-| `Map.of(...)`, `Map.ofEntries(...)`            | unmodifiable `LinkedHashMap`     |
-| `Map.copyOf(map)`                              | unmodifiable упорядоченная копия |
-| `Set.of(...)` (включая varargs)                | unmodifiable `LinkedHashSet`     |
-| `Set.copyOf(collection)`                       | unmodifiable упорядоченная копия |
+| `Map.of(...)`, `Map.ofEntries(...)`            | неизменяемая `LinkedHashMap`     |
+| `Map.copyOf(map)`                              | неизменяемая упорядоченная копия |
+| `Set.of(...)` (включая varargs)                | неизменяемая `LinkedHashSet`     |
+| `Set.copyOf(collection)`                       | неизменяемая упорядоченная копия |
 | `Collectors.toSet()`                           | `LinkedHashSet`                  |
-| `Collectors.toUnmodifiableSet()`               | unmodifiable `LinkedHashSet`     |
+| `Collectors.toUnmodifiableSet()`               | неизменяемая `LinkedHashSet`     |
 | `Collectors.toMap(k, v[, merge])`              | `LinkedHashMap`                  |
-| `Collectors.toUnmodifiableMap(...)`            | unmodifiable `LinkedHashMap`     |
+| `Collectors.toUnmodifiableMap(...)`            | неизменяемая `LinkedHashMap`     |
 | `Collectors.groupingBy(...)` (1 и 2 аргумента) | `LinkedHashMap`                  |
 | `new HashMap(...)`                             | `new LinkedHashMap(...)`         |
 | `new HashSet(...)`                             | `new LinkedHashSet(...)`         |
@@ -54,7 +58,7 @@ public class MyIntegrationTest {
 
 Меняется **только порядок итерации**. Контракт JDK остаётся прежним:
 
-- `Map.of`, `Set.of`, `copyOf`, `toUnmodifiable*` остаются **имутабельными**;
+- `Map.of`, `Set.of`, `copyOf`, `toUnmodifiable*` остаются **неизменяемыми**;
 - `toSet`, `toMap`, `groupingBy`, `new HashMap`, `new HashSet` остаются **мутабельными**;
 - `null` в `Map.of`/`Set.of`/`copyOf` по-прежнему приводит к `NullPointerException`;
 - дубликаты ключей/элементов по-прежнему приводят к `IllegalArgumentException`;
@@ -98,6 +102,8 @@ public class MyIntegrationTest {
 
 - `Map::ofEntries` и аналогичные method references компилируются в `invokedynamic` и не
   перехватываются. То же касается `HashMap::new` и `HashSet::new`.
+- `Collectors.toMap` с четырьмя аргументами (своя `mapFactory`) и `Collectors.groupingBy` с тремя
+  аргументами (своя `mapFactory`) не заменяются: фабрику задаёте вы сами.
 - Анонимные подклассы `new HashMap<>() {{ ... }}` остаются подклассами `HashMap`:
   `NEW` создаёт анонимный класс, а его `super()`-вызов не переписывается.
 - `ConcurrentHashMap`, `Hashtable`, `WeakHashMap`, `IdentityHashMap` не трогаются: смена
@@ -113,5 +119,5 @@ public class MyIntegrationTest {
    сканирует тела методов всех подходящих классов.
 2. Не отключайте `MAP_OF`/`SET_OF`/`COPY_OF`/`COLLECTORS` надолго — это возвращает проблему,
    ради которой аннотация и создавалась.
-3. Проверяйте не только порядок, но и контракт: имутабельность и реакции на `null`/дубликаты
+3. Проверяйте не только порядок, но и контракт: неизменяемость и реакции на `null`/дубликаты
    остаются JDK-шными.

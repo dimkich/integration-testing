@@ -7,46 +7,47 @@ When writing integration tests with Redis, you may encounter typical configurati
 data type mismatches, or test hangs. This guide covers the most common problems and their
 solutions.
 
-Error: Method not found in bean `<bean_name>`
----------------------------------------------
+Error: Method '...' not found on bean '...'
+-------------------------------------------
 
 ### Symptoms
 
 Your test fails when calling a Spring bean method with the following log message:
 
 ```
-java.lang.RuntimeException: Method rPush not found in bean redisStringFacade
+java.lang.IllegalStateException: Method 'rPush(java.lang.String, java.util.ArrayList)' not found on bean 'redisStringFacade' (...) nor on its target class (...)
 ```
 
 ### Cause 1: Missing type for non-string arguments in XML
 
 By default, all `<arg>` tags in XML without an explicit `type` attribute
 are treated by the framework as strings (`String`). If your Java method accepts `Integer`,
-`Long`, or `Boolean`, Java reflection cannot match the types.
+`Long`, or `Boolean`, the framework will not find the method by argument types.
 
 **How to fix:** Always explicitly specify types for numbers and booleans:
 
 ```xml
 <!-- ❌ Incorrect (looks for a method with a String parameter) -->
 <arg>10</arg>
-
-        <!-- ✅ Correct -->
+<!-- ✅ Correct -->
 <arg type="Integer">10</arg>
 ```
 
 ### Cause 2: Wrong type for variable-length arguments (Varargs)
 
-If you are calling a method with varargs (e.g., `String... values`), passing a list of
-elements as a regular `ArrayList` will cause an error because Java reflection expects
-a strict `Object[]` array.
+If you are calling a method with varargs (e.g., `String... values`), the variable part is passed
+as one array argument. The array type must match the element type: `String[]` for `String...`,
+`Object[]` for generic `K...`/`V...` (erased to `Object[]`). A list (`ArrayList`) or an array of
+another type causes the `Method '...' not found on bean '...'` error: the method is matched by the
+exact array type.
 
-**How to fix:** Wrap the list of arguments in the `Object[]` type:
+**How to fix:** Specify an array with the element type:
 
 ```xml
 <!-- Method: public Long rPush(String key, String... values) -->
 <arg>my:list:key</arg>
-        <!-- ✅ Explicitly wrap varargs in an array -->
-<arg type="Object[]">
+<!-- ✅ Explicitly wrap varargs in an array -->
+<arg type="String[]">
 <item>value_1</item>
 <item>value_2</item>
 </arg>
@@ -74,6 +75,11 @@ Redis modules (e.g., writing JSON documents via RedisJSON, which generates
 Since the replicator does not know how to parse the structure of this event, it cannot
 continue and terminates the replication stream with an error.
 
+The error text already contains a hint: for Redis modules (e.g., RedisJSON) it suggests implementing
+a `RedisSnapshotHandler`; for the `DumpKeyValuePair` event it reports a raw RDB dump (Redis version
+is too new or the format is unknown), and you may need to update the replicator or add a custom
+handler.
+
 **How to fix:** To support a new event type, implement a corresponding handler in your test
 Java code — `RedisSnapshotHandler` (if the event occurs during RDB snapshot reading) or
 `RedisStreamHandler` (if the event occurs during live command stream reading). A detailed
@@ -92,9 +98,10 @@ java.lang.RuntimeException: Redis Sync Timeout/Error for [redissonConnectionFact
 
 ### Cause and Solution
 
-The blocking sync barrier (`RedisSyncBarrier`) sent a marker Pub/Sub `PUBLISH` command to
-Redis, but the background replication thread could not read it from the network within the
-allotted time (default 5 seconds).
+The sync barrier sent a marker Pub/Sub `PUBLISH` command to Redis, but the background replication
+thread could not read it from the network within the allotted time (`syncBarrierTimeoutMs`,
+default 5 seconds). The same timeout produces `Redis Sync Timeout for [<name>]: command sync did
+not resume` — the replication thread has not switched to the live command stream yet.
 
 **How to fix:**
 
@@ -102,8 +109,8 @@ allotted time (default 5 seconds).
    (e.g., due to an incorrect password or authentication error), the error is recorded in the
    sync state and rethrown with its real stack trace. Fix the root cause (e.g., provide the
    correct password in `application-test.yml`).
-2. **Check that the database is running:** Ensure the Docker Redis container started
-   successfully and is responding to requests.
+2. **Check that the database is running:** Ensure the Docker Redis container (or the external Redis)
+   started successfully and is responding to requests.
 3. **Increase the timeout:** If the database is overloaded, or you are running tests on a
    slow machine (e.g., in CI/CD), increase the barrier timeout in `application-test.yml`:
 
@@ -115,25 +122,16 @@ integration:
       syncBarrierTimeoutMs: 15000
 ```
 
-Pub/Sub Channel Conflict
-------------------------
+Reserved Pub/Sub Sync Channel
+-----------------------------
 
-### Symptoms
+The framework uses the service Pub/Sub channel `__integration_testing_sync__`: a token is published
+there, and when it comes back through the replication stream the test knows replication has caught
+up with Redis. The channel is not part of assertions and is not configured through `schemas`.
 
-Redis tests pass in isolation but start failing with `Redis Sync Timeout` when new Pub/Sub
-subscriptions are added to the project.
-
-### Cause
-
-The framework uses the reserved Pub/Sub channel `__integration_testing_sync__` for the
-sync barrier handshake. If your application (or a third-party library) subscribes to the
-same channel, the barrier messages may be intercepted and never reach the replicator.
-
-### Solution
-
-Ensure that neither your application code nor your test scenarios subscribe to the
-`__integration_testing_sync__` channel. If necessary, rename the channel in your code,
-avoiding the `__integration_testing_` prefix.
+Do not use this channel in your application or test scenarios: push messages on it are never
+captured and never appear in `<outboundMessage>`, even if there is no `ignore: true` for them. For
+your own service channels, choose names that do not collide with `__integration_testing_sync__`.
 
 Problem: Database changes not showing in `<diff>` (empty diff)
 ----------------------------------------------------------------------
@@ -211,9 +209,10 @@ method) before asserting.
 
 ### Cause 4: The push was sent by the test itself
 
-A push sent from a test is filtered out by its transport identity and does not appear in
-`<outboundMessage>`. Pushes published during application startup are not filtered: hide
-technical channels with `ignore: true` if they should not be asserted.
+A push sent by the test itself is filtered out by its transport identity on the connection it was
+sent through and does not appear in `<outboundMessage>`. Accumulated messages are cleared before
+each test, so pushes published during application startup are not asserted. Hide technical channels
+with `ignore: true` if they should not be asserted.
 
 **How to fix:** Publish pushes inside the test and assert only SUT-produced messages. See
 [Push-Messages.md](Push-Messages.md).
@@ -229,11 +228,12 @@ failed`, `Redis command [...] failed`. A `Redis Sync Timeout` is separate: it is
 
 ### What to check
 
-1. For an external Redis, `host`/`port` are set explicitly — in
-   `integration.testing.redis.connections.<name>` or at the global `integration.testing.redis.*`
-   level. Without `host`, the connection is containerized: declare it in `application.yml` and check
-   that the test is annotated with `@EnableTestRedis`. The module does not read
-   `embedded.redis.*`/`spring.data.redis.*`.
+1. For an external Redis, `host`/`port` are set explicitly in
+   `integration.testing.redis.connections.<name>`; the global `integration.testing.redis.host`/`port`
+   do not affect the container-or-external choice. Without `host` in the connection (and without a
+   `container` block disabling the container), the connection is containerized: declare it in
+   `application.yml` and check that the test is annotated with `@EnableTestRedis`. The module does
+   not read `embedded.redis.*`/`spring.data.redis.*`.
 2. `user`/`password` are set for a protected Redis.
 3. `timeoutMs` is sufficient for your environment (default `5000` ms).
 4. For TLS, `ssl: true` is enabled and the server certificate is trusted by the JVM.
@@ -244,9 +244,10 @@ The framework does not use the application's `RedisConnectionFactory`, so SUT dr
 ### Redis 5 and hash field TTL
 
 The connection and all service commands work with Redis 5+. However, per-field hash TTL
-(`HPEXPIREAT`) was introduced only in Redis 7.4. If `ttl`/`expireAt` is set on `RedisHash`
-fields in test data, writing such a value fails with `unknown command` on Redis 5–7.2. Key-level
-TTL (`PEXPIREAT`) works on all supported versions.
+(`HPEXPIREAT`) was introduced only in Redis 7.4. If `ttl` is set on `RedisHash` fields in test
+data, writing such a value fails with `RedisClientException` on Redis 5–7.2: the `EVAL` script
+calls the unknown `HPEXPIREAT` command. Key-level TTL (`PEXPIREAT`) works on all supported
+versions.
 
 ---
 [← Back to Home](../README.md)

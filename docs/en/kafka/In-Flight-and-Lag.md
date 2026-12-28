@@ -49,7 +49,6 @@ The `inflight = false` mode (Admin API)
 ---------------------------------------
 
 ```java
-
 @EnableTestKafka(inflight = false)
 class LagMonitoringTest {
 }
@@ -64,7 +63,8 @@ Notes:
 * groups in the EMPTY/DEAD state are not counted;
 * if a group offset is not known yet (a freshly created topic), it is treated as zero — lag remains
   until the message is read;
-* open transactions are not visible, so this mode is less accurate for transactional scenarios.
+* open transactions show as lag: the end offset is read without transaction awareness, so an
+  uncommitted message looks unread.
 
 The main mode is `inflight = true`: it is faster because lag and group readiness are determined from
 the application's client state, without contacting the broker. Use the Admin API mode only when the
@@ -84,9 +84,9 @@ How the framework waits for completion
    If readiness is not reached by the timeout, the test fails with
    `Kafka wait completion timeout. expected consumer groups are not ready: ...` (see
    [Configuration](Configuration.md)).
-3. **Polling loop.** Readiness is re-checked every `lag-polling-interval-ms` (5 ms by default), but no
-   more often than once per `readiness-polling-interval-ms`. Once ready, lag is checked until it clears
-   or `lag-polling-timeout-ms` (15 seconds by default) expires.
+3. **Polling loop.** Readiness is re-checked no more often than once per
+   `max(lag-polling-interval-ms, readiness-polling-interval-ms)` (100 ms by default). Once ready, lag
+   is checked until it clears or `lag-polling-timeout-ms` (15 seconds by default) expires.
 4. **Result.** As soon as lag clears and all consumers are ready, the case continues. If time runs
    out, the case fails with:
 
@@ -95,7 +95,8 @@ Kafka wait completion timeout. Unprocessed messages remaining on broker.
 ```
 
 When the cause is an unready sniffer or expected groups, the message is different, for example
-`Kafka wait completion timeout. expected consumer groups are not ready: ...`.
+`Kafka wait completion timeout. expected consumer groups are not ready: ...` or
+`Kafka wait completion timeout. sniffer is not assigned to all partitions, assigned: ...`.
 
 If this error keeps happening, increase `lag-polling-timeout-ms` — for example, when the application
 processes messages in batches or calls an external service.
@@ -139,7 +140,7 @@ Mode comparison
 |-----------------------------------|----------------------------------------|----------------------------------------------------------------------------------------------------------|
 | How lag is determined             | from the application's clients         | through the broker Admin API                                                                             |
 | How group readiness is determined | from the application's client state    | through the Admin API                                                                                    |
-| Transactions                      | counted accurately (only after commit) | not visible                                                                                              |
+| Transactions                      | counted accurately (only after commit) | open ones show as lag (end offset without transaction awareness)                                         |
 | SUT in another JVM                | not supported                          | supported                                                                                                |
 | Check speed                       | high                                   | lower: broker requests on every check                                                                    |
 | When to choose                    | the main mode                          | only when the application's clients are not available (or the scenario should be checked "from outside") |

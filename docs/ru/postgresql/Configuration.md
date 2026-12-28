@@ -39,8 +39,8 @@
 | `connections` | Map     | Подключения, ключ — имя хранилища | пусто                 |
 
 Для подключения с контейнером эти поля можно не задавать: после старта контейнер публикует
-`host`, `port`, `database`, `user` и `password`. Для внешней базы задайте значения явно — на
-глобальном уровне или в конкретном подключении.
+`host`, `port`, `database`, `user` и `password`. Для внешней базы задайте их в самом подключении:
+глобальные значения выбор «контейнер или внешняя база» не меняют.
 
 ### Контейнер PostgreSQL
 
@@ -77,10 +77,10 @@ integration:
 `reuse-container`, `use-pull-always-policy`, `attach-container-log`, `faketime`, `mount-volumes`,
 `files-to-include`, `tmp-fs`, `capabilities`) работают так же, как в других контейнерных модулях.
 
-Чтобы подключиться к внешней базе вместо контейнера, задайте `host` в подключении (или на
-глобальном уровне) либо отключите контейнер явно. Probe видит всю локальную конфигурацию, поэтому
-внешний `host` достаточно задать в `application.yml` или профильном файле. Если нужен именно
-контейнер с нестандартным endpoint-ом, задайте `container.enabled: false` и `host` в одном месте.
+Чтобы подключиться к внешней базе вместо контейнера, задайте `host` в подключении либо отключите
+контейнер явно. Probe видит всю локальную конфигурацию, поэтому внешний `host` достаточно задать
+в `application.yml` или профильном файле. Если нужен именно контейнер с нестандартным
+endpoint-ом, задайте `container.enabled: false` и `host` в одном месте.
 
 ```yaml
 integration:
@@ -136,9 +136,13 @@ spring:
 | `password`             | String  | Пароль                                                | глобальный   |
 | `container`            | Object  | Настройки контейнера; `null` — контейнер по умолчанию | `null`       |
 | `defaultSchema`        | String  | Схема для неквалифицированных имён и ключей diff      | `public`     |
-| `batchSize`            | int     | Размер JDBC-пакета при загрузке DBUnit-фикстуры       | `10000`      |
+| `batchSize`            | int     | Устарело; используйте `dbunit.batch-size`             | `10000`      |
 | `sequenceRestartValue` | long    | Значение `RESTART WITH` для sequence подключения      | `1`          |
 | `columns`              | Map     | Настройки отдельных колонок                           | пусто        |
+
+Глобальные значения `host`, `port`, `database`, `user` и `password` — значения по умолчанию. Для
+контейнерного подключения их перекрывают опубликованные свойства контейнера, а выбор «контейнер
+или внешняя база» решает `host` в самом подключении.
 
 `defaultSchema` влияет на разрешение имён `users`, `orders` и т.п. Если таблицы лежат в другой
 схеме, укажите её в `defaultSchema` или используйте полные имена `schema.table`.
@@ -157,16 +161,13 @@ integration:
         dataSource:
 ```
 
-Остальные настройки — в `application-test.yml`:
+Остальные настройки — в `application-test.yml` (подключение `dataSource` уже объявлено выше):
 
 ```yaml
 integration:
   testing:
     postgresql:
       connections:
-        dataSource:
-          defaultSchema: public
-
         billing:
           host: db.example.test
           port: 5432
@@ -212,13 +213,27 @@ integration:
 Если отдельной таблице нужно другое значение, переопределите его SQL-запросом в тесте после
 автоматического сброса sequence.
 
+### Настройки DBUnit
+
+Настройки DBUnit задаются на двух уровнях и наследуются: модуль
+`integration.testing.postgresql.dbunit.*`, затем подключение
+`integration.testing.postgresql.connections.<имя>.dbunit.*`. По умолчанию PostgreSQL использует
+DBUnit с `qualified-table-names`, `allow-empty-fields` и `batched-statements`, а `batch-size` равен
+`10000`. Основные параметры: `allow-empty-fields`, `batched-statements`,
+`case-sensitive-table-names`, `qualified-table-names`, `datatype-warning`, `batch-size`,
+`fetch-size`, `escape-pattern`, `table-type`, `datatype-factory`, `properties`, а также вложенные
+`flat-xml.*` и `replacement.*` (`null-tokens`, `objects`, `substrings`, `strict-replacement`). Свой
+`datatype-factory` должен сохранять поддержку PostgreSQL-специфичных типов (json/jsonb, hstore,
+массивы, enum и др.).
+
 ## Форма diff в XML
 
 Отдельная настройка формы diff не нужна: `<diff>` строится по общим правилам —
 операция задаётся тегом `insert`, `update` или `delete`, идентификатор — атрибутом `key`
 (см. [Изменения хранилищ](../Storage-Diff.md) и [Данные и diff](Data-and-Diff.md)). Ключ строки
-PostgreSQL всегда текстовый (`[schema.]table/pk`); объектные ключи относятся к мапам внутри
-значений, если их тип структурный. Бывшая секция
+PostgreSQL всегда текстовый (`[schema.]table/pk`; для составного PK значения через запятую, для
+таблицы без PK — хеш строки); объектные ключи относятся к мапам внутри значений, если их тип
+структурный. Бывшая секция
 `integration.testing.storage.storages` с `keyType`, `valueType` и `changeType` не читается: если
 она осталась в конфигурации, её можно удалить.
 
@@ -296,13 +311,14 @@ CREATE EXTENSION IF NOT EXISTS hstore;
 декодируется: конвертер оставляет escape-литерал как `byte[]`, поэтому в XML оно выглядит неверно.
 Используйте `hex`.
 
-Служебные таблицы журнала модуля (legacy audit log и таблицы с префиксом `_it_postgres_journal_`)
+Служебные таблицы журнала модуля (legacy `_it_audit_log` и таблицы `_it_postgres_journal_*`)
 исключаются из метаданных. DBUnit-фикстуры при этом не фильтруются: не добавляйте эти таблицы в
 датасет. Не очищайте и не изменяйте их вручную.
 
-`@EnableTestPostgreSQL` активирует контейнеры PostgreSQL, объявленные в `application.yml`. Для
-внешней базы объявите подключение с `container.enabled: false` и `host` в локальной конфигурации либо не
-объявляйте его в локальной конфигурации вовсе и задайте `host` в `application.yml`.
+`@EnableTestPostgreSQL` активирует контейнеры PostgreSQL, объявленные в локальной конфигурации
+(`application.yml`, `application-<profile>.yml`): удалённые источники probe не читает. Для внешней
+базы задайте `host` в подключении и при необходимости отключите контейнер через
+`container.enabled: false`.
 
 ## Полный пример
 

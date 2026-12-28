@@ -44,8 +44,8 @@ producer, sniffer-consumer и admin-клиент. Приложение при э
 
 | Параметр                                | Тип          | По умолчанию | Описание                                                             |
 |-----------------------------------------|--------------|--------------|----------------------------------------------------------------------|
-| `serializer`                            | объект Serde | не задан     | сериализация отправляемых сообщений по умолчанию                     |
-| `deserializer`                          | объект Serde | не задан     | десериализация пойманных сообщений по умолчанию                      |
+| `serializer`                            | объект Serde | `string`     | сериализация отправляемых сообщений по умолчанию                     |
+| `deserializer`                          | объект Serde | `string`     | десериализация пойманных сообщений по умолчанию                      |
 | `ignore`                                | boolean      | `false`      | исключить топики из захвата сниффером                                |
 | `ignore-inbound`                        | boolean      | `true`       | не показывать в проверках сообщения, отправленные самим тестом       |
 | `excluded-fields`                       | список строк | не задан     | поля, исключаемые из сравнения сообщений                             |
@@ -57,15 +57,15 @@ producer, sniffer-consumer и admin-клиент. Приложение при э
 
 ### Параметры уровня подключения (`integration.testing.kafka.connections.<ИМЯ>.*`)
 
-| Параметр                                          | Тип            | По умолчанию       | Описание                                                                                     |
-|---------------------------------------------------|----------------|--------------------|----------------------------------------------------------------------------------------------|
-| `bootstrap-servers`                               | строка         | не задан           | адрес внешнего брокера: `host:port` или список через запятую                                 |
-| `container`                                       | Container      | не задан           | настройки контейнера брокера; поднимается у тестов с `@EnableTestKafka`, если адрес не задан |
-| `properties`                                      | карта          | `{}`               | дополнительные свойства Kafka-клиента (`acks`, `security.protocol`, `sasl.*` и т.д.)         |
-| `topics`                                          | карта          | не задана          | настройки топиков; ключ — регулярное выражение                                               |
-| `expected-groups`                                 | список строк   | не задан           | consumer-группы SUT, готовности которых ждём перед тестом и в цикле ожидания                 |
-| `serializer`, `deserializer`, `excluded-fields`   |                |                    | наследуются от глобального уровня                                                            |
-| `ignore`, `ignore-inbound`                        | boolean        | `false` / `true`   | не наследуются: задайте значение на уровне подключения или топика                            |
+| Параметр                                        | Тип          | По умолчанию     | Описание                                                                                     |
+|-------------------------------------------------|--------------|------------------|----------------------------------------------------------------------------------------------|
+| `bootstrap-servers`                             | строка       | не задан         | адрес брокера: `host:port` или список через запятую                                          |
+| `container`                                     | Container    | не задан         | настройки контейнера брокера; поднимается у тестов с `@EnableTestKafka`, если адрес не задан |
+| `properties`                                    | карта        | `{}`             | дополнительные свойства Kafka-клиента (`acks`, `security.protocol`, `sasl.*` и т.д.)         |
+| `topics`                                        | карта        | не задана        | настройки топиков; ключ — регулярное выражение                                               |
+| `expected-groups`                               | список строк | не задан         | consumer-группы SUT, готовности которых ждём перед тестом и в цикле ожидания                 |
+| `serializer`, `deserializer`, `excluded-fields` |              |                  | наследуются от глобального уровня                                                            |
+| `ignore`, `ignore-inbound`                      | boolean      | `false` / `true` | не наследуются: задайте значение на уровне подключения или топика                            |
 
 Подключение без `bootstrap-servers` и без блока `container` поднимает собственный контейнер брокера,
 если тест помечен `@EnableTestKafka` (в том числе через мета-аннотацию). Наличие настроек
@@ -103,31 +103,32 @@ Kafka-клиентам; для свойств клиента используй�
 `properties` не применяется (ошибка валидации).
 
 Провайдеры `spring-json` и `spring-xml` можно применять и к отдельным частям: в `key`/`value` они
-работают как Spring `JsonSerializer`/`JsonDeserializer` (в `key` используется `__KeyTypeId__`),
+работают как Spring `JsonSerializer`/`JsonDeserializer` (в `key` используется `__Key_TypeId__`),
 в `headers` — как Spring-маппер заголовков (`DefaultKafkaHeaderMapper`).
 
 Для `spring-json`/`spring-xml` поле `object-mapper-ref` указывает на бин `ObjectMapper`/`XmlMapper`.
 Если ref не задан, берётся единственный бин нужного типа; при его отсутствии создаётся стандартный
-mapper, поэтому отдельный бин не обязателен.
+mapper, поэтому отдельный бин не обязателен. Если бинов нужного типа несколько, старт падает
+с ошибкой — укажите `object-mapper-ref`.
 
 ### Допустимые и запрещённые комбинации
 
-| Комбинация                                                            | Результат                                                                             |
-|-----------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| `type`/`bean-ref`/`target-class`/`object-mapper-ref` на уровне записи | база для всех частей: вливается в `key`/`value`/`headers`, часть перекрывает по полям |
-| `type: json` + `key`/`value`/`headers`                                | можно: база применяется ко всем частям, указанные части её переопределяют             |
-| `key`/`value`/`headers` без базы                                      | можно: запись собирается только из компонент                                          |
-| `type` (провайдер) + `value`                                          | можно: база дополняет незаданные поля части (например, `binary-envelope`)             |
-| `bean-ref` + `type` на одном уровне                                   | нельзя: взаимоисключающие способы задать источник                                     |
-| `bean-ref` или полное имя класса + `target-class`/`object-mapper-ref` | нельзя: эти поля к ним не применяются                                                 |
-| `properties` + `bean-ref`                                             | нельзя: существующий бин не переконфигурируется                                       |
-| полное имя класса в `type` + `properties`                             | можно: `properties` передаются в `configure`                                          |
-| `binary-envelope` в `serializer`/`deserializer` целиком               | нельзя: конверт накладывается только на части (`key`/`value`)                         |
+| Комбинация                                                            | Результат                                                                                      |
+|-----------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| `type`/`bean-ref`/`target-class`/`object-mapper-ref` на уровне записи | база для всех частей: вливается в `key`/`value`/`headers`, часть перекрывает по полям          |
+| `type: json` + `key`/`value`/`headers`                                | можно: база применяется ко всем частям, указанные части её переопределяют                      |
+| `key`/`value`/`headers` без базы                                      | можно: запись собирается только из компонент                                                   |
+| `type` (провайдер) + `value`                                          | можно: часть получает базу, а собственные поля части (например, `binary-envelope`) сохраняются |
+| `bean-ref` + `type` на одном уровне                                   | нельзя: взаимоисключающие способы задать источник                                              |
+| `bean-ref` или полное имя класса + `target-class`/`object-mapper-ref` | нельзя: эти поля к ним не применяются                                                          |
+| `properties` + `bean-ref`                                             | нельзя: существующий бин не переконфигурируется                                                |
+| полное имя класса в `type` + `properties`                             | можно: `properties` передаются в `configure`                                                   |
+| `binary-envelope` в `serializer`/`deserializer` целиком               | нельзя: конверт накладывается только на части (`key`/`value`)                                  |
 
 Неверная комбинация приводит к ошибке при старте контекста, например:
 
 ```text
-Invalid serializer config at connection[kafka1].topics[order-in]: Both 'beanRef' and 'type' are set on the same serde config. ...
+Invalid serde config at connection[kafka1].topics[order-in].serializer.value: Both 'beanRef' and 'type' are set on the same serde config. ...
 ```
 
 В сообщении написано, что именно конфликтует и как исправить конфигурацию.
@@ -164,15 +165,14 @@ topics:
 продолжит работать.
 
 `ignore-inbound: true` (по умолчанию) — из пойманных сообщений исключаются те, которые отправил сам
-тест. Это защищает от «эха»: если приложение пересылает или логирует входные сообщения, они не
-появятся в проверках. Укажите `false` для подключения-«монитора», если нужно видеть полный поток,
-включая отправленное тестом:
+тест: они опознаются по идентификатору записи (топик, партиция, offset). Укажите `false` для
+подключения-«монитора», если нужно видеть полный поток, включая отправленное тестом:
 
 ```yaml
 connections:
   kafka1:
-    ignoreInbound: false
-    excludedFields:
+    ignore-inbound: false
+    excluded-fields:
       - partition
       - offset
       - timestamp
@@ -188,12 +188,10 @@ excluded-fields:
   - partition
   - offset
   - timestamp
-  - headers.id
-  - headers.kafka_offset
 ```
 
-Чаще всего исключают технические поля: `partition`, `offset`, `timestamp` и служебные заголовки Kafka —
-они всегда разные и не относятся к логике теста.
+Чаще всего исключают технические поля `partition`, `offset`, `timestamp` — они всегда разные и не
+относятся к логике теста. Для заголовков используйте вложенные пути, например `headers.source`.
 
 Ожидание готовности SUT (`expected-groups`)
 -------------------------------------------
@@ -206,8 +204,8 @@ excluded-fields:
 connections:
   kafka1:
     expected-groups:
-      - fix-adapter.input.id
-      - fix-adapter.output.id
+      - order-processor.input.id
+      - order-processor.output.id
 ```
 
 Как это работает:
@@ -219,9 +217,11 @@ connections:
   `startup-stabilization-timeout-seconds`, пока сниффер получит назначение и каждая ожидаемая группа
   станет готовой — живые участники с назначенными партициями («running + assigned»), — а если группы
   заданы, то и пока все известные группы не перестанут перестраиваться. Если не дождался — тест падает
-  с сообщением `Kafka wait completion timeout. expected consumer groups are not ready: ...`;
+  с сообщением вида `Kafka wait completion timeout. ...` — в нём указано, что не готово:
+  `expected consumer groups are not ready: ...` или
+  `sniffer is not assigned to all partitions, assigned: ...`;
 * только после этого ждётся лаг, до `lag-polling-timeout-ms`. Проверки готовности идут не чаще, чем
-  раз в `readiness-polling-interval-ms`;
+  раз в `max(readiness-polling-interval-ms, lag-polling-interval-ms)`;
 * пустой или отсутствующий список не блокирует: конкретные группы не требуются, поэтому готовность
   групп не ожидается вовсе — только назначение сниффера и лаг;
 * несколько подключений к одному кластеру объединяют свои списки.
@@ -262,14 +262,15 @@ integration:
 Контейнер публикует `integration.testing.kafka.connections.kafka1.bootstrap-servers`; этот адрес
 используют и приложение, и фреймворк. Режим запуска задаёт `container.mode`:
 
-* не задан — автоопределение по образу: `apache/kafka*` и `confluentinc/cp-kafka` 8.x запускают
-  KRaft, `confluentinc/cp-kafka` 7.x — ZooKeeper;
+* не задан — автоопределение по образу: `apache/kafka*` и `confluentinc/cp-kafka` 8.x и выше
+  запускают KRaft, `confluentinc/cp-kafka` 7.x и ниже — ZooKeeper;
 * `zookeeper` — встроенный ZooKeeper и брокер ZooKeeper; прежнее поведение embedded Kafka;
 * `kraft` — KRaft-брокер; поддерживаются образы `apache/kafka` и `confluentinc/cp-kafka` 8.x;
 * `custom` — образ запускается как есть; `env`, `command` и `wait-log-message` задаёт пользователь.
 
-Если `mode` не задан, а образ не позволяет определить архитектуру (`latest`, digest, неизвестный
-образ), контейнер не стартует: в ошибке указано, что нужно задать `mode`. Режим `custom`
+Если `mode` не задан, а образ не из семейств `apache/kafka` и `confluentinc/cp-kafka` или у
+`confluentinc/cp-kafka` в теге нет мажорной версии (`latest`, digest), контейнер не стартует:
+в ошибке указано, что нужно задать `mode`. Режим `custom`
 автоматически не выбирается.
 
 Наследуются общие настройки контейнера: `enabled`, `docker-image`, `command`, `env`,
@@ -310,8 +311,6 @@ integration:
             - partition
             - offset
             - timestamp
-            - headers.id
-            - headers.kafka_offset
           topics:
             "order-in":
               serializer:
@@ -330,7 +329,7 @@ integration:
                 trusted-packages: "*"
         monitor:
           bootstrap-servers: ${integration.testing.kafka.connections.kafka1.bootstrap-servers}
-          ignoreInbound: false
+          ignore-inbound: false
           excluded-fields:
             - partition
             - offset

@@ -15,9 +15,9 @@ S3-compatible endpoint.
 How It Works
 ------------
 
-1. **Data Preparation.** Before a test, the `<init type="S3StorageInit">` declaration is applied:
-   declared buckets are created, declared objects are uploaded, and undeclared objects and buckets
-   of the managed set are deleted.
+1. **Data Preparation.** Before a test, the framework applies the `<init type="S3StorageInit">`
+   declaration: it creates declared buckets, uploads declared objects, and deletes undeclared
+   objects of the managed buckets (in auto-discovery mode it deletes undeclared buckets too).
 2. **Test Execution.** Your scenario runs: a service method is called, a request is sent, or a
    message is published.
 3. **State Reading.** After the test, the framework recursively lists objects in the managed
@@ -28,8 +28,9 @@ How It Works
 5. **Moving to the Next Test.** The next `init` restores its declared state, so SUT changes do not
    leak into neighbouring cases.
 
-S3 does not push change events to the framework: the state is read by listing. The background
-prefetch for MinIO is only an optimization; the diff works the same without it.
+The framework determines the S3 state by recursive listing, not from events. MinIO notifications
+are used only by the background prefetch, and it is just an optimization: the diff works the same
+without it.
 
 Project Setup
 -------------
@@ -135,19 +136,21 @@ Create `src/test/resources/tests/s3-documents.xml`. In this example we will:
 </test>
 ```
 
-`storage` in `<diff>` is the connection name from `integration.testing.s3.connections`, while
-`name` in `<init>` is the storage name. In the simple case they are the same.
+`storage` in `<diff>` and `name` in `<init>` are the connection name from
+`integration.testing.s3.connections`. In `<init>` it defaults to `s3`.
 
 Supported Content Formats
 -------------------------
 
 | Format   | How it looks in a test                            |
 |----------|---------------------------------------------------|
-| `string` | Plain text; also used for `text/*`                |
+| `string` | Plain text; also for `text/*` and unknown types   |
 | `json`   | JSON structure; `<diff>` compares fields          |
 | `xml`    | XML structure; `<diff>` compares elements         |
 | `yaml`   | YAML structure; `<diff>` compares fields          |
 | `bytes`  | Raw bytes; written in Base64 with `type="byte[]"` |
+
+The `yaml` format is available when `jackson-dataformat-yaml` is on the classpath.
 
 If no explicit source is configured, the format is chosen by Content-Type and key extension. The
 selection order and charset handling are described in

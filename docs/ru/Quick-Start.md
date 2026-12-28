@@ -29,7 +29,7 @@ import org.springframework.stereotype.Service;
 public class GreetingService {  
     
     public String greet(String name) {  
-        return "Hello, " + name + "!";  
+        return "Привет, " + name + "!";  
     }  
     
     public Integer add(Integer a, Integer b) {  
@@ -207,10 +207,11 @@ xml
 Обработка Varargs в запросах
 ----------------
 
-Если метод Spring-бина, который вы вызываете, использует аргументы переменной длины (varargs), например:  
-public void rPush(String key, String... values)
-
-В XML-файле теста вы **должны** явно указать тип Object[] для переменной части аргументов. Использование ArrayList приведет к ошибке "Method not found", так как рефлексия Java ожидает именно массив для параметров varargs.
+Если метод Spring-бина, который вы вызываете, использует аргументы переменной длины (varargs), например
+`public Long rPush(String key, String... values)`, переменная часть передаётся одним аргументом-массивом.
+Тип массива должен совпадать с объявленным типом элемента: для `String...` это `String[]`, для generic
+`K...`/`V...` (после стирания — `Object[]`) это `Object[]`. Список (`ArrayList`) вызовет ошибку
+`Method '...' not found on bean '...'`: метод ищется по точному типу массива.
 
 **Правильный пример:**
 ``` 
@@ -218,8 +219,7 @@ public void rPush(String key, String... values)
         <bean>redisStringFacade</bean>
         <method>rPush</method>
         <arg>list:key</arg>
-        <!-- Используйте Object[] для соответствия varargs String... values -->
-        <arg type="Object[]">
+        <arg type="String[]">
             <item>v1</item>
             <item>v2</item>
             <item>v3</item>
@@ -266,7 +266,7 @@ static class Config {
 **Причина:** Атрибут `disabled="true"` на тесте или родителе.  
 **Решение:** Уберите `disabled` или проверьте наследование состояния.
 
-### `Method not found in bean`
+### `Method '...' not found on bean '...'`
 
 **Причина:** Метод не найден по имени и сигнатуре.  
 **Решение:**

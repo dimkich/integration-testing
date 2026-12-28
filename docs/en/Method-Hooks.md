@@ -1,5 +1,7 @@
 # Method Hooks: `@OnMethodEnter` and `@OnMethodExit`
 
+[Russian version](../ru/Method-Hooks.md)
+
 ## Introduction
 
 Sometimes a test does not need to **wait** for background work — it needs to **see or change** what happens inside
@@ -123,16 +125,14 @@ constructors**: ByteBuddy cannot invoke advice when a constructor throws before 
 * **`@IntegrationTesting` meta-annotation** — declaring a hook enables the testing infrastructure; a separate
   `@IntegrationTesting` is not required (and does no harm).
 
-Multiple annotations are applied in declaration order. Do not rely on that order for logically related hooks: if strict
-sequencing matters, combine the logic into a single action.
+The order in which multiple hooks on the same method run is not guaranteed (enter hooks run before exit hooks). If
+strict sequencing matters, combine the logic into a single action.
 
 ---
 
 ## `MethodAction`
 
 ```java
-
-@FunctionalInterface
 public interface MethodAction {
     void execute(Object target, Executable method, Object[] args,
                  Object returnValue, Throwable thrown) throws Exception;
@@ -153,8 +153,8 @@ More details:
 
 * `method` is a `java.lang.reflect.Executable`: either `Method` or `Constructor`. Check it with
   `method instanceof Constructor`, as the examples do.
-* `args` is never `null` (it may be an empty array). **Changes to array elements are visible to the method being
-  called** — this allows argument substitution, but requires care.
+* `args` is never `null` (it may be an empty array). It is a copy of the call arguments: changing array elements is
+  not visible to the method. You can affect SUT behavior through `target` — the state of the object.
 * `returnValue` in an exit hook can also be `null` on a normal return of a `void` method; use `thrown` to distinguish a
   normal exit from an exception.
 
@@ -163,8 +163,9 @@ More details:
 * **An action is not a Spring bean.** The instance is created once per annotation via a no-args constructor
   (`getDeclaredConstructor().newInstance()`). `@Autowired` and constructor injection do not work. Use static
   collectors, an `ApplicationContext` holder, or your own static services to access data.
-* **One instance serves all threads.** Actions run on application (SUT) threads, not on the test thread. If an action
-  holds state, make it thread-safe (`synchronized`, `ConcurrentHashMap`, `AtomicReference`, `ThreadLocal`).
+* **One instance serves all threads.** An action runs on the thread that called the intercepted method (either the test
+  thread or an application thread). If an action holds state, make it thread-safe (`synchronized`, `ConcurrentHashMap`,
+  `AtomicReference`, `ThreadLocal`).
 * **Action exceptions do not break the application.** The advice wraps `action.execute(...)` in `try/catch` and logs the
   error in the `MethodHookAdvice` logger at `FINE` level (`java.util.logging`). The test will **not** fail because of
   it — if an action error must fail the test, record it yourself (for example, in a static collector) and assert on it
@@ -209,14 +210,14 @@ The full syntax, all `t`, `m`, `o`, `a` functions, and performance guidance live
 
 ### How instrumentation is installed
 
-1. The `JunitExtension` JUnit extension (enabled via `@IntegrationTesting`) starts with the highest priority and, *
-   *before
-   the Spring context is created**, installs the Java agent.
+1. The `JunitExtension` JUnit extension (enabled via `@IntegrationTesting`) starts with the highest priority and,
+   **before the Spring context is created**, installs the Java agent.
 2. `MethodHookPlugin` (an `InstrumentationPlugin` SPI implementation discovered through `ServiceLoader`) checks whether
    the test class declares hooks. If it does, then for each annotation it compiles the `pointcut`, creates
    `PointcutSettings` (the `when` predicate plus an `action` instance), and adds a ByteBuddy advice to the shared agent.
 3. Classes loaded **after** that are instrumented on the fly. Classes already loaded before the agent was installed are
-   not retransformed unless `@RepeatInstrumentation` is used (see "Troubleshooting").
+   retransformed automatically. `@RepeatInstrumentation` is needed when another tool later reloads or redefines a class
+   (see "Troubleshooting").
 
 ### Call lifecycle
 
@@ -295,7 +296,6 @@ public class RecordCallAction implements MethodAction {
 ### 2. Conditional hook
 
 ```java
-
 @OnMethodEnter(
         pointcut = "t.inherits('com.example.worker.BaseWorker') && m.name('process')",
         when = "o.isSameClass(com.example.worker.CriticalWorker.class)"
@@ -336,7 +336,6 @@ public class StopTimerAction implements MethodAction {
 ### 4. Constructors and static methods
 
 ```java
-
 @OnMethodEnter(pointcut = "t.name('com.example.Order') && m.isConstructor()",
         action = OrderCreatedAction.class)
 @OnMethodEnter(pointcut = "t.name('com.example.Metrics') && m.name('reset')",
@@ -365,18 +364,17 @@ public class FailureAction implements MethodAction {
 }
 ```
 
-### 6. Transforming arguments
+### 6. Changing object state
 
-`args` is the actual array passed to the method: changing an element changes what the method body sees. For example,
-you can normalize an identifier or substitute a value in test mode. Remember that this changes SUT behavior, so use it
-deliberately.
+`args` is a copy of the call arguments, so method arguments cannot be changed. However, both enter and exit hooks have
+access to `target` — the object itself: you can modify its fields to affect SUT behavior in test mode. Remember that
+this changes SUT behavior, so use it deliberately.
 
 ### 7. Combined with Wait-Completion
 
 Hooks and wait strategies are independent plugins and can be declared on the same class:
 
 ```java
-
 @FutureLikeAwait(pointcut = "t.name('com.example.AsyncClient') && m.name('send')",
         await = "o.call('get')")
 @OnMethodEnter(pointcut = "t.name('com.example.AsyncClient') && m.name('send')",
@@ -395,7 +393,7 @@ class AsyncClientTest {
 | Declared as                   | Spring beans in configuration                | annotations on the test class         | annotations on the test class          |
 | Scope                         | every test (Container/Case/Part)             | every matching SUT method call        | background tasks matching the pointcut |
 | Trigger point                 | around the test                              | on method entry/exit                  | during verification, blocks the test   |
-| Can change SUT data           | no (test data only)                          | yes (through arguments and target)    | no                                     |
+| Can change SUT data           | no (test data only)                          | yes (through target)                  | no                                     |
 | Needs Spring bean access      | yes (it is a bean)                           | no (not a bean)                       | no                                     |
 | Sensitive to class load state | no                                           | yes (`when` on every call)            | yes                                    |
 | Typical use                   | setup/cleanup, normalization                 | recording, checks, timings, emulation | waiting for completion                 |
@@ -406,11 +404,11 @@ class AsyncClientTest {
 
 ### The hook does not fire
 
-1. **The class was loaded before the agent was installed.** Add `@RepeatInstrumentation({"com.example"})` to the test
-   class — the JUnit extension retransforms all loaded classes whose names start with that prefix.
+1. **Another tool reloaded the class later.** Add `@RepeatInstrumentation({"com.example"})` to the test class — the
+   JUnit extension retransforms all loaded classes whose names start with that prefix.
 2. **The pointcut did not match.** Check the class name (FQCN), the method, and the modifiers; for inherited methods use
-   `t.inherits(...)`. A `pointcut`/`when` compilation error (Janino) is thrown during instrumentation setup — see the
-   startup log.
+   `t.inherits(...)`. A `pointcut` compilation error (Janino) is thrown during instrumentation setup — see the startup
+   log. A `when` compilation error occurs on the first matching call and propagates into the application method.
 3. **The method has no bytecode.** `abstract` and `native` methods cannot be instrumented.
 4. **It is a constructor but the hook is exit.** Only `@OnMethodEnter` can be installed on constructors.
 5. **Missing method filter.** If the `pointcut` has no `m.*` conditions, all methods of the class are instrumented —
@@ -445,7 +443,8 @@ expression and guard argument access with `a.size()`/`o.isNull()` instead of dir
 * **Exit hooks and constructors are incompatible** — use enter.
 * **Hooks do not wait** — use [Wait-Completion](wait-completion.md) to synchronize with asynchronous work.
 * **An action is not a Spring bean** — do not expect dependency injection.
-* **Keep actions minimal**: no long operations, network, or database access — you are on an application thread.
+* **Keep actions minimal**: no long operations, network, or database access — the action runs synchronously on the
+  thread that called the intercepted method.
 * **Use precise pointcuts**: always filter the method so the whole class is not instrumented.
 * **Thread safety**: one action instance, many threads.
 * **Ordering of multiple hooks** is not guaranteed; use a single action when strict sequencing matters.

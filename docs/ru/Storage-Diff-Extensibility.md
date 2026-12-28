@@ -14,8 +14,8 @@
 
 * скалярное тело (`String`, число, enum, `UUID`, `BigDecimal`, тип с `@JsonValue`) — ключ
   пишется одной строкой через сериализатор текущего формата;
-* структурное тело (объект, `Map`, `Set`, `Collection`) — ключ пишется объектом: тип, атрибуты и
-  тело.
+* структурное тело (объект, `Map`, `Set`, `Collection`, массив) — ключ пишется объектом: тип,
+  атрибуты и тело.
 
 Один метод закрывает оба случая. Для незарегистрированного типа форма выводится автоматически:
 скалярный тип пишется строкой, структурный — объектом, спроецированным по правилам Jackson так же,
@@ -29,15 +29,15 @@
 @Bean
 TestSetupModule testSetupModule() {
     return new TestSetupModule()
-            .addDiffKeyPresenter(MarketInstrumentKey.class,
-                    (key, attributes) -> key.getExchange() + "," + key.getClassCode() + "," + key.getTicker());
+            .addDiffKeyPresenter(CompositeKey.class,
+                    (key, attributes) -> key.getNamespace() + "," + key.getGroup() + "," + key.getId());
 }
 ```
 
 В diff это даёт читаемый ключ:
 
 ```xml
-<insert key="MOEX,TQCB,SBER">...</insert>
+<insert key="crm,orders,42">...</insert>
 ```
 
 Требования к строке: стабильность между запусками, отсутствие переводов строк и управляющих
@@ -53,14 +53,14 @@ Jackson так же, как значение. Ключ — это снимок: 
 атрибутом `key`, а объектный — дочерним элементом `<key>`; в обычном случае формы не путаются:
 
 ```xml
-<insert type="MD">
-    <key type="MarketInstrumentKey">
-        <exchange>MOEX</exchange>
-        <classCode>TQCB</classCode>
-        <ticker>SBER</ticker>
+<insert type="Order">
+    <key type="CompositeKey">
+        <namespace>crm</namespace>
+        <group>orders</group>
+        <id>42</id>
     </key>
     <value>
-        <closePrice type="BigDecimal">259.43</closePrice>
+        <amount type="BigDecimal">259.43</amount>
     </value>
 </insert>
 ```
@@ -69,18 +69,19 @@ Jackson так же, как значение. Ключ — это снимок: 
 `<value>` отсутствует:
 
 ```xml
-<delete type="MD">
-    <key type="MarketInstrumentKey">
-        <exchange>MOEX</exchange>
-        <classCode>TQCB</classCode>
-        <ticker>SBER</ticker>
+<delete type="Order">
+    <key type="CompositeKey">
+        <namespace>crm</namespace>
+        <group>orders</group>
+        <id>42</id>
     </key>
 </delete>
 ```
 
-Элемент без атрибута `key`, тело которого состоит ровно из поля `key` (или `key` и `value`),
-структурно совпадает с объектным ключом. Если после `<key>` есть другие поля, они остаются
-обычными полями тела.
+Элемент с тегом операции (`insert`, `update`, `delete`) и без атрибута `key`, тело которого
+состоит ровно из `<key>` (или из `<key>` и сразу `<value>`), читается как элемент с объектным
+ключом. Если рядом есть любое другое поле, `<key>` и `<value>` — обычные поля тела:
+`<insert type="Order"><key>abc</key><status>PAID</status></insert>`.
 
 Что важно знать:
 
@@ -99,8 +100,9 @@ Jackson так же, как значение. Ключ — это снимок: 
   `LinkedHashMap`/`LinkedHashSet` сохраняют порядок вставки; `TreeMap`/`TreeSet` сохраняют порядок
   компаратора, даже если их ключи — объектные. Если компаратор опирается на identity hash, порядок
   не будет стабильным: используйте `LinkedHashMap`/`LinkedHashSet` или свой рендерер;
-* `MultiValueMap` (например, заголовки Kafka) требует текстовый ключ: повторяющиеся элементы
-  пишутся именем поля, поэтому презентер такого ключа должен вернуть скалярное тело;
+* `MultiValueMap` (например, заголовки Kafka) пишется повторяющимися элементами с одним и тем же
+  ключом: для строкового ключа (имя заголовка) это обычный текстовый ключ
+  `<insert key="header">…</insert>`;
 * если ключ встречается в `<arg>`/`<result>` теста, зарегистрируйте его как обычный подтип
   (`addSubTypes`).
 
@@ -158,7 +160,8 @@ TestSetupModule testSetupModule() {
 * атрибуты — `Map<String, String>`: имя → значение. `addAttribute` валидирует имя и значение сразу;
   одинаковое значение повторно игнорируется, разные значения одного имени — `IllegalStateException`.
   `addAttributes` принимает готовую map: `LinkedHashMap`/`SortedMap` задают порядок, неупорядоченная
-  map с 2+ атрибутами сортируется по имени; отсутствующий атрибут просто не добавляется;
+  map с 2+ атрибутами сортируется по имени; пустая map или `null` ничего не добавляют, а
+  `null`-значение атрибута — ошибка (`IllegalArgumentException`);
 * `type` по умолчанию возвращает тип самого значения. Встроенный презентер контейнеров
   (`Map`, `Set`, `Collection`) не пишет тип непустой map, потому что её поля сами описывают
   структуру; пустая map без изменений полей тип сохраняет. Коллекция, множество и массив тип пишут
@@ -253,14 +256,14 @@ public class TagsDiffRenderer implements DiffRenderer<Tags> {
 
 ## Сравнение значений — `addEqualsForType`
 
-Если для типа изменение не является изменением (например, `SecureRandom`), зарегистрируйте
+Если для типа изменение не является изменением (например, технический идентификатор), зарегистрируйте
 предикат равенства — такая запись не попадёт в diff:
 
 ```java
 @Bean
 TestSetupModule testSetupModule() {
     return new TestSetupModule()
-            .addEqualsForType(SecureRandom.class, (first, second) -> true);
+            .addEqualsForType(ClientId.class, (first, second) -> first.getId().equals(second.getId()));
 }
 ```
 
@@ -268,10 +271,11 @@ TestSetupModule testSetupModule() {
 рендерера и до проверок типа и наличия тела. Если предикат говорит «равны», запись не попадёт в
 diff, даже когда у значения сменился тип или исчезло тело.
 
-Библиотечные пресеты (`BigDecimal`, `ZonedDateTime`, `Temporal`, `Map`, `SecureRandom` и
-reference-типы) — это правило равенства. Для plain-скаляров (`BigDecimal` `0.1` и `0.1000`) пресет
-подавляет diff; для структурных значений он не скрывает ни атрибуты, ни смену типа. Пользовательский
-предикат сильнее: он может скрыть и атрибуты, и смену типа — это осознанный выбор.
+Библиотечные пресеты (`BigDecimal`, `ZonedDateTime`, `Temporal`, `Map`, `SecureRandom`,
+`ByteArrayInputStream`, `AtomicReference`, `AtomicMarkableReference`) — это правило равенства.
+Для plain-скаляров (`BigDecimal` `0.1` и `0.1000`) пресет подавляет diff; для структурных значений
+он не скрывает ни атрибуты, ни смену типа. Пользовательский предикат сильнее: он может скрыть и
+атрибуты, и смену типа — это осознанный выбор.
 
 ## Свои типы данных
 

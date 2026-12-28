@@ -1,6 +1,8 @@
 Стабы в интеграционных тестах (StubBean, StubConstruction, StubStaticMethods)
 ================================================================================
 
+[English version](../en/Stubs.md)
+
 Обзор
 -----
 
@@ -16,6 +18,7 @@
 
 * Применяются на уровне тестового класса
 * Поддерживают повторение (repeatable)
+* Помечены мета-аннотацией `@IntegrationTesting`, поэтому отдельная `@IntegrationTesting` на классе не нужна
 * Интегрируются с системой `StubCall` для конфигурации ожидаемых вызовов в XML
 
 StubBean
@@ -25,88 +28,65 @@ StubBean
 
 Создаёт стаб или spy для **Spring-бина** по имени или типу.
 
-```
-java  
-@Inherited  
-@Target(TYPE)  
-@Retention(RUNTIME)  
+```java
+@Inherited
+@Target(TYPE)
+@Retention(RUNTIME)
+@IntegrationTesting
 @Repeatable(StubBean.List.class)
 public @interface StubBean {
-    String name() default "";                    // Имя бина в Spring-контексте  
+    String name() default "";                    // Имя бина в Spring-контексте
     Class<?> stubClass() default Null.class;     // Тип бина (если name не указан)
     String stubClassName() default "";           // FQN типа (альтернатива stubClass)
-    String[] methods() default {};               // Конкретные методы для стабирования
+    String[] methods() default {};               // Конкретные методы для подмены
     boolean spy() default false;                 // Использовать spy вместо стаба
-    boolean cloneArgsAndResult() default false;  // Глубокое клонирование аргументов/результатов  
-}  
-
+    boolean cloneArgsAndResult() default false;  // Глубокое клонирование аргументов/результатов
+}
 ```
 
 ### Когда использовать
 
-**Используйте `@StubBean` когда нужно стабить Spring-бин:**
-
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
-@StubBean(name = "paymentService")
-public class OrderTest {  
-    // paymentService будет заменён на стаб
-}  
-
-```
+**Используйте `@StubBean`, когда нужно подменить Spring-бин.**
 
 ### Примеры использования
 
 **Стаб бина по имени:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubBean(name = "paymentService")
-public class OrderTest {  
+public class OrderTest {
     // paymentService будет заменён на стаб
-}  
-
+}
 ```
 
 **Несколько стабов:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubBean(name = "emailService")
 @StubBean(name = "smsService", spy = true)
-public class NotificationTest {  
+public class NotificationTest {
     // emailService --- стаб, smsService --- spy
-}  
-
+}
 ```
 
 **Spy для бина по типу:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubBean(stubClass = UserService.class, spy = true)
-public class UserTest {  
-    // Все бины типа UserService будут spy  
-}  
-
+public class UserTest {
+    // Все бины типа UserService будут spy
+}
 ```
 
 ### Когда использовать spy
 
-`spy = true` используется когда нужно **иногда выполнять реальный метод, а иногда нет** :
+`spy = true` используется, когда нужно **иногда выполнять реальный метод, а иногда нет**:
 
-```
-java  
+```java
 @StubBean(name = "paymentService", spy = true)
-
 ```
 
 **Типичные сценарии:**
@@ -115,57 +95,45 @@ java
 * Частичное сохранение реальной логики
 * Верификация вызовов с сохранением поведения
 
-**Важно:** В стабах тоже можно задать конкретные методы через `methods = {...}`. Spy не нужен только для ограничения
-подменяемых методов.
+**Важно:** в стабах тоже можно задать конкретные методы через `methods = {...}`. `spy` не нужен, если нужно
+ограничить набор подменяемых методов: для этого достаточно `methods`.
 
 ### Поведение
 
-| Параметр                    | Значение по умолчанию              | Эффект                                               |
-|-----------------------------|------------------------------------|------------------------------------------------------|
-| `spy = false`               | Полный стаб                        | Методы не выполняются, если не заданы в `<stubCall>` |
-| `spy = true`                | Spy-режим                          | Реальные методы выполняются, если не переопределены  |
-| `cloneArgsAndResult = true` | Аргументы и результаты клонируются | Избегает побочных эффектов от общих ссылок           |
+| Параметр                    | Значение по умолчанию              | Эффект                                                                                          |
+|-----------------------------|------------------------------------|-------------------------------------------------------------------------------------------------|
+| `spy = false`               | Полный стаб                        | Реальные методы не вызываются: возвращается `<result>` из `<stubCall>` или `null` по настройкам |
+| `spy = true`                | Spy-режим                          | Реальные методы выполняются, если вызов не сопоставлен с `<stubCall>`                           |
+| `cloneArgsAndResult = true` | Аргументы и результаты клонируются | Избегает побочных эффектов от общих ссылок                                                      |
 
 StubConstruction
 -------------------
 
 ### Описание
 
-Стабит вызовы конструкторов указанного класса.
+Перехватывает создание объектов указанного класса.
 
-```
-java  
-@Inherited  
-@Target(TYPE)  
-@Retention(RUNTIME)  
+```java
+@Inherited
+@Target(TYPE)
+@Retention(RUNTIME)
+@IntegrationTesting
 @Repeatable(StubConstruction.List.class)
 public @interface StubConstruction {
-    String name() default "";                    // Логическое имя конфигурации  
-    Class<?> stubClass() default Null.class;     // Класс для стабирования конструкторов
+    String name() default "";                    // Имя стаба; по умолчанию --- простое имя класса
+    Class<?> stubClass() default Null.class;     // Класс, чьи конструкторы перехватываются
     String stubClassName() default "";           // FQN класса (альтернатива stubClass)
-    String[] methods() default {};               // Сигнатуры конструкторов (опционально)  
-    boolean spy() default false;                 // Spy для созданных экземпляров  
-    boolean cloneArgsAndResult() default false;  // Клонирование аргументов/результатов  
-}  
-
+    String[] methods() default {};               // Имена методов созданного объекта (опционально)
+    boolean spy() default false;                 // Spy для созданных экземпляров
+    boolean cloneArgsAndResult() default false;  // Клонирование аргументов/результатов
+}
 ```
 
 ### Когда использовать
 
-**Используйте `@StubConstruction` когда нужно стабить объекты, которые не являются Spring-бинами:**
+**Используйте `@StubConstruction`, когда нужно подменить объекты, которые не являются Spring-бинами.**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
-@StubConstruction(stubClass = ExternalApiClient.class)
-public class ApiTest {  
-    // new ExternalApiClient(...) вернёт стаб вместо реального объекта
-}  
-
-```
-
-**Подходит для любого объекта, который создаётся через конструктор:**
+Подходит для любого объекта, который создаётся через конструктор:
 
 * DTO и модели данных
 * Клиенты внешних сервисов
@@ -174,162 +142,122 @@ public class ApiTest {
 
 ### Примеры использования
 
-**Стабирование всех конструкторов класса:**
+**Подмена создания объектов класса:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubConstruction(stubClass = ExternalApiClient.class)
-public class ApiTest {  
+public class ApiTest {
     // new ExternalApiClient(...) вернёт стаб вместо реального объекта
-}  
-
+}
 ```
 
 **Spy для созданных экземпляров:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubConstruction(stubClass = Order.class, spy = true)
-public class OrderTest {  
-    // new Order(...) создаст реальный объект, но обернёт в spy  
-}  
-
+public class OrderTest {
+    // new Order(...) создаст реальный объект, но обернёт в spy
+}
 ```
 
 ### Когда использовать stubClassName
 
-`stubClassName` полезен когда класс **недоступен напрямую** :
+`stubClassName` полезен, когда класс **недоступен напрямую**:
 
 * Private классы
 * Внутренние классы
 * Классы без прямого доступа в classpath теста
 
-```
-java  
+```java
 @StubConstruction(stubClassName = "com.example.internal.PrivateClass")
-
 ```
-
-### Как это работает
-
-1. Mockito перехватывает вызов конструктора через `Mockito.mockConstruction()`
-2. Создаётся стаб/spy вместо реального экземпляра
-3. `StubConstructionAnswer` сохраняет связь стаб → оригинальный объект для spy-режима
-4. Вызовы методов на стабе обрабатываются через `StubAnswer`
 
 StubStaticMethods
 --------------
 
 ### Описание
 
-Стабит статические методы указанного класса.
+Перехватывает статические методы указанного класса.
 
-```
-java  
-@Inherited  
-@Target(TYPE)  
-@Retention(RUNTIME)  
+```java
+@Inherited
+@Target(TYPE)
+@Retention(RUNTIME)
+@IntegrationTesting
 @Repeatable(StubStaticMethods.List.class)
 public @interface StubStaticMethods {
-    String name() default "";                    // Логическое имя конфигурации  
-    Class<?> stubClass() default Null.class;     // Класс для стабирования статики
+    String name() default "";                    // Имя стаба; по умолчанию --- простое имя класса
+    Class<?> stubClass() default Null.class;     // Класс для подмены статики
     String stubClassName() default "";           // FQN класса (альтернатива stubClass)
-    String[] methods() default {};               // Конкретные статические методы  
+    String[] methods() default {};               // Конкретные статические методы
     boolean spy() default false;                 // Spy вместо полного стаба
-    boolean cloneArgsAndResult() default false;  // Клонирование аргументов/результатов  
-}  
-
+    boolean cloneArgsAndResult() default false;  // Клонирование аргументов/результатов
+}
 ```
 
 ### Когда использовать
 
-**Используйте `@StubStaticMethods` для стабирования статических методов utility-классов:**
+**Используйте `@StubStaticMethods` для подмены статических методов utility-классов.**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
-@StubStaticMethods(stubClass = IdGenerator.class, methods = {"generate"})
-public class OrderTest {  
-    // IdGenerator.generate() будет перехвачен  
-}  
+**Типичные сценарии:**
 
-```
-
-**Типичные сценарии использования:**
-
-* Utility-классы с статическими методами (IdGenerator, CryptoUtils, Validators)
+* Utility-классы со статическими методами (IdGenerator, CryptoUtils, Validators)
 * Статические фабрики
 * Классы-помощники для работы с файлами, сетью, БД
 * Генераторы случайных значений (кроме времени)
 
 ### Примеры использования
 
-**Стабирование статического метода utility-класса:**
+**Подмена статического метода utility-класса:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubStaticMethods(stubClass = IdGenerator.class, methods = {"generate"})
-public class OrderTest {  
+public class OrderTest {
     // IdGenerator.generate() вернёт значение из <stubCall>
-}  
-
+}
 ```
 
-**Mock для крипто-утилит:**
+**Стаб для крипто-утилит:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubStaticMethods(stubClassName = "com.example.utils.CryptoHelper")
-public class CryptoTest {  
+public class CryptoTest {
     // Все статические методы CryptoHelper будут заменены стабами
-}  
-
+}
 ```
 
 **Несколько статических стабов:**
 
-```
-java  
-@IntegrationTesting  
-@SpringBootTest  
+```java
+@SpringBootTest
 @StubStaticMethods(stubClass = IdGenerator.class, methods = {"generate"})
 @StubStaticMethods(stubClass = Validators.class, methods = {"isValid"})
-public class ValidationTest {  
+public class ValidationTest {
     // Оба статических класса будут заменены стабами
-}  
-
+}
 ```
 
 ### Когда использовать stubClassName
 
-`stubClassName` полезен когда класс **недоступен напрямую** :
+`stubClassName` полезен, когда класс **недоступен напрямую**:
 
 * Private классы
 * Внутренние классы
 * Классы без прямого доступа в classpath теста
 
-```
-java  
+```java
 @StubStaticMethods(stubClassName = "com.example.internal.InternalUtils")
-
 ```
 
 ### Особенности
 
-* Использует `Mockito.mockStatic()` для перехвата
-* Требует ByteBuddy для инструментации классов
 * Статические стабы активны только в пределах теста
 
-⚠️ **Важно:** Для подмены времени используйте `@MockJavaTime` и `NowSetter`, а не `<stubCall>`
+⚠️ **Важно:** Для управления временем используйте `@MockJavaTime` и `<init type="DateTimeInit">`, а не `<stubCall>`
 для `System.currentTimeMillis()`.
 
 Интеграция с XML-тестами
@@ -337,59 +265,55 @@ java
 
 Стабы настраиваются через элемент `<stubCall>` в тестовом файле:
 
-```
-xml  
+```xml
 <test type="Case" name="со стабом">
-    <bean>orderService</bean>  
-    <method>create</method>  
-    <arg>ORDER-123</arg>  
-    
+    <bean>orderService</bean>
+    <method>create</method>
+    <arg>ORDER-123</arg>
+
     <!-- Ожидаемый вызов стаба -->
     <stubCall name="paymentService" method="charge">
-        <arg>ORDER-123</arg>  
-        <arg type="BigDecimal">100.00</arg>  
-        <!-- Ожидаемый результат -->  
-        <result type="PaymentResult">  
-            <status>SUCCESS</status>  
-        </result>  
+        <arg>ORDER-123</arg>
+        <arg type="BigDecimal">100.00</arg>
+        <!-- Ожидаемый результат -->
+        <result type="PaymentResult">
+            <status>SUCCESS</status>
+        </result>
     </stubCall>
-    
-    <result type="Order">  
-        <id>ORDER-123</id>  
-        <status>CREATED</status>  
-    </result>  
-</test>  
 
+    <result type="Order">
+        <id>ORDER-123</id>
+        <status>CREATED</status>
+    </result>
+</test>
 ```
 
 ### Наследование stubCall
 
-Элементы `<stubCall>` **наследуются вверх по иерархии тестов** . Это позволяет вынести часто используемые стабы на
+Элементы `<stubCall>` **наследуются вверх по иерархии тестов**. Это позволяет вынести часто используемые стабы на
 уровень контейнера или даже корня:
 
-```
-xml  
-<test type="Container">  
+```xml
+<test type="Container">
     <!-- Общие стабы для всех тестов в этом контейнере -->
     <stubCall name="IdGenerator" method="generate">
-        <result>ID-001</result>  
-        <result>ID-002</result>  
-        <result>ID-003</result>  
+        <result>ID-001</result>
+        <result>ID-002</result>
+        <result>ID-003</result>
     </stubCall>
-    
-    <test type="Case" name="тест1">  
-        <bean>service1</bean>  
-        <method>run</method>  
-        <!-- IdGenerator.generate() будет возвращать значения из parent stubCall -->
-    </test>  
-    
-    <test type="Case" name="тест2">  
-        <bean>service2</bean>  
-        <method>run</method>  
-        <!-- IdGenerator.generate() будет возвращать значения из parent stubCall -->
-    </test>  
-</test>  
 
+    <test type="Case" name="тест1">
+        <bean>service1</bean>
+        <method>run</method>
+        <!-- IdGenerator.generate() будет возвращать значения из parent stubCall -->
+    </test>
+
+    <test type="Case" name="тест2">
+        <bean>service2</bean>
+        <method>run</method>
+        <!-- IdGenerator.generate() будет возвращать значения из parent stubCall -->
+    </test>
+</test>
 ```
 
 **Поиск stubCall** происходит от текущего теста вверх к корню --- используется первое совпадение
@@ -406,13 +330,13 @@ xml
 
 ### Атрибуты stubCall
 
-| Атрибут      | Описание                                                                                                        |
-|--------------|-----------------------------------------------------------------------------------------------------------------|
-| `name`       | Имя стаба (совпадает с `name` в аннотации или именем бина)                                                      |
-| `method`     | Имя метода для перехвата                                                                                        |
-| `disabled`   | Не подставлять `<result>` и не менять аргументы: аргументы не проверяются, всегда вызывается реальный метод     |
-| `anyArgs`    | Не проверять аргументы, но применять `<result>` как обычно                                                      |
-| `repeatLast` | Повторять последний `<result>` и последний `<argChange>` в каждой очереди; без атрибута они чередуются по кругу |
+| Атрибут      | Описание                                                                                                          |
+|--------------|-------------------------------------------------------------------------------------------------------------------|
+| `name`       | Имя стаба: имя бина для `@StubBean`; `name()` или простое имя класса для `@StubConstruction`/`@StubStaticMethods` |
+| `method`     | Имя метода для перехвата                                                                                          |
+| `disabled`   | Не подставлять `<result>` и не менять аргументы: аргументы не проверяются, всегда вызывается реальный метод       |
+| `anyArgs`    | Не проверять аргументы, но применять `<result>` как обычно                                                        |
+| `repeatLast` | Повторять последний `<result>` и последний `<argChange>` в каждой очереди; без атрибута они чередуются по кругу   |
 
 Если указаны и `disabled`, и `anyArgs`, побеждает `disabled`: вызов уходит в реальный метод без подстановки результата.
 
@@ -430,14 +354,12 @@ xml
 
 Если указано несколько `<result>`, они возвращаются по очереди:
 
-```
-xml  
+```xml
 <stubCall name="counter" method="next">
-    <result type="Integer">1</result>  
-    <result type="Integer">2</result>  
-    <result type="Integer">3</result>  
+    <result type="Integer">1</result>
+    <result type="Integer">2</result>
+    <result type="Integer">3</result>
 </stubCall>
-
 ```
 
 Первый вызов `counter.next()` вернёт `1`, второй --- `2`, третий --- `3`, затем цикл повторяется.
@@ -446,8 +368,7 @@ xml
 
 С атрибутом `repeatLast="true"` последний результат повторяется бесконечно:
 
-```
-xml
+```xml
 <stubCall name="counter" method="next" repeatLast="true">
     <result type="Integer">1</result>
     <result type="Integer">2</result>
@@ -492,22 +413,15 @@ xml
   нельзя --- будет `IllegalStateException`. Неверный `index`, `null`-значение или несовпадение типов
   дают `IllegalArgumentException` с контекстом стаба.
 
-В JSON значение записывается обычным полем `value`:
-
-```json
-{"index": 1, "value": ["byte[]", "BAUG"]}
-```
-
-Ограничение формата: если внутри `Map` в XML есть ключ `index`, он конфликтует с атрибутом
-`<argChange index="...">` и не поддерживается.
+Если в `Map` в XML есть ключ `index`, он конфликтует с атрибутом `<argChange index="...">` и не
+поддерживается.
 
 ### Вызов реального метода (`CallRealMethod`)
 
 Чтобы вместо возврата значения или исключения вызвать реальный метод, укажите результат:
 
-```
-xml
-<stubCall name="sizamLetterSender" method="send" anyArgs="true" repeatLast="true">
+```xml
+<stubCall name="emailSender" method="send" anyArgs="true" repeatLast="true">
     <result type="IllegalStateException">
         <message>simulated broker outage</message>
     </result>
@@ -526,9 +440,8 @@ xml
 
 С `anyArgs="true"` стаб сопоставляется только по `name` и `method`, а аргументы вызова не проверяются:
 
-```
-xml
-<stubCall name="sizamLetterSender" method="send" anyArgs="true">
+```xml
+<stubCall name="emailSender" method="send" anyArgs="true">
     <result>sent</result>
 </stubCall>
 ```
@@ -537,8 +450,7 @@ xml
 
 Для wildcard только в одной позиции используйте `<arg any="true"/>`; остальные аргументы при этом сравниваются как обычно:
 
-```
-xml
+```xml
 <stubCall name="sender" method="send">
     <arg>ORDER-123</arg>
     <arg any="true"/>
@@ -548,23 +460,22 @@ xml
 
 Не путайте с `disabled="true"`: `anyArgs` отключает только сравнение аргументов и применяет `<result>`,
 а `disabled` отключает сам стаб и вызывает реальный метод. Поиск по-прежнему идёт от текущего теста вверх,
-и используется первое совпадение `name`/`method`/`args`; более узкие `stubCall` стоит размещать раньше wildcard.
+и используется первое совпадение `name`/`method`/`args`; более узкие `<stubCall>` объявляйте раньше wildcard
+в том же тесте или в более глубоком.
 
 ### Кастомное сравнение аргументов
 
 Для сложных типов зарегистрируйте кастомное сравнение в `TestSetupModule`:
 
-```
-java  
-@Configuration  
-public class TestConfig {  
-    @Bean  
-    TestSetupModule testSetupModule() {  
-        return new TestSetupModule()  
-            .addEqualsForType(MyComplexType.class, (a, b) -> a.getId().equals(b.getId()));  
-    }  
-}  
-
+```java
+@Configuration
+public class TestConfig {
+    @Bean
+    TestSetupModule testSetupModule() {
+        return new TestSetupModule()
+            .addEqualsForType(MyComplexType.class, (a, b) -> a.getId().equals(b.getId()));
+    }
+}
 ```
 
 Как работают стабы
@@ -583,8 +494,9 @@ public class TestConfig {
     │            Throwable → выбросить;
     │            CallRealMethod → выполнить реальный метод;
     │            иначе → вернуть значение
-    └── Не найден → в зависимости от настроек:
-                    выполнить реальный метод / вернуть заглушку / ошибка «нет ожидаемого вызова»
+    └── Не найден → в зависимости от настроек integration.testing.stub.*:
+                    выполнить реальный метод / вернуть deep mock / вернуть null;
+                    фактический вызов добавляется в тест (кроме spy без spyCreateData)
 ```
 
 Частые проблемы
@@ -592,69 +504,58 @@ public class TestConfig {
 
 ### Стаб не применяется
 
-**Причина:** Несоответствие имени или типа в аннотации и конфигурации.  
+**Причина:** `name` в `<stubCall>` не совпадает с именем стаба (имя бина для `@StubBean`; `name()` или простое имя
+класса для `@StubConstruction`/`@StubStaticMethods`).
 **Решение:**
 
-```
-java  
-// ✅ Правильно: имя совпадает с @Bean или @Component  
+```java
+// ✅ Правильно: имя совпадает с @Bean или @Component
 @StubBean(name = "myService")
 
-// ❌ Ошибка: имя не совпадает  
+// ❌ Ошибка: имя не совпадает
 @StubBean(name = "wrongName")
-
 ```
 
 ### Конфликт имён стабов
 
-**Причина:** Несколько стабов с одинаковым `name`.
+**Причина:** Несколько стабов с одинаковым именем.
 **Решение:**
 
-```
-java  
-// ✅ Использовать уникальные имена  
-@StubBean(name = "paymentServiceV1")
-@StubBean(name = "paymentServiceV2")
-
+```java
+// ✅ Использовать уникальные имена
+@StubConstruction(name = "apiClientV1", stubClass = ExternalApiClient.class)
+@StubConstruction(name = "apiClientV2", stubClass = LegacyApiClient.class)
 ```
 
 ### Аргументы не совпадают при сравнении
 
-**Причина:** Сравнение аргументов в `StubCall` использует рекурсивное сравнение AssertJ.
+**Причина:** Сравнение аргументов в `StubCall` рекурсивное (AssertJ).
 **Решение:**
 
 * Убедитесь, что типы аргументов совпадают
-* Для сложных объектов зарегистрируйте кастомное сравнение в `TestSetupModule`:
-
-```
-java  
-@Bean  
-TestSetupModule testSetupModule() {  
-    return new TestSetupModule()  
-        .addEqualsForType(MyComplexType.class, (a, b) -> a.getId().equals(b.getId()));  
-}  
-
-```
+* Для сложных объектов зарегистрируйте кастомное сравнение в `TestSetupModule` --- см. раздел
+  «Кастомное сравнение аргументов»
 
 ### Статический стаб не работает
 
-**Причина:** Класс не может быть переопределён (final, system class).  
+**Причина:** метод не перечислен в `methods` (сравнение по имени, без параметров) или класс не найден по
+`stubClassName`.
 **Решение:**
 
-* Убедитесь, что класс не `final`
-* Для system-классов может потребоваться дополнительная конфигурация ByteBuddy
+* Перечислите нужные имена методов в `methods` или не указывайте `methods` --- тогда стабятся все
+* Проверьте полное имя класса: для вложенного класса --- с `$` (`com.example.Outer$Inner`)
 
 Рекомендации
 ------------
 
-1. **Используйте `name` для явной идентификации** --- особенно когда стабится несколько бинов одного типа.
+1. **Используйте `name` для явной идентификации** --- особенно когда подменяется несколько бинов одного типа.
 2. **Используйте spy для выборочного выполнения реальных методов** --- например, для выброса исключений в определённых
    условиях.
-3. **Включайте `cloneArgsAndResult` для мутабельных объектов** --- предотвращает неожиданные изменения данных между
+3. **Включайте `cloneArgsAndResult` для изменяемых объектов** --- предотвращает неожиданные изменения данных между
    тестом и стабом.
 4. **Выносите общие стабы на уровень контейнера** --- часто используемые стабы (IdGenerator, случайные значения) можно
    определить в родительском `Container` для переиспользования.
-5. **Не используйте `<stubCall>` для времени** --- для управления временем используйте `@MockJavaTime` и `NowSetter`.
+5. **Не используйте `<stubCall>` для времени** --- для управления временем используйте `@MockJavaTime` и `DateTimeInit`.
 6. **Проверяйте уникальность `name`** --- дублирование имён приводит к `IllegalArgumentException`.
 7. **Используйте `disabled="true"` в `<stubCall>`** для временного отключения проверки вызова без удаления из XML.
 8. **Регистрируйте кастомное сравнение в `TestSetupModule`** --- используйте `addEqualsForType()` для сложных типов

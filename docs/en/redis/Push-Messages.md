@@ -17,9 +17,11 @@ How It Works
 3. A push sent by the test itself is published into Redis and filtered out of the captured
    messages by its transport identity (see [Deduplication](#deduplication)).
 
-Pushes are captured from the moment the replication stream is active, including those published
-before the first test (for example, by framework or library internals during application
-startup). Technical channels that must not appear in assertions are hidden with `ignore: true`
+Pushes are captured from the moment the connection's replication stream is active. Captured
+messages are cleared before every test, so pushes published during application startup (before
+the first test) do not reach assertions. Pushes published while a test is being initialized
+(`<init>`, before hooks) or during its action reach that test's `<outboundMessage>`. Technical
+channels that must not appear in assertions are hidden with `ignore: true`
 (see [Ignoring Noise](#ignoring-noise)).
 
 Direction 1: The Application Publishes a Push
@@ -46,13 +48,16 @@ Call an application method that publishes, and describe the expected push in
 `connection` is the connection name from `integration.testing.redis.connections` on which the
 push was observed. If several connections point to the same Redis, the same push is captured
 once per connection; mark technical channels with `ignore: true` (see below) if you do not want
-to assert every copy.
+to assert every copy. Specify `connection` in `<inboundMessage>` as well (it selects the
+connection to publish through) and in the expected `<outboundMessage>`; sending without it fails.
 
 Direction 2: The Test Sends a Push to the Application
 -----------------------------------------------------
 
 Use `<inboundMessage>` to publish a push into Redis. The application handles it as a regular
-Pub/Sub message; the echo of the test's own push never appears in `<outboundMessage>`:
+Pub/Sub message; the echo of the test's own push does not appear in `<outboundMessage>` on the
+connection it was sent through (other connections looking at the same Redis capture a copy — see
+[Deduplication](#deduplication)):
 
 ```xml
 <test type="Case" name="Application handles an inbound push">
@@ -99,10 +104,10 @@ integration:
             value:
               type: string      # channels not matching any prefix
           schemas:
-            "orders.events":
+            "[orders.events]":
               value:
                 bean-ref: orderEventSerializer
-            "internal.":
+            "[internal.]":
               ignore: true      # technical channels are not captured
 ```
 
@@ -118,9 +123,11 @@ The identity consists of:
 * the channel,
 * the raw payload bytes.
 
-The identities are not consumed: one push observed through several transports is filtered
-everywhere. The flip side is that the SUT republishing exactly the same payload on the same
-channel within one test is indistinguishable from the echo and is also filtered. There is no
+The identity includes the connection, so the echo is filtered only on the connection the test
+sent the push through. If several connections look at the same Redis, the others capture the same
+copy, and it appears in `<outboundMessage>` — hide such copies with `ignore: true`. The flip side
+is that the SUT republishing exactly the same payload on the same channel on the sending
+connection within one test is indistinguishable from the echo and is also filtered. There is no
 `ignore-inbound` analogue for Redis: the test's own pushes are always hidden.
 
 SPUBLISH
@@ -161,7 +168,8 @@ Ignoring Noise
 
 Technical channels (for example, internal Redisson channels) must be excluded with
 `ignore: true` on the corresponding prefix; ignored channels are not captured and do not
-appear in `<outboundMessage>`. See
+appear in `<outboundMessage>`. Schemas are shared with keys: `ignore` on a prefix hides both keys
+and channels with that prefix — choose the prefix so that it does not match keys. See
 [Troubleshooting.md](Troubleshooting.md#problem-push-messages-missing-from-outboundmessage)
 if an unexpected push is missing from or appears in the assertions.
 

@@ -1,5 +1,7 @@
 # Deterministic Collections — `@DeterministicCollections`
 
+[Russian version](../ru/Deterministic-Collections.md)
+
 An integration-test annotation that makes collection iteration order predictable. It replaces
 order-sensitive JDK factories and `HashMap`/`HashSet` constructors with ordered analogues
 (`LinkedHashMap`/`LinkedHashSet`) directly in the application bytecode.
@@ -7,7 +9,7 @@ order-sensitive JDK factories and `HashMap`/`HashSet` constructors with ordered 
 ## Why it is needed
 
 Inside the JDK, `Map.of`, `Map.ofEntries`, `Map.copyOf`, `Set.of`, `Set.copyOf` and
-`Collectors.toUnmodifiableMap/Set` use `ImmutableCollections` with a **random SALT per JVM run**.
+`Collectors.toUnmodifiableMap/Set` use a random **SALT** picked anew on every JVM run.
 As a result, iteration order changes between runs even for identical arguments:
 
 ```java
@@ -33,7 +35,8 @@ public class MyIntegrationTest {
 ```
 
 `value()` is a mandatory list of fully qualified class/package prefixes. Only classes whose
-names start with one of the prefixes are instrumented.
+names start with one of the prefixes are instrumented. The annotation is itself meta-annotated
+with `@IntegrationTesting`, so a separate `@IntegrationTesting` on the class is not needed.
 
 ## What is replaced
 
@@ -99,6 +102,8 @@ prefix.
 
 - Method references such as `Map::ofEntries` are compiled into `invokedynamic` and are not
   intercepted. The same applies to `HashMap::new` and `HashSet::new`.
+- `Collectors.toMap` with four arguments (custom `mapFactory`) and `Collectors.groupingBy` with
+  three arguments (custom `mapFactory`) are not replaced: you supply the factory yourself.
 - Anonymous subclasses like `new HashMap<>() {{ ... }}` remain `HashMap` subclasses: `NEW` creates
   the anonymous class and its `super()` call is not rewritten.
 - `ConcurrentHashMap`, `Hashtable`, `WeakHashMap` and `IdentityHashMap` are left untouched:

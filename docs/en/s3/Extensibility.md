@@ -50,8 +50,7 @@ A codec must:
 
 * handle `null`;
 * not mutate the input array;
-* be safe for concurrent use;
-* be stateless when configured by FQCN.
+* be safe for concurrent use.
 
 ### Configuring through `type`
 
@@ -82,13 +81,13 @@ keys:
 ```
 
 `bean-ref` returns a ready-made bean as is; `target-class` and `object-mapper-ref` are not applied
-to it. `binary-envelope` works with `bean-ref` as well.
+to it — such a configuration is rejected at startup. `binary-envelope` works with `bean-ref` as
+well.
 
 ### Context and binary envelopes
 
-S3 calls the codec with the standard `TestSerdeContext`. If your codec declares a custom context,
-it must explicitly support the context-free methods `serialize(Object)` and `deserialize(byte[])`;
-otherwise a call from S3 fails.
+S3 calls the codec with the standard `TestSerdeContext`: declare the codec as
+`SerdeCodec<Object, TestSerdeContext>`. A codec with its own context type is not supported in S3.
 
 `binary-envelope` is applied by the core serde layer around the ready codec. No custom packing code
 is needed:

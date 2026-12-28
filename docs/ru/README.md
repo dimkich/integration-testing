@@ -25,13 +25,13 @@
 * **[Инициализация тестов](Initialization.md)** — Настройка окружения: время, БД, кэши, стабы.
 * **[Изменения хранилищ](Storage-Diff.md)** — `<diff>`, операции, ключи и обновление эталонов.
 
-### Сериализация (Serde)
+### Serde
 
-* **[Обзор Serde](serde/README.md)** — Выбор источника, `target-class`/`object-mapper-ref`, ядровые провайдеры,
+* **[Обзор Serde](serde/README.md)** — Выбор источника, `target-class`/`object-mapper-ref`, провайдеры ядра,
   наследование настроек, диагностика.
 * **[Бинарные упаковки](serde/Binary-Envelopes.md)** — Envelope-структура,
   теги `{CONTENT}`, `{LEN}`, `{VER}`, `{TS}`, `{CRC32}`, `{FIX}`, `{STR}`, примеры для Redis,
-  Kafka и S3.
+  Kafka.
 * **[Расширяемость Serde](serde/Extensibility.md)** — Свои форматы (`TestSerdeProviderFactory`), фабрики
   конвертеров (`TestSerdeConverterFactory`),
   адаптеры (`TestSerdeAdapter`), декораторы (`TestSerdeDecoratorFactory`), теги `BinarySegment`.
@@ -95,7 +95,7 @@
   `ignore`/`ignore-inbound`, `excluded-fields`.
 * **[Записи и заголовки](kafka/Records-and-Headers.md)** — `<inboundMessage>`/`<outboundMessage>`, заголовки,
   tombstone, ошибки десериализации.
-* **[Сериализация (Serde в Kafka)](kafka/Serde.md)** — Настройка записи целиком и по частям,
+* **[Serde в Kafka](kafka/Serde.md)** — Настройка записи целиком и по частям,
   `spring-json`/`spring-xml`, заголовки с информацией о типе; общие правила — в [обзоре Serde](serde/README.md).
 * **[In-Flight и лаг](kafka/In-Flight-and-Lag.md)** — Ожидание обработки, два режима, таймауты, Cold Start, транзакции.
 * **[Устранение неполадок](kafka/Troubleshooting.md)** — Timeout ожидания, ошибки serde-конфига, пропавшие
@@ -112,7 +112,7 @@
 
 ### Инструменты и Интеграция
 
-* **[Интеграция с IntelliJ IDEA](IDEA-Plugin.md)** — **(New!)** Управление тестами через плагин, визуальный Diff и режим
+* **[Интеграция с IntelliJ IDEA](IDEA-Plugin.md)** — Управление тестами через плагин, визуальный Diff и режим
   Live Coding.
 * **[Стабы в тестах](Stubs.md)** — Использование `@StubBean`, `@StubConstruction` и `@StubStaticMethods`.
 * **[Мокирование времени](MockJavaTime.md)** — Детерминированное время через `@MockJavaTime`.
@@ -123,6 +123,7 @@
 
 ### Расширенные возможности
 
+* **[DSL выражений](Expression-DSL.md)** — `pointcut`, `when`, `await`, `size`: синтаксис и справочник функций.
 * **[Система Wait-Completion](wait-completion.md)** — Ожидание завершения асинхронных процессов.
 * **[Расширение diff](Storage-Diff-Extensibility.md)** — Свои презентеры и рендереры для `<diff>`.
 * **[Хуки на методы](Method-Hooks.md)** — `@OnMethodEnter`/`@OnMethodExit`: наблюдение и внедрение поведения в методы

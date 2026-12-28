@@ -14,8 +14,8 @@ TestSetupModule
 
 | Задача                            | Описание                                                                           |
 |-----------------------------------|------------------------------------------------------------------------------------|
-| **Регистрация полиморфных типов** | Связывает Java-классы с логическими именами для XML                                |
-| **Настройка алиасов**             | Позволяет использовать короткие имена вместо полных квалифицированных имён классов |
+| **Регистрация полиморфных типов** | Связывает Java-классы с логическими именами в тестовых данных                      |
+| **Настройка алиасов**             | Задаёт дополнительное имя для чтения и записи типа в тесте                         |
 | **Кастомизация Jackson**          | Добавление модулей, фильтров, миксинов для сериализации                            |
 | **Настройка клонирования**        | Конфигурация поведения клонирования для специфических типов                        |
 | **Кастомное сравнение**           | Регистрация собственных предикатов равенства для типов                             |
@@ -34,18 +34,30 @@ TestSetupModule testSetupModule() {
 
 ```
 
+Можно объявить несколько бинов `TestSetupModule` --- их настройки объединяются.
+
 Методы конфигурации
 -------------------
 
 ### Регистрация типов
 
-| Метод                                                    | Описание                                                  | Пример                                                           |
-|----------------------------------------------------------|-----------------------------------------------------------|------------------------------------------------------------------|
-| `addSubTypes(Class<?> subType, String name)`             | Регистрирует подтип с явным именем                        | `.addSubTypes(MyDto.class, "MyDto")`                             |
-| `addSubTypes(Class<?>... classes)`                       | Регистрирует подтипы с именами по умолчанию (simple name) | `.addSubTypes(MyDto1.class, MyDto2.class)`                       |
-| `addSubTypes(String packageName)`                        | Сканирует пакет и регистрирует все классы как подтипы     | `.addSubTypes("com.example.dto")`                                |
-| `addSubTypes(String packageName, Set<Class<?>> exclude)` | Сканирует пакет с исключениями                            | `.addSubTypes("com.example.dto", Set.of(Excluded.class))`        |
-| `addSubTypes(JsonSubTypes jsonSubTypes)`                 | Регистрирует подтипы из аннотации `@JsonSubTypes`         | `.addSubTypes(Selector.class.getAnnotation(JsonSubTypes.class))` |
+| Метод                                                                                 | Описание                                                                     | Пример                                                           |
+|---------------------------------------------------------------------------------------|------------------------------------------------------------------------------|------------------------------------------------------------------|
+| `addParentType(Class<?> type)`                                                        | Объявляет базовый тип: для него в `type` доступны зарегистрированные подтипы | `.addParentType(AbstractMessage.class)`                          |
+| `addBaseType(Class<?> baseType)`                                                      | Вся иерархия пишется под именем базового типа (simple name)                  | `.addBaseType(ParameterizedTypeReference.class)`                 |
+| `addBaseType(Class<?> baseType, String name)`                                         | То же с явным именем                                                         | `.addBaseType(MyValue.class, "Value")`                           |
+| `addSubTypes(Class<?> subType, String name)`                                          | Регистрирует подтип с явным именем                                           | `.addSubTypes(MyDto.class, "MyDto")`                             |
+| `addSubTypes(Class<?>... classes)`                                                    | Регистрирует подтипы с именами по умолчанию (simple name)                    | `.addSubTypes(MyDto1.class, MyDto2.class)`                       |
+| `addSubTypes(String packageName)`                                                     | Сканирует пакет и регистрирует все классы как подтипы                        | `.addSubTypes("com.example.dto")`                                |
+| `addSubTypes(String packageName, Set<Class<?>> exclude)`                              | Сканирует пакет с исключениями                                               | `.addSubTypes("com.example.dto", Set.of(Excluded.class))`        |
+| `addSubTypes(String packageName, Set<Class<?>> exclude, boolean includeInnerClasses)` | То же с включением внутренних классов                                        | `.addSubTypes("com.example.dto", Set.of(), true)`                |
+| `addSubTypes(JsonSubTypes jsonSubTypes)`                                              | Регистрирует подтипы из аннотации `@JsonSubTypes`                            | `.addSubTypes(Selector.class.getAnnotation(JsonSubTypes.class))` |
+
+Сканирование пакета обходит подпакеты и регистрирует конкретные классы: интерфейсы, абстрактные классы (кроме
+содержащих метод с `@Lookup`) и внутренние классы (если не включены явно) пропускаются. `addParentType` нужен,
+чтобы для базового типа работал атрибут `type` у его подтипов; сами подтипы регистрируйте через `addSubTypes`.
+`addBaseType` задаёт общее имя целой иерархии: например, любые реализации `ParameterizedTypeReference` пишутся
+в тесте как `ParameterizedTypeReference`.
 
 ### Алиасы типов
 
@@ -53,13 +65,26 @@ TestSetupModule testSetupModule() {
 |--------------------------------------------|---------------------------------------|--------------------------------------------------|
 | `addAlias(Class<?> subType, String alias)` | Добавляет альтернативное имя для типа | `.addAlias(ByteArrayResource.class, "Resource")` |
 
+Алиас --- дополнительное имя для записи и чтения типа в тесте: так реализация (`ImmutableCollections$List12`)
+или нетипичный класс (`ByteArrayResource`) пишется привычным именем (`ArrayList`, `Resource`).
+
 ### Jackson модули и фильтры
 
 | Метод                                                             | Описание                                 | Пример                                    |
 |-------------------------------------------------------------------|------------------------------------------|-------------------------------------------|
 | `addJacksonModule(com.fasterxml.jackson.databind.Module module)`  | Добавляет Jackson-модуль                 | `.addJacksonModule(new JavaTimeModule())` |
 | `addJacksonFilter(String id, PropertyFilter filter)`              | Добавляет Jackson-фильтр                 | `.addJacksonFilter("filterId", myFilter)` |
-| `setHandlerInstantiator(HandlerInstantiator handlerInstantiator)` | Устанавливает обработчик инстанцирования | `.setHandlerInstantiator(myHandler)`      |
+
+### Нормализация сообщений исключений
+
+| Метод                                                                  | Описание                                              | Пример                                                                  |
+|------------------------------------------------------------------------|-------------------------------------------------------|-------------------------------------------------------------------------|
+| `addExceptionMessageNormalizer(ExceptionMessageNormalizer normalizer)` | Добавляет правило преобразования сообщения исключения | `.addExceptionMessageNormalizer(ExceptionMessageNormalizers.jackson())` |
+
+Нормализаторы применяются только при сериализации `Throwable` и `ExceptionDto`: сообщение в эталонных данных
+становится стабильным между версиями библиотек, а объект в рантайме не меняется. Правила выполняются в порядке
+регистрации, каждое получает результат предыдущего. Готовые правила --- в `ExceptionMessageNormalizers`:
+`jackson()`, `springHttp()`, `redissonChannel()`, `zookeeper()`. По умолчанию правил нет.
 
 ### Настройка клонирования
 
@@ -76,6 +101,9 @@ TestSetupModule testSetupModule() {
 |-----------------------------------------------------------------------------|------------------------------------------|-------------------------------------------------------------|
 | `addEqualsForType(Class<T> type, BiPredicate<? super T, ? super T> equals)` | Регистрирует предикат равенства для типа | `.addEqualsForType(SecureRandom.class, (sr1, sr2) -> true)` |
 
+Предикат ищется по точному типу, затем по суперклассу и интерфейсу. Пользовательский предикат перекрывает
+встроенный пресет фреймворка и убирает изменение этого типа из `<diff>`.
+
 ### Представление в `<diff>`
 
 Методы ниже задают, как ваши типы выглядят в `<diff>`:
@@ -87,39 +115,15 @@ TestSetupModule testSetupModule() {
 | `addDiffRenderer(Class<T> type, DiffRenderer<? extends T> renderer)`      | рендерер тела: как считается и записывается разница тела                       |
 | `addEqualsForType(Class<T> type, BiPredicate<? super T, ? super T>)`      | предикат равенства: изменение такого типа не попадает в diff                   |
 
-Пользовательская регистрация того же типа перекрывает встроенную: встроенные презентеры и
-рендереры применяются первыми. Презентеры ключей и значений ищутся раздельно.
+Выбирается самый конкретный зарегистрированный тип: регистрация для подтипа перекрывает регистрацию для
+родителя независимо от порядка добавления. Пользовательская регистрация того же типа перекрывает встроенную.
+Презентеры ключей и значений ищутся раздельно.
 
 Контракты, примеры и правила — в разделе [Расширение diff](Storage-Diff-Extensibility.md). Как
 читать и писать `<diff>`, описано в разделе [Изменения хранилищ](Storage-Diff.md).
 
 Пример конфигурации
 -------------------
-
-### Базовая конфигурация
-
-```java
-@Configuration  
-public class TestConfig {  
-    
-    @Bean  
-    TestSetupModule testSetupModule() {  
-        return new TestSetupModule()  
-            // Регистрация DTO  
-            .addSubTypes(MyDto.class, "MyDto")  
-            .addSubTypes(AnotherDto.class, "AnotherDto")  
-            
-            // Алиасы  
-            .addAlias(ByteArrayResource.class, "Resource")  
-            
-            // Jackson модули  
-            .addJacksonModule(new JavaTimeModule());  
-    }  
-}  
-
-```
-
-### Расширенная конфигурация
 
 ```java
 @Configuration  
@@ -128,20 +132,24 @@ public class AdvancedTestConfig {
     @Bean  
     TestSetupModule testSetupModule() {  
         return new TestSetupModule()  
-            // Сканирование пакета  
-            .addSubTypes("com.example.dto", Set.of(ExcludedDto.class))  
+            // Дерево типов AbstractMessage: у подтипов доступен type в XML  
+            .addParentType(AbstractMessage.class)  
             
-            // Регистрация из аннотации  
+            // Сканирование пакета и регистрация из аннотации  
+            .addSubTypes("com.example.dto", Set.of(DtoExcluded.class))  
             .addSubTypes(Selector.class.getAnnotation(JsonSubTypes.class))  
             
-            // Jackson модули  
-            .addJacksonModule(new JavaTimeModule())  
-            .addJacksonModule(new StoreLocationModule())  
+            // Алиасы  
+            .addAlias(ByteArrayResource.class, "Resource")  
             
-            // Миксины  
+            // Jackson модули и миксины  
+            .addJacksonModule(new JavaTimeModule())  
             .addJacksonModule(new SimpleModule()  
                 .setMixInAnnotation(Throwable.class, ThrowableMixIn.class)  
                 .setMixInAnnotation(SecureRandom.class, SecureRandomMixIn.class))  
+            
+            // Стабилизация сообщений исключений  
+            .addExceptionMessageNormalizer(ExceptionMessageNormalizers.jackson())  
             
             // Настройка клонирования  
             .clonerTypeAction(Throwable.class::isAssignableFrom, CopyAction.ORIGINAL)  
@@ -149,27 +157,6 @@ public class AdvancedTestConfig {
             
             // Кастомное сравнение  
             .addEqualsForType(SecureRandom.class, (sr1, sr2) -> true);  
-    }  
-}  
-
-```
-
-### Пример с клонированием поля через рефлексию
-
-```java
-@Configuration  
-public class TestConfig {  
-    
-    @Bean  
-    TestSetupModule testSetupModule() throws NoSuchFieldException {  
-        Field stackTraceField = Throwable.class.getDeclaredField("stackTrace");  
-        
-        return new TestSetupModule()  
-            // Настройка клонирования для конкретного поля  
-            .clonerFieldAction(stackTraceField, CopyAction.ORIGINAL)  
-            
-            // Настройка клонирования для всех полей типа  
-            .clonerTypeAction(Throwable.class, CopyAction.ORIGINAL);  
     }  
 }  
 
@@ -190,35 +177,42 @@ public class TestConfig {
 
 ### Примитивы и обёртки
 
-| Класс                                                     | Имя         |
-|-----------------------------------------------------------|-------------|
-| `String`, `Integer`, `Long`, `Double`, `Float`, `Boolean` | Простое имя |
-| `BigDecimal`, `BigInteger`                                | Простое имя |
-| `boolean`, `int`, `long`, `double`, `float`               | Простое имя |
+| Класс                                                                                   | Имя         |
+|-----------------------------------------------------------------------------------------|-------------|
+| `String`, `Character`, `Long`, `Integer`, `Short`, `Byte`, `Double`, `Float`, `Boolean` | Простое имя |
+| `BigDecimal`, `BigInteger`                                                              | Простое имя |
+| `boolean`, `char`, `byte`, `short`, `int`, `long`, `double`, `float`                    | Простое имя |
 
-### Коллекции
+### Коллекции и массивы
 
-| Класс                                   | Имя                |
-|-----------------------------------------|--------------------|
-| `ArrayList`, `LinkedHashMap`, `TreeMap` | Простое имя        |
-| `LinkedHashSet`, `TreeSet`              | Простое имя        |
-| `byte[]`, `int[]`, `long[]`, `double[]` | Простое имя с `[]` |
+| Класс                                                                                             | Имя                |
+|---------------------------------------------------------------------------------------------------|--------------------|
+| `ArrayList`, `LinkedHashMap`, `TreeMap`, `LinkedHashSet`, `TreeSet`                               | Простое имя        |
+| `byte[]`, `short[]`, `int[]`, `long[]`, `double[]`, `boolean[]`, `char[]`, `Object[]`, `String[]` | Простое имя с `[]` |
+
+Неизменяемые списки и мапы JDK (`List.of(...)`, `Collections.singletonList(...)`) пишутся алиасом `ArrayList`,
+неизменяемая мапа --- `LinkedHashMap`, а `ZoneOffset` --- `ZoneId`.
 
 ### Дата и время
 
-| Класс                                     | Имя         |
-|-------------------------------------------|-------------|
-| `LocalTime`, `LocalDate`, `LocalDateTime` | Простое имя |
-| `ZonedDateTime`, `Instant`, `Date`        | Простое имя |
+| Класс                                                    | Имя         |
+|----------------------------------------------------------|-------------|
+| `LocalTime`, `OffsetTime`, `LocalDate`, `LocalDateTime`  | Простое имя |
+| `ZonedDateTime`, `Instant`, `Date`, `ZoneId`, `Duration` | Простое имя |
 
 ### Специальные типы
 
-| Класс                 | Имя/Алиас                                  |
-|-----------------------|--------------------------------------------|
-| `SecureRandom`        | `SecureRandom`                             |
-| `Resource`            | `Resource` (алиас для `ByteArrayResource`) |
-| `UUID`, `Class`       | Простое имя                                |
-| `Throwable` и подтипы | Простое имя                                |
+| Класс                                                                                                                                                                                        | Имя/Алиас          |
+|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|
+| `SecureRandom`, `CallRealMethod`, `InetAddress`                                                                                                                                              | Простое имя        |
+| `ByteArrayResource`                                                                                                                                                                          | `Resource` (алиас) |
+| `ByteArrayInputStream`                                                                                                                                                                       | Простое имя        |
+| `UUID`, `Class`, `DiffResult`                                                                                                                                                                | Простое имя        |
+| `Throwable`, `RuntimeException`, `IllegalStateException`, `NullPointerException`, `IllegalArgumentException`, `NumberFormatException`, `ClassCastException`, `UnsupportedOperationException` | Простое имя        |
+
+Полиморфные базовые типы (`Object`, `Throwable`, `Test`, `Type`, `AbstractMessage`, `TestInit`) и базовые типы
+(`Type`, `ParameterizedTypeReference`, `InetAddress`) фреймворк регистрирует сам. Прочие подтипы исключений
+(`IOException`, `AssertionError` и т.п.) нужно регистрировать через `addSubTypes`.
 
 💡 **Совет:** Не нужно регистрировать эти типы повторно --- они уже доступны для использования в тестах.
 
@@ -226,17 +220,21 @@ public class TestConfig {
 ----------------
 
 Тип, который встречается в атрибуте `type`, должен быть зарегистрирован. В тестовом файле используется
-**короткое имя** из регистрации; полное имя класса не поддерживается. Одинаковое имя для двух типов —
-ошибка при старте. Если тип не зарегистрирован, десериализация завершится ошибкой.
+**логическое имя** из регистрации; полное имя класса в атрибуте `type` не поддерживается. (В строковых
+описаниях типов --- атрибут `type="Type"`, `ParameterizedTypeReference`, `targetClass` в serde --- полное имя
+класса допустимо.) Если тип не зарегистрирован, десериализация завершится ошибкой. Одинаковое имя для двух
+типов --- ошибка при старте: `SubType with name <имя> already added`; повторная регистрация базового типа ---
+`Base type with <класс> already added`.
 
 CopyAction для клонирования
 ---------------------------
 
-| Значение                  | Описание                                          |
-|---------------------------|---------------------------------------------------|
-| `CopyAction.ORIGINAL`     | Использовать оригинальный объект (не клонировать) |
-| `CopyAction.DEEP_COPY`    | Глубокое клонирование                             |
-| `CopyAction.SHALLOW_COPY` | Поверхностное клонирование                        |
+| Значение              | Описание                                                  |
+|-----------------------|-----------------------------------------------------------|
+| `CopyAction.DEFAULT`  | По умолчанию: копировать объект, если тип не неизменяемый |
+| `CopyAction.ORIGINAL` | Использовать оригинальный объект (не копировать)          |
+| `CopyAction.NULL`     | Записать `null` вместо объекта (не для примитивных полей) |
+| `CopyAction.SKIP`     | Пропустить поле (применимо только к полям)                |
 
 Частые проблемы
 ---------------
@@ -244,14 +242,14 @@ CopyAction для клонирования
 ### Конфликт имён типов
 
 **Причина:** Два типа зарегистрированы с одинаковым логическим именем.  
-**Решение:**
+**Решение:** Уникальные имена:
 
 ```java
-// ❌ Ошибка: два типа с именем "Dto"  
+// ❌ Ошибка: SubType with name Dto already added  
 .addSubTypes(FirstDto.class, "Dto")  
 .addSubTypes(SecondDto.class, "Dto")  
 
-// ✅ Правильно: уникальные имена  
+// ✅ Правильно  
 .addSubTypes(FirstDto.class, "FirstDto")  
 .addSubTypes(SecondDto.class, "SecondDto")  
 
@@ -259,40 +257,38 @@ CopyAction для клонирования
 
 ### Тип не найден при десериализации
 
-**Причина:** Тип не зарегистрирован в `TestSetupModule`.  
-**Решение:**
+**Причина:** Тип не зарегистрирован в `TestSetupModule`, а в атрибуте `type` указано короткое имя.  
+**Решение:** Зарегистрируйте тип:
 
 ```java
-// Добавить регистрацию типа  
 .addSubTypes(MyMissingType.class, "MyMissingType")  
-
-// ❌ Не работает: использование полного имени в XML  
-<result type="com.example.MyMissingType">...</result>  
-
 ```
 
-⚠️ **Важно:** Фреймворк всегда использует короткие имена типов. Полное квалифицированное имя в XML не
-поддерживается.
+⚠️ **Важно:** В атрибуте `type` фреймворк использует только логические имена из регистрации; полное
+квалифицированное имя в `type` не поддерживается.
 
-### Клонирование не работает для типа
+### Тип неожиданно клонируется или, наоборот, не копируется
 
-**Причина:** Не настроено действие клонирования для типа.  
+**Причина:** Для типа или его поля действует не то действие клонирования.  
 **Решение:**
 
 ```java
-// Настроить клонирование  
-.clonerTypeAction(MyType.class, CopyAction.DEEP_COPY)  
+// Не копировать объект (использовать оригинал)  
+.clonerTypeAction(MyType.class, CopyAction.ORIGINAL)  
 
-// Или для иерархии  
-.clonerTypeAction(MyBaseType.class::isAssignableFrom, CopyAction.DEEP_COPY)  
+// Не копировать всю иерархию  
+.clonerTypeAction(MyBaseType.class::isAssignableFrom, CopyAction.ORIGINAL)  
+
+// Пропустить конкретное поле или использовать null  
+.clonerFieldAction(MyType.class, "cache", CopyAction.SKIP)  
 
 ```
 
 Рекомендации
 ------------
 
-1. **Регистрируйте все полиморфные типы** --- если тип используется в `<result>` или `<arg>` с атрибутом `type`, он
-   должен быть зарегистрирован.
+1. **Регистрируйте полиморфные базовые типы и подтипы** --- если тип встречается в атрибуте `type` (в `<arg>`,
+   `<result>`, `<diff>` и т.д.), базовый тип объявите через `addParentType`, а подтипы --- через `addSubTypes`.
 2. **Проверяйте уникальность имён** --- фреймворк выбросит исключение при дублировании имени типа.
 3. **Используйте сканирование пакетов для DTO** --- вместо ручной регистрации каждого типа:
 
@@ -301,6 +297,5 @@ CopyAction для клонирования
 
    ```
 
-4. **Настраивайте клонирование для типов с состоянием** --- особенно для `Throwable`, `Resource`, `InputStream`.
-5. **Используйте алиасы для стандартных типов** --- если нужно использовать альтернативное имя для типа, уже
-   зарегистрированного фреймворком.
+4. **Настраивайте клонирование для изменяемых типов, которые не нужно копировать** --- встроенные `Throwable`,
+   `Resource`, `Type` уже настроены; для своих shared-объектов задайте `CopyAction.ORIGINAL`.

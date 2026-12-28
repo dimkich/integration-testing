@@ -11,8 +11,8 @@ A PostgreSQL test usually has two parts:
 
 ## SqlStorageSetup
 
-`SqlStorageSetup` configures the storage once per container or test class. It runs SQL files, inline
-SQL, and registers datasets.
+`SqlStorageSetup` configures the storage for its scope: a declaration in a container applies to all
+nested cases. It runs SQL files, inline SQL, and registers datasets.
 
 ```xml
 <init type="SqlStorageSetup" name="dataSource">
@@ -73,6 +73,8 @@ re-reads the table structure.
 If a table is listed in both `tablesToClear` and `tablesToLoad`, it is loaded from the dataset.
 `tablesToClear` without `tablesToLoad` leaves the table empty.
 
+Loading a table replaces its contents: existing rows are deleted, then the dataset rows are inserted.
+
 Table lists are comma-separated. Use fully qualified names (`public.users`) when the same table name
 exists in different schemas.
 
@@ -130,7 +132,7 @@ The current custom XML: each table is a tag, each row repeats that tag, and colu
 * A duplicate field in one row is an error.
 * `DOCTYPE`, external entities and external DTDs are not supported: a document with
   `<!DOCTYPE ...>` is rejected during parsing. The same restrictions apply to XML read by
-  migrations (see [Format Migration](../Migration.md)).
+  migrations (see [Migrating to 0.4.0](../Migration.md)).
 
 ### flatXml
 
@@ -143,7 +145,8 @@ The current custom XML: each table is a tag, each row repeats that tag, and colu
 ```
 
 A missing attribute is `NULL`; an empty attribute is an empty string. Columns are collected across
-all rows in first-appearance order.
+all rows in first-appearance order (column sensing is enabled by default; with
+`flat-xml.column-sensing: false`, columns missing from the first row are ignored with a warning).
 
 ### xml
 
@@ -198,7 +201,7 @@ users:
 The root is an object `table -> array of rows`. Rules for `yaml` and `json`:
 
 * `null` and a missing field are SQL `NULL`; an empty string `""` remains an empty string.
-* Numbers and booleans are passed as text and cast to the PostgreSQL column type.
+* Numbers and booleans are cast to the PostgreSQL column type.
 * Nested objects and arrays are serialized to compact JSON text and suit `json`/`jsonb` columns.
 * A table's columns are the union of all row fields in first-appearance order.
 
@@ -297,7 +300,9 @@ Common notes:
 * `json`/`jsonb` and `hstore` are passed as text and parsed by PostgreSQL. In JSON/YAML nested
   objects and arrays are automatically converted to JSON text.
 * `bit`/`varbit` values are strings of `0` and `1`.
-* Prefer an explicit offset for `timestamptz`/`timetz` so the result does not depend on the JVM time zone.
+* A `timestamptz` without an offset is read in the JVM time zone; for `timestamptz` and `timetz`,
+  specify the offset explicitly (`2026-01-01 10:15:30+03:00`, `10:15:30+03:00`): `timetz` without an
+  offset cannot be loaded.
 * Identity columns are usually omitted: PostgreSQL generates the value.
 * The `hstore` extension is required for `hstore`.
 
@@ -311,7 +316,7 @@ Record fields are written in table column order (`CREATE TABLE` or `ALTER TABLE 
 not alphabetically.
 
 The remaining rules are shared by all storages and are collected in
-[Storage Changes](../Storage-Diff.md). PostgreSQL-specific rules: `hstore` is written alphabetically
+[Storage Changes](../Storage-Diff.md). PostgreSQL-specific rules: `hstore` is written with sorted keys
 (PostgreSQL does not guarantee its field order), `json` in document order, and `jsonb` in the order
 PostgreSQL returned it.
 
@@ -351,9 +356,9 @@ A deleted row is written without a body, only the key:
 </diff>
 ```
 
-JSONB and hstore are diffed by keys, events and nested objects by fields. The same logic works at any
-depth: a changed field is a tag or `update key`, an added one is `insert key`, a removed one is
-`delete key`.
+Values of `json`/`jsonb`, `hstore` and composite types are maps: they are diffed by keys. Arrays are
+written as a whole on any change. The same logic works at any depth: a changed field is a tag or
+`update key`, an added one is `insert key`, a removed one is `delete key`.
 
 ### Row Keys
 
@@ -376,7 +381,8 @@ schema (`users/1`), a table from another schema keeps the prefix (`billing.invoi
 names in configuration and fixtures resolve to `defaultSchema`; use `schema.table` to address a table
 in another schema.
 
-If there is no primary key, the row is identified by the first 16 hex characters of its content hash:
+If there is no primary key, the row is identified by the first 16 hex characters of the SHA-256 hash
+of the row content:
 
 ```text
 nokey_data/20e4a4ea34a19357
@@ -421,6 +427,8 @@ start of the part. An insert followed by a deletion produces no diff entry.
 
 ### What Is Not Included
 
+* Changes made by preparation (`SqlStorageSetup`, `<sql>` from `SqlStorageInit`, and dataset loading):
+  the diff shows only changes made by the application.
 * Columns with `ignore: true`.
 * Nested fields listed in `excludedFields`.
 * The module's technical tables.

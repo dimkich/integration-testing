@@ -39,25 +39,27 @@ S3 container type 'generic' requires the container.docker-image property
 For a custom image without a built-in readiness check, configure `wait-http-path` or
 `wait-log-message`; otherwise the container may be considered ready too early.
 
-Settings Are Invisible: `S3 connection '...' is not configured`
----------------------------------------------------------------
+Settings Are Invisible: `S3 connection '...' is not visible in the local configuration used by the probe`
+---------------------------------------------------------------------------------------------------------
 
 ### Cause
 
-S3 connections are read by the pre-Spring probe from the local configuration. A connection is
-missing when its settings exist only in a remote source (Vault, Config Server), in an inactive
-profile file, or in a source the probe does not read (`@PropertySource` and
-`@DynamicPropertySource` on application configuration classes). Then no container starts and its
-endpoint is not published.
+S3 connections are read by the pre-Spring probe only from the local configuration. If the
+connection settings exist only in a remote source (Vault, Config Server) or in a source the probe
+does not read (`@PropertySource` and `@DynamicPropertySource` on application configuration
+classes), no container starts and the startup fails; for a connection from a remote source the
+error is `S3 connection '<name>' is not visible in the local configuration used by the probe`. If
+the connection is not declared at all (for example, its file is in an inactive profile), the
+storage is not created and `<init>` for such a connection fails with
+`TestDataStorage '<name>' not found`.
 
 ### Solution
 
-Move the `integration.testing.s3` block to the local configuration (`application.yml` or
-`application-<profile>.yml`) and enable the profile with `@ActiveProfiles("test")`. The connection
-name in YAML, `<init name="...">` and the `storage` attribute of `<diff>` must match.
-
-If the error says the connection is not configured, also check the case and the name format: it
-must match `[A-Za-z][A-Za-z0-9_-]*`.
+Move the `integration.testing.s3` block to the local configuration (`application.yml`,
+`application-<profile>.yml`, a local `spring.config.import`, `@SpringBootTest(properties)`) and
+enable the profile with `@ActiveProfiles("test")`. The connection name in YAML,
+`<init name="...">` and the `storage` attribute of `<diff>` must match case-sensitively; a valid
+name matches `[A-Za-z][A-Za-z0-9_-]*`.
 
 External Endpoint: No host or Credentials
 -----------------------------------------
@@ -76,11 +78,13 @@ integration.testing.s3.connections.external.access-key and .secret-key
 
 ### Solution
 
-For an external connection, set `container.enabled: false`, `host`, `access-key` and `secret-key`.
-`port` defaults to `9000`; for TLS use `secure: true` and the corresponding port.
+For an external connection, set `host`, `access-key` and `secret-key`. If the `container` block is
+present, disable the container with `container.enabled: false`: the block takes precedence over
+`host`. `port` defaults to `9000`; for TLS use `secure: true` and the corresponding port.
 
 If the `container` block is absent, a connection without `host` is treated as embedded and tries to
-start MinIO. If an external S3 is intended, disable the container explicitly.
+start MinIO, while a configured `host` without a `container` block makes the connection external.
+If the `container` block is present, disable the container explicitly for an external S3.
 
 Bucket Is Not Allowed
 ---------------------
@@ -173,14 +177,14 @@ Charset Error
 ### Symptoms
 
 ```
-Unsupported charset 'windows-1252' in content type 'text/plain; charset=windows-1252'
+Unsupported charset 'utf-9' in content type 'text/plain; charset=utf-9'
 ```
 
 ### Solution
 
 Use an existing encoding. An empty charset (`charset=""`) means UTF-8. Quotes around the value are
 allowed. Charset applies only to the `string` format; it is ignored for `json`, `xml`, `yaml`,
-`bytes` and `bean-ref`.
+`bytes`, `bean-ref` and FQCN.
 
 If the text looks garbled, check that the Content-Type charset matches the encoding in which the
 application actually wrote the bytes. For raw bytes (`type="byte[]"`), charset does not re-encode
@@ -191,7 +195,7 @@ Prefetch Is Disabled
 
 ### Symptoms
 
-A debug log message says that prefetch is disabled or unsupported.
+A log message says that prefetch is disabled or unsupported.
 
 ### Cause
 

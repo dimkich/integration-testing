@@ -4,9 +4,9 @@ Storage Changes (`<diff>`)
 [Russian version](../ru/Storage-Diff.md)
 
 `<diff>` is a test expectation: what must change in a storage after the application code
-runs. The block works the same for every framework storage — PostgreSQL, Redis, S3, Kafka and your
-own ones — so the common rules are collected here, and module specifics are described in the module
-documentation.
+runs. The block works the same for every framework storage — PostgreSQL, Redis, S3, ZooKeeper and
+your own ones — so the common rules are collected here, and module specifics are described in the
+module documentation.
 
 ## When a diff is needed
 
@@ -34,9 +34,10 @@ table rows, Redis keys, elements of your collection.
 
 ### State before and after
 
-For snapshot storages the framework remembers the content before a test part and after it. Delta
-storages (for example, PostgreSQL with a change journal) report their own changes. In both cases
-only the difference is written; if nothing changed, the block must not be present.
+For snapshot storages the framework remembers the content before every executable leaf (a
+standalone case or a part) and after it. Delta storages (for example, PostgreSQL with a change
+journal) report their own changes. In both cases only the difference is written; if nothing
+changed, the block must not be present.
 
 The diff is calculated from the last recorded state: inside a case each part is compared with the
 state after the previous part, and between cases — with the state left by the previous case (unless
@@ -45,13 +46,15 @@ case's expectation.
 
 ### Computing the diff
 
-The framework computes the diff of every storage in parallel on the shared thread pool — the same
-pool that runs wait-completion strategies. The pool grows to the required number of tasks and is
-not recreated between tests. The order of `<diff>` blocks does not depend on the order in which the
-tasks finish: blocks are sorted by storage name.
+When there are several storages, the framework computes their diffs in parallel on the shared
+thread pool — the same pool that runs wait-completion strategies. The pool grows to the required
+number of tasks and is not recreated between tests. With a single storage the diff is computed on
+the test thread. The order of `<diff>` blocks does not depend on the order in which the tasks
+finish: blocks are sorted by storage name.
 
-`TestDataStorage.getDiff()` may run outside the test thread, so an implementation must not rely on
-thread-local state: transactions, the security context, request attributes, and the like.
+When you write your own storage, its diff computation may run outside the test thread, so it must
+not rely on thread-local state: transactions, the security context, request attributes, and the
+like.
 
 When one storage fails, the other diffs are still awaited, so no work is left on the shared pool
 for the next test. The first failure in storage order is rethrown, and the later ones are attached
@@ -62,7 +65,8 @@ to it as suppressed exceptions.
 * `insert` — the record appeared; the body is the whole value;
 * `update` — the record exists and changed; the body contains only the changes, the attributes are
   the complete metadata of the value after the test;
-* `delete` — the record or field is gone; the body is empty, only `key` is written.
+* `delete` — the record or field is gone; the body is empty, only `key` is written (and `type`, when
+  the value has an explicit type).
 
 A record always carries its operation tag: a storage root has no operation to inherit. Even when the
 key `orders` is a valid XML tag, the record is written as `<update key="orders">`, not `<orders>`.
@@ -85,7 +89,8 @@ element lost is visible against the previous state of the same key. `type` is no
 attribute but a form marker: it is written when the body alone cannot restore the form of the value.
 
 For a text key the order is: `key`, then `type`, then the other attributes. For an object key,
-`type` and the attributes stay on the element itself, and `<key>` is a child element.
+`type` and the attributes stay on the element itself, and `<key>` and (when there is a body) `<value>`
+are child elements.
 
 ### Nesting and operation inheritance
 
@@ -93,7 +98,7 @@ The operation is inherited from the nearest operation tag above. Inside an `<upd
 field is written with its own name, an added one is `insert key="..."`, a removed one is
 `delete key="..."`. Inside `<insert>` and `<delete>` the body is a snapshot: fields keep their names,
 because the operation is inherited. The operation tag is repeated only when the operation differs
-from the inherited one or the name cannot be used as an XML tag.
+from the inherited one, the name cannot be used as an XML tag, or the record has an object key.
 
 The rules apply recursively: map values by key, object properties by field, collection elements by
 element. So the diff shows only what actually changed, at any depth:
@@ -126,7 +131,8 @@ the inherited operation: `<insert key="...">` inside an `insert`, `<update key="
 ```
 
 Format limitation: an empty value with attributes (for example, an empty string with `ttl`) is
-written as a self-closing element and cannot be told from a value without a body.
+written as a self-closing element, and when read back such an element becomes an empty structure
+(a value without a body) rather than an empty string.
 
 ### Order of fields and elements
 
@@ -176,10 +182,12 @@ Everything else is configured per module:
 |----------------------------------------------------------------------------------------------|------------|----------------------------------------------|
 | Connections, `defaultSchema`, `columns` (`ignore`, `excludedFields`), `sequenceRestartValue` | PostgreSQL | [Configuration](postgresql/Configuration.md) |
 | Serialization schemas, `ignore` by key masks, `multipleDatabases`, `excludedFields`          | Redis      | [Configuration](redis/Configuration.md)      |
-| `ignore`, `ignore-inbound`, `excluded-fields`                                                | Kafka      | [Configuration](kafka/Configuration.md)      |
+| `excluded-fields`, `keys` masks, `content`                                                   | S3         | [Configuration](s3/Configuration.md)         |
+| `excluded-fields`, `root-path`, `ignore` in schemas, `collapse-deleted-subtrees`             | ZooKeeper  | [Configuration](zookeeper/Configuration.md)  |
 
 Record key formats also depend on the module: PostgreSQL uses `[schema.]table/pk`, Redis uses `key`
-or `db/key` with `multipleDatabases`. An example diff over an arbitrary storage is in
+or `db/key` with `multipleDatabases`, S3 uses `bucket/key` (a bucket is `bucket:<name>` with
+`type="bucket"`), and ZooKeeper uses the node path. An example diff over an arbitrary storage is in
 [Records and Headers](kafka/Records-and-Headers.md).
 
 ## Custom types

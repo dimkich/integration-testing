@@ -40,9 +40,9 @@ is a plain string; with a JSON schema it is a structure serialized to JSON.
 <entry key="/test/lock" type="ZookeeperNode"/>
 ```
 
-* `<data>` is the node data; a missing or empty `<data>` means a node without data;
-* `<ephemeral>true</ephemeral>` creates an ephemeral node;
-* a node without `<data>` is a znode without data.
+* `<data>` is the node data; a missing `<data>` means a node without data, `<data></data>` means
+  empty data;
+* `<ephemeral>true</ephemeral>` creates an ephemeral node.
 
 An ephemeral node declared in an init belongs to the **framework session**. It lives as long
 as the test context and disappears when the session is closed. This is useful for simulating
@@ -58,37 +58,13 @@ Full and Additive Apply
   updated; nothing is removed.
 * An empty `name="zk"` declaration clears the managed subtree, but not the `root-path`
   itself.
-* Implicit parents are created as persistent parent nodes; their data is not managed unless
-  the parent is declared explicitly.
+* Implicit parents are created as persistent nodes; their data is not rewritten unless the
+  parent is declared explicitly.
 * A repeated full declaration is compared with the current tree, so unchanged nodes are not
   rewritten.
-* A full comparison reads the tree level by level: one `multi` per 256 paths of a level (data
-  and children), so the request count depends on the depth and width, not on the node count.
-  An additive declaration reads only the declared paths and their parents, without walking the
-  whole subtree.
-* Changes are applied in batches: `create`, `update` and `delete` go in one `multi` (up to 512
-  operations or 512 KB) instead of one request per node. A mode switch is a deletion followed by
-  a creation of the same path, so it is batched as well.
-* After a successful apply the next baseline is taken from the applied state without another
-  read. An additive apply overlays its changed nodes on the known tree, so its result becomes the
-  baseline without a read too.
-* With `watch-changes: true` (the default) the framework keeps a persistent recursive watch on
-  `/` and a technical `/.integration-testing-zookeeper/...` barrier znode. When nothing changed,
-  the baseline and the diff are taken from the last snapshot without reading the tree: a no-op
-  test costs two barrier requests. A change is read as batches of 512 paths reported by the
-  watch, without another `sync`, because the successful barrier has already synchronized the
-  connected server. Events of the writes that `init` or `clearAll` used to establish the baseline
-  are treated as own writes: a path is not read only when the number of events matches the number
-  of writes. An extra or a missing event, as well as a mixed change, falls back to a regular read.
-  A delete-only change updates the tree by removing the paths without reading their data. A full
-  read remains for the initial snapshot, a session replacement or reconnect, a failed
-  watch/barrier and an inconsistent partial result; a partial read is never more expensive than
-  a full walk, however many paths changed. A repeated init or `clearAll` reuses the known tree.
-  `watch-changes: false` removes the technical node and restores the read-only behaviour.
-* Request budget per leaf (watch enabled): no-op — 2 barrier requests; init with `W` write
-  batches — 2 barriers + `W`; a change of `K` paths — 2 barriers + `ceil((K+1)/512)` reads; a
-  delete-only change — 2 barriers without a read; the first snapshot, a lost watch or an error —
-  a full read (with `sync` when the barrier did not drain, batches of 256 paths per level).
+* With `watch-changes: true` (the default) the framework watches the managed subtree and
+  reads only the changed paths; without a change the tree is not read. `watch-changes: false`
+  removes the technical `/.integration-testing-zookeeper` node and restores the full tree read.
 
 Diff
 ----

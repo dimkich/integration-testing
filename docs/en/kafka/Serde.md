@@ -47,12 +47,16 @@ field:
 "order-out":
   deserializer:
     type: json
-    target-class: com.example.kafka.OrderEvent
     key:
       type: string
+    value:
+      target-class: com.example.kafka.OrderEvent
     headers:
       type: org.springframework.kafka.support.DefaultKafkaHeaderMapper
 ```
+
+The base fields are inherited by every part; if a part's source is an FQCN or `bean-ref`, do not leave
+`target-class`/`object-mapper-ref` in the base — set them on the part that needs them.
 
 Components may also be configured explicitly — the base fills their undefined fields:
 for example, `value: {binary-envelope: ...}` works together with the record-level `type: json`.
@@ -78,15 +82,16 @@ or `Serde` (for `Serde` its `serializer()` and `deserializer()` are used): after
 the serde of every part, unless the part is overridden by its own configuration.
 
 `spring-json`/`spring-xml` can be applied to individual parts as well: in `key`/`value` they work as
-`JsonSerializer`/`JsonDeserializer` (`__KeyTypeId__` for the key, `__TypeId__` for the value), and in
+`JsonSerializer`/`JsonDeserializer` (`__Key_TypeId__` for the key, `__TypeId__` for the value), and in
 `headers` as the Spring header mapper.
 
 If the base is not set and only `value` is configured, the `key` stays a string and `headers` stay
 plain.
 
 `binary-envelope` — a binary envelope template (see [Binary Envelopes](../serde/Binary-Envelopes.md)) —
-can be added only to the `key`/`value` parts: a core provider (`json`/`xml`/…) or a native Kafka
-`Serializer`/`Deserializer` (FQCN `type` or `bean-ref`). A whole-record `binary-envelope` is not
+can be added only to the `key`/`value` parts: any source of a part works — a core provider
+(`json`/`xml`/…), `spring-json`/`spring-xml` or a native Kafka `Serializer`/`Deserializer` (FQCN `type`
+or `bean-ref`). A whole-record `binary-envelope` is not
 supported: to wrap the value, configure the envelope on `value` (for example,
 `value: {binary-envelope: ...}` together with the record-level `type: json`). `binary-envelope`
 is not supported for `headers`: headers are serialized per value.
@@ -110,9 +115,10 @@ integration:
               custom.types: com.example.Letter
 ```
 
-`properties` can be set at any Serde configuration level — globally, on a connection, topic, record
-or individual part (`key`/`value`/`headers`). Maps are inherited and merged by key, a child value
-wins; `deserializer` is configured separately. Keys containing dots are passed to `configure` as is.
+`properties` can be set in the `serializer`/`deserializer` blocks at any level — globally, on a
+connection, topic or in a part (`key`/`value`/`headers`). Maps are inherited and merged by key, a child
+value wins; `deserializer` is configured separately. Keys containing dots are passed to `configure` as
+is.
 
 The parameters apply only to an FQCN source (`type` with a dot): `Serializer`/`Deserializer` receive
 `configure(Map, boolean)`, `Serde` receives its `configure`, `Configurable` or a source with a
@@ -130,12 +136,17 @@ is created lazily: Spring Kafka's default mapper for JSON and a standard `XmlMap
 
 These providers write the class name into Kafka headers, which allows deserializing polymorphic data:
 
-| Field                   | Applies to      | Description                                                               |
-|-------------------------|-----------------|---------------------------------------------------------------------------|
-| `add-type-info-headers` | serialization   | add the class name to headers (`true`/`false`); Spring adds it by default |
-| `use-type-info-headers` | deserialization | read the class name from headers                                          |
-| `trusted-packages`      | deserialization | packages allowed for type resolution; `*` allows all                      |
-| `target-class`          | deserialization | default class when there is no type in headers                            |
+| Field                   | Applies to      | Description                                                                                                     |
+|-------------------------|-----------------|-----------------------------------------------------------------------------------------------------------------|
+| `add-type-info-headers` | serialization   | add the class name to headers (`true`/`false`); Spring adds it by default                                       |
+| `use-type-info-headers` | deserialization | read the class name from headers                                                                                |
+| `trusted-packages`      | deserialization | packages allowed for type resolution; Spring trusts only `java.util` and `java.lang` by default; `*` allows all |
+| `target-class`          | deserialization | class to deserialize the value into — see the note below                                                        |
+
+The `target-class` of `spring-json`/`spring-xml` sets the class to deserialize the value into. When it
+is set for `value`, the type header is not read — the value is always deserialized into that class. To
+let the type header take precedence and use `target-class` as a fallback, also set
+`use-type-info-headers: true`.
 
 Example of a polymorphic pair:
 
@@ -150,22 +161,23 @@ Example of a polymorphic pair:
     trusted-packages: "*"
 ```
 
-When writing a message in XML, you can specify the value type explicitly, and the framework will
-serialize it as an object:
+In `<inboundMessage>` you can specify the value type right in the XML, and the framework will serialize
+it as an object:
 
 ```xml
 
-<outboundMessage type="KafkaRecord" connection="kafka1" topic="order-events">
+<inboundMessage type="KafkaRecord" connection="kafka1" topic="order-events">
     <key>order-1</key>
     <value type="OrderEventDto">
         <orderId>order-1</orderId>
         <status>PROCESSED</status>
     </value>
-    <headers>
-        <__TypeId__>com.example.kafka.OrderEventDto</__TypeId__>
-    </headers>
-</outboundMessage>
+</inboundMessage>
 ```
+
+The `spring-json`/`spring-xml` serializer adds the `__TypeId__` header itself, and removes it from the
+captured record when reading — so it will not be present in the `<outboundMessage>` expectation of the
+main connection (it is visible only on the monitor connection).
 
 Header serialization
 --------------------
@@ -175,15 +187,17 @@ Headers can be described in two ways:
 * **plain format (the default when the base does not define a header format)** — each value is
   written as a string; repeated values are preserved in order of appearance. Suitable for simple
   text headers.
-* **`DefaultKafkaHeaderMapper`** — a Spring mapper that understands types and correctly handles the
-  service headers `__TypeId__`, `spring_json_header_types`. It is specified explicitly:
+* **`DefaultKafkaHeaderMapper`** — a Spring mapper: it encodes values with their types and adds the
+  service header `spring_json_header_types`, which it uses to restore their types when reading. The
+  `__TypeId__` header is not handled specially and is passed through as an ordinary one (in XML —
+  `type="byte[]"`). It is specified explicitly:
 
 ```yaml
 headers:
   type: org.springframework.kafka.support.DefaultKafkaHeaderMapper
 ```
 
-Only context-free serializers are allowed for headers (strings, JSON, XML, bytes, native classes).
+Only context-free serializers are allowed for headers (strings, JSON, XML, YAML, bytes, native classes).
 `spring-json`/`spring-xml` in headers produce the Spring header mapper; `binary-envelope` is not
 supported for headers.
 

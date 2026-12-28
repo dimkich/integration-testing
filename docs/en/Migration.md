@@ -10,8 +10,8 @@ probe from the ordinary local configuration.
 * Module bootstrap configurations (`*ContainerBootstrapConfig`).
 * The second Spring context created for bootstrap.
 * The `@MockJavaTime#dockerImages` attribute: libfaketime is now enabled per container.
-* The `StubInit` initialization (and its former name `mockInit`): stub result and response counters
-  are now reset automatically at the start of every `Case`.
+* The `StubInit` initialization (in 0.3.x — `MockInit` / `mockInit`): stub result and response
+  counters are now reset automatically at the start of every `Case`.
 * The `BeanInit` initialization: replaced by declarative `<before>` and `<after>` hooks directly on
   a `<test>` element (see below). `Test.Type` was renamed to `Test.Scope` and extended with
   `TestLeaf`, supported by both hooks and initializations through `applyTo`.
@@ -47,8 +47,9 @@ integration:
         dataSource:
 ```
 
-`@EnableTestPostgreSQL`, `@EnableTestRedis`, `@EnableTestKafka` and `@EnableTestS3` still enable
-the containers. Without the annotation, containers do not start.
+`@EnableTestPostgreSQL`, `@EnableTestRedis`, `@EnableTestKafka`, `@EnableTestS3` and
+`@EnableTestZookeeper` still enable the containers. Without the annotation, containers do not
+start.
 
 ### Time in Containers
 
@@ -107,26 +108,28 @@ subtree. If a setup implementation previously returned `false` and had to run fo
 
 ### Stub Reset
 
-Remove `<init type="StubInit" .../>` and `<init type="mockInit" .../>` from test XML: stub call
-result and web stub response counters are now reset automatically at the start of every `Case`.
+Remove `<init type="StubInit" .../>`, `<init type="MockInit" .../>` and
+`<init type="mockInit" .../>` from test XML: stub call result and web stub response counters are
+now reset automatically at the start of every `Case`.
 Inside one `Case`, all `Part` elements continue the shared sequence. If several sibling `Case`
 elements intentionally consumed one result sequence, combine them into one `Case` with `Part`
 elements.
 
 ### Replacing `BeanInit` with `<before>`/`<after>`
 
-`<init type="BeanInit"><call .../></init>` is no longer supported. Replace it with hooks:
+`<init type="BeanInit"><bean name="..." method="..."/></init>` (the intermediate form was
+`<call .../>`) is no longer supported. Replace it with hooks:
 
 * on a container — `<before applyTo="TestCase" bean="..." method="..."/>` (the old `BeanInit`
   without `applyTo` on a container ran before every `TestCase`);
 * on a `Case` or `Part` — `<before bean="..." method="..."/>` (without `applyTo` the hook runs once
   for the declaring element);
-* several `<call>` elements become several `<before>` elements in the same order; `<arg>` children
-  are preserved;
+* every call (`<bean>` or `<call>`) becomes a separate `<before>` in the same order; `<arg>`
+  children are preserved;
 * use `<after .../>` for cleanup; hooks without `applyTo` run once for the declaring element, while
   `applyTo="TestCase"`/`"TestPart"`/`"TestLeaf"` apply to every node of that scope.
 
-`V0_4Migration` performs this conversion automatically (it also converts `call` to `before`).
+`V0_4Migration` performs this conversion (it also converts `<bean>`/`<call>` to `<before>`).
 `BeforeTest` and `AfterTest` remain programmatic hooks for logic depending on `Test` metadata.
 
 ## Where Containers May Be Declared
@@ -147,14 +150,15 @@ The following are not supported as container declaration sources:
 
 * `@PropertySource` and `@DynamicPropertySource` on application configuration classes;
 * `PropertySourceLocator` and property sources added by code;
-* environment post-processors that need a container;
+* environment post-processors that need a context bean;
 * the application under test bringing its own Spring Cloud bootstrap.
 
 ## Lifecycle
 
 A container is started once per specification and reused by contexts. It is stopped when the last
 context using it closes. If a test never creates a context, the container is stopped after the test
-class. When the JUnit session ends, every remaining container is stopped.
+class. When the JUnit session ends, containers not held by any application context are stopped;
+containers held by cached contexts are stopped when those contexts close.
 
 ## Parallel Startup
 
@@ -166,7 +170,7 @@ classes.
 
 ## Troubleshooting
 
-* `Connection '...' is not visible in the local configuration used by the probe` — the container
+* `connection '...' is not visible in the local configuration used by the probe` — the container
   declaration came from a remote source or from a source the probe does not read. Move it to
   `application*.yml`.
 * `container specification changed after the probe` — the full configuration changed container

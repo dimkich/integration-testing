@@ -40,21 +40,25 @@ integration:
 ```
 
 Transport settings (`timeoutMs`, `ssl`) apply to both the framework client and the replication
-connection; the replication stream still tracks every logical database.
+connection. The replication stream receives commands of all logical databases; separate key
+tracking per database is enabled by `multipleDatabases`.
 
 The names may coincide with application bean names for convenience, but this is not required.
 The `connections` section is mandatory: when it is empty, no per-connection beans are registered.
-If a connection inherits all global settings, set at least one field (for example, `database: 0`):
-an empty `{}` entry is not bound by Spring Boot.
+An empty connection declaration (for example, `redissonConnectionFactory:` with no fields) is
+allowed: it inherits the global settings and, without its own `host`, starts a container.
 
-There is no automatic fallback for an external endpoint: set `host` and `port` explicitly, either
-at the global `integration.testing.redis.*` level or in the connection. Without `host`, the
-connection is containerized. The module does not read `embedded.redis.*` or `spring.data.redis.*`.
+There is no automatic fallback for an external endpoint: set `host` and `port` in the connection
+itself. If the connection has no `host` and the `container` block does not disable the container,
+the connection is containerized — global `integration.testing.redis.host`/`port` do not affect
+that choice. The module does not read `embedded.redis.*` or `spring.data.redis.*`.
 
 Redis Container (Testcontainers)
 --------------------------------
-A connection starts its own Redis container when no external `host` is configured. Containers are
-started only for tests annotated with `@EnableTestRedis`.
+A connection starts its own Redis container unless the `container` block disables it
+(`enabled: false`) or an external `host` is configured in the connection. The `container` block
+takes precedence over `host`: an enabled block leads to a container even when `host` is set.
+Containers are started only for tests annotated with `@EnableTestRedis`.
 
 Declare the connection in `application.yml` (or `application-<profile>.yml`):
 
@@ -68,24 +72,25 @@ integration:
 
 The default image is `redis:8.0.2-alpine` and the default port is `6379`. Container settings:
 
-| Parameter                | Type        | Default                             | Description                                                                  |
-|--------------------------|-------------|-------------------------------------|------------------------------------------------------------------------------|
-| `enabled`                | Boolean     | `true`                              | whether the container is enabled; `false` uses an external `host`            |
-| `faketime`               | Boolean     | `false`                             | mock the container system clock (libfaketime) for `@MockJavaTime`            |
-| `docker-image`           | String      | `redis:8.0.2-alpine`                | container image; overrides the default image                                 |
-| `docker-image-version`   | String      | not set                             | image version when it is configured separately                               |
-| `port`                   | Integer     | `6379`                              | Redis port inside the container                                              |
-| `password`               | String      | not set                             | container password; starts `--requirepass` and is published                  |
-| `wait-log-message`       | String      | `.*Ready to accept connections.*`   | readiness log regex                                                          |
-| `wait-log-times`         | Integer     | `1`                                 | how many log lines must match the regex                                      |
+| Parameter              | Type    | Default                           | Description                                                                                                  |
+|------------------------|---------|-----------------------------------|--------------------------------------------------------------------------------------------------------------|
+| `enabled`              | Boolean | `true`                            | whether the container is enabled; `false` uses an external `host`                                            |
+| `faketime`             | Boolean | `false`                           | mock the container system clock (libfaketime) for `@MockJavaTime`; cannot be combined with `reuse-container` |
+| `docker-image`         | String  | `redis:8.0.2-alpine`              | container image; overrides the default image                                                                 |
+| `docker-image-version` | String  | not set                           | image version when it is configured separately                                                               |
+| `port`                 | Integer | `6379`                            | Redis port inside the container                                                                              |
+| `password`             | String  | not set                           | container password; starts `--requirepass` and is published                                                  |
+| `wait-log-message`     | String  | `.*Ready to accept connections.*` | readiness log regex                                                                                          |
+| `wait-log-times`       | Integer | `1`                               | how many log lines must match the regex                                                                      |
 
 The common container settings (`command`, `env`, `label`, `wait-timeout-in-seconds`,
-`reuse-container`, `use-pull-always-policy`, `attach-container-log`, `faketime`, `mount-volumes`,
-`files-to-include`, `tmp-fs`, `capabilities`) work exactly as in the S3 module.
+`reuse-container`, `use-pull-always-policy`, `attach-container-log`, `mount-volumes`,
+`files-to-include`, `tmp-fs`, `capabilities`) work exactly as in the other container modules.
 
-To use an external Redis instead of a container, set `host` in the connection (or globally), or
-disable the container explicitly. The probe sees the whole local configuration, so an external
-`host` in `application.yml` or a profile-specific file is enough.
+To use an external Redis instead of a container, set `host` in the connection or disable the
+container explicitly (`container.enabled: false`); after that, `host`/`port` can also be set
+globally. The probe reads the local configuration, so `application.yml` or a profile-specific file
+is enough.
 
 ```yaml
 integration:
@@ -170,13 +175,14 @@ to bottom:
 
 * A union operation is performed. All unique elements from parent lists are added to the child.
 * Example: If at global Level 1 you excluded `createdAt`, at Connection Level 2 you added
-  `updatedAt`, and at Level 3 schema you added `hits` — the framework will automatically
+  `updatedAt`, and at Level 3 (key schema) you added `hits` — the framework will automatically
   exclude all three fields: `createdAt`, `updatedAt`, and `hits`.
 
 **Mutually Exclusive Fields (`bean-ref` and `type`):**
 
-* Inside the record base, each schema component and the key codec (`keyCodec`), `beanRef` and `type`
-  are two mutually exclusive ways to select the source: only one of them can be set.
+* Inside the record base, each schema component and the key codec (`keyCodec`), `bean-ref` and `type`
+  are two mutually exclusive ways to select the source: only one of them can be set. If both are
+  set, startup fails.
 * If a child configuration sets at least one of these fields, the other one is not inherited from
   the parent. This prevents a conflict where a child component defines `bean-ref` but also inherits
   the parent's `type`.
@@ -208,14 +214,13 @@ These settings apply to all connections by default.
 
 The key codec is a single-slot source: a core serde provider (`string`, `json`, ...), a
 Spring Data `RedisSerializer` or a Redisson `Codec`/`RedissonClient`. The
-common fields and source selection rules are defined by the serde core config
-(`io.github.dimkich.integration.testing.serde.StandardSerdeProperties`).
+common fields and source selection rules are described in the [Serde overview](../serde/README.md).
 
-| Parameter        | Type   | Description                                                                | Exclusivity   |
-|------------------|--------|----------------------------------------------------------------------------|---------------|
-| `type`           | String | Core provider name (`string`, `json`, ...) or source fully qualified class | Group `"ref"` |
-| `beanRef`        | String | Spring bean name of the source                                             | Group `"ref"` |
-| `binaryEnvelope` | String | Binary envelope template for keys                                          | —             |
+| Parameter          | Type   | Description                                                                | Exclusivity                         |
+|--------------------|--------|----------------------------------------------------------------------------|-------------------------------------|
+| `type`             | String | Core provider name (`string`, `json`, ...) or source fully qualified class | only one of `type`/`bean-ref`       |
+| `bean-ref`         | String | Spring bean name of the source                                             | only one of `type`/`bean-ref`       |
+| `binary-envelope`  | String | Binary envelope template for keys                                          | —                                   |
 
 ### Schema Structure (`defaultSchema`, `schemas.*`)
 
@@ -225,17 +230,17 @@ single-slot source (a core provider, a Spring Data `RedisSerializer` or a Rediss
 merge; a component may set `target-class`, `object-mapper-ref` and `binary-envelope` — the source
 (`type`/`bean-ref`) comes from the parent schema.
 
-| Parameter           | Type          | Description                                                                                          | Exclusivity   |
-|---------------------|---------------|------------------------------------------------------------------------------------------------------|---------------|
-| `type`              | String        | Core provider name (`string`, `json`, ...) or source fully qualified class — base for all components | Group `"ref"` |
-| `bean-ref`          | String        | Spring bean name of the source — base for all components                                             | Group `"ref"` |
-| `target-class`      | String        | Target value class for `json`/`xml`/`yaml` providers — base for all components                       | —             |
-| `object-mapper-ref` | String        | `ObjectMapper` bean name for `json`/`xml`/`yaml` providers — base for all components                 | —             |
-| `value`             | Serde config  | Codec for plain values and list/set/stream elements                                                  | —             |
-| `hash-key`          | Serde config  | Codec for hash field keys                                                                            | —             |
-| `hash-value`        | Serde config  | Codec for hash field values                                                                          | —             |
-| `ignore`            | Boolean       | `true` — completely ignore keys matching this schema (hide from comparisons)                         | —             |
-| `excludedFields`    | Set\<String\> | List of value fields to exclude from comparison                                                      | —             |
+| Parameter           | Type          | Description                                                                                          | Exclusivity                         |
+|---------------------|---------------|------------------------------------------------------------------------------------------------------|-------------------------------------|
+| `type`              | String        | Core provider name (`string`, `json`, ...) or source fully qualified class — base for all components | only one of `type`/`bean-ref`       |
+| `bean-ref`          | String        | Spring bean name of the source — base for all components                                             | only one of `type`/`bean-ref`       |
+| `target-class`      | String        | Target value class for `json`/`xml`/`yaml` providers — base for all components                       | —                                   |
+| `object-mapper-ref` | String        | `ObjectMapper` bean name for `json`/`xml`/`yaml` providers — base for all components                 | —                                   |
+| `value`             | Serde config  | Codec for plain values and list/set/stream elements                                                  | —                                   |
+| `hash-key`          | Serde config  | Codec for hash field keys                                                                            | —                                   |
+| `hash-value`        | Serde config  | Codec for hash field values                                                                          | —                                   |
+| `ignore`            | Boolean       | `true` — completely ignore keys matching this schema (hide from comparisons); not inherited          | —                                   |
+| `excludedFields`    | Set\<String\> | List of value fields to exclude from comparison                                                      | —                                   |
 
 ### Record Base
 
@@ -256,16 +261,15 @@ The base is inherited along the same chain (global schema → connection schema 
 and `bean-ref` and `type` remain mutually exclusive: a child schema source blocks the inheritance
 of the parent source.
 
-Each component is a regular serde core config
-(`io.github.dimkich.integration.testing.serde.StandardSerdeProperties`):
+Each component is a regular serde core config (see the [Serde overview](../serde/README.md)):
 
-| Parameter         | Type   | Description                                                                | Exclusivity   |
-|-------------------|--------|----------------------------------------------------------------------------|---------------|
-| `type`            | String | Core provider name (`string`, `json`, ...) or source fully qualified class | Group `"ref"` |
-| `beanRef`         | String | Spring bean name of the source                                             | Group `"ref"` |
-| `targetClass`     | String | Target value class for `json`/`xml`/`yaml` providers                       | —             |
-| `objectMapperRef` | String | `ObjectMapper` bean name for `json`/`xml`/`yaml` providers                 | —             |
-| `binaryEnvelope`  | String | Binary envelope template for this component                                | —             |
+| Parameter           | Type   | Description                                                                | Exclusivity                   |
+|---------------------|--------|----------------------------------------------------------------------------|-------------------------------|
+| `type`              | String | Core provider name (`string`, `json`, ...) or source fully qualified class | only one of `type`/`bean-ref` |
+| `bean-ref`          | String | Spring bean name of the source                                             | only one of `type`/`bean-ref` |
+| `target-class`      | String | Target value class for `json`/`xml`/`yaml` providers                       | —                             |
+| `object-mapper-ref` | String | `ObjectMapper` bean name for `json`/`xml`/`yaml` providers                 | —                             |
+| `binary-envelope`   | String | Binary envelope template for this component                                | —                             |
 
 `target-class` and `object-mapper-ref` can be set both in the record base and on a component (the
 component overrides); `binary-envelope` belongs to components only.
@@ -354,10 +358,10 @@ Suppose the following schema configuration is set:
 
 ```yaml
 schemas:
-  "redisson.TestRedisDto": # Schema A
+  "[redisson.TestRedisDto]": # Schema A
     value:
       bean-ref: testValueSerializer
-  "redisson.TestRedisDto.backup": # Schema B
+  "[redisson.TestRedisDto.backup]": # Schema B
     ignore: true
 ```
 
@@ -382,7 +386,8 @@ pushes and mutations are captured before assertions). No extra test properties a
 ### Escaping Special Characters in YAML
 
 If your keys contain dots, square brackets, or other special characters, wrap the prefixes
-in quotes and square brackets so the YAML parser recognizes them correctly:
+in quotes and square brackets: quotes are needed by the YAML parser, and square brackets by Spring
+Boot, so that dots and special characters stay part of the mask key.
 
 ```yaml
 schemas:
@@ -414,17 +419,7 @@ Complete Configuration Example (application-test.yml)
 ------------------------------------------------------
 
 Below is an example of a test environment setup with two Redis connections and hierarchical
-serialization overrides. The container is declared in `application-test.yml`:
-
-```yaml
-integration:
-  testing:
-    redis:
-      connections:
-        redissonConnectionFactory:
-```
-
-The remaining settings stay in `application-test.yml`:
+serialization overrides, all in `application-test.yml`:
 
 ```yaml
 integration:
@@ -438,7 +433,7 @@ integration:
         - "createdAt"
         - "updatedAt"
 
-      # All components use the core `string` provider by default (this is the default)
+      # All components use the core `string` provider by default
       defaultSchema:
         value:
           type: string

@@ -1,5 +1,7 @@
 # Web-модуль
 
+[English version](../../en/web/README.md)
+
 Модуль поднимает встроенные HTTP-серверы для тестов. Через них можно проверить приложение
 по реальному сетевому контуру: HTTP-запросы, Server-Sent Events и WebSocket.
 
@@ -59,8 +61,8 @@ external:
 @EnableTestWeb(
         openApis = {
                 @EnableTestWeb.OpenApi(
-                        apiClass = MarketDataApi.class,
-                        beanName = "marketData",
+                        apiClass = OrderApi.class,
+                        beanName = "orderApi",
                         basePath = "http://localhost:${local.server.port}/api/v2",
                         errorResponseClass = ApiErrorDto.class)
         },
@@ -130,7 +132,8 @@ integration:
 
 Имена заголовков сравниваются без учёта регистра, пути `body` — точечные пути полей. Порядок
 заголовков в XML не зависит от транспорта, поэтому `MOCK` и реальный сервер дают одинаковый
-результат. Для ответов с ошибочным статусом очищаются заголовки; тело исключения не фильтруется.
+результат. Заголовки очищаются у всех ответов, включая ответы с ошибочным статусом (в исключении
+они уже очищены); тело исключения не фильтруется.
 
 Настройки наследуются по уровням: `integration.testing.web` → сервер → endpoint → method.
 Наборы объединяются, поэтому endpoint может только добавить исключения к глобальным:
@@ -151,8 +154,8 @@ integration:
                     body: [updatedAt]
 ```
 
-Исключения на уровне endpoint-а и метода применяются к HTTP-мок-серверам; глобальные настройки
-действуют на все web-клиенты и мок-серверы. Внешний `RestTemplate`, переданный через
+Исключения на уровнях сервера, endpoint-а и метода применяются к HTTP-мок-серверам; глобальные
+настройки действуют на все web-клиенты и мок-серверы. Внешний `RestTemplate`, переданный через
 `restTemplateBeanName`, настраивается самостоятельно.
 
 ### Клиенты к приложению: `@EnableTestWeb.HttpClient`
@@ -256,7 +259,8 @@ TestHttpClientMapperCustomizer mapperCustomizer() {
 Подключения SSE и WebSocket объявляются init-элементами и описываются обычным запросом:
 
 ```xml
-<init type="SseConnect" connection="events">
+<init type="SseConnect">
+    <connection>events</connection>
     <request>
         <url>/event/subscribe</url>
         <method>GET</method>
@@ -264,7 +268,9 @@ TestHttpClientMapperCustomizer mapperCustomizer() {
     <dataType>EventDto</dataType>
 </init>
 
-<init type="WebSocketConnect" client="admin" connection="chat">
+<init type="WebSocketConnect">
+    <connection>chat</connection>
+    <client>admin</client>
     <request>
         <url>/ws/chat</url>
         <method>GET</method>
@@ -273,8 +279,8 @@ TestHttpClientMapperCustomizer mapperCustomizer() {
 </init>
 ```
 
-Атрибут `client` задаёт клиента, который открывает соединение. Его можно не указывать, только если
-объявлен один клиент; при нескольких клиентах без атрибута соединение завершается ошибкой со
+Элемент `<client>` задаёт клиента, который открывает соединение. Его можно не указывать, только если
+объявлен один клиент; при нескольких клиентах без элемента соединение завершается ошибкой со
 списком доступных имён. Если `connection` не указан, используется имя `default`. Объявление без
 `request` не открывает соединение: с `connection` оно закрывает только это соединение, а без
 `connection` — все соединения транспорта (`<init type="SseConnect"/>` или
@@ -319,8 +325,7 @@ endpoint мок-сервера: библиотека не нормализует
 
 Повторный init с тем же `connection` и тем же `client` закрывает старое соединение и открывает
 новое. То же имя соединения у другого клиента — ошибка: для SSE всегда, для WebSocket — пока
-соединение открыто. Объявление без `request` с `connection` закрывает одно именованное
-соединение, а без `connection` — все соединения транспорта.
+соединение открыто.
 
 Открытые соединения хранятся в состоянии инициализации. Объявление в контейнере действует на всё
 его поддерево, в `Case` — на все его `Part`, в `Part` накапливается до конца кейса. В `Part` без
@@ -344,7 +349,7 @@ endpoint мок-сервера: библиотека не нормализует
 `ChatMessage`). Без `dataType` данные SSE остаются строкой, а кадры WebSocket — строкой или
 `byte[]`.
 
-Имена клиентских соединений не должны совпадать с именами мок-серверов: атрибут `connection`
+Имена клиентских соединений не должны совпадать с именами мок-серверов: имя `connection`
 используется в обоих случаях.
 
 Настройки клиента задаются свойствами (значения по умолчанию указаны в примере):
@@ -363,8 +368,7 @@ integration:
 
 `request-timeout` ограничивает обычный HTTP-запрос, `connect-timeout` — установку SSE-подписки,
 WebSocket-handshake и отправку кадра WebSocket, `delivery-timeout` — ожидание событий и кадров от
-приложения, включая ожидание обработки отправленных тестом кадров. Объявление соединения может
-переопределить `connect-timeout` своим элементом `connectTimeout`; см. init-элементы выше.
+приложения, включая ожидание обработки отправленных тестом кадров.
 
 `first-frame-timeout` ограничивает ожидание готовности WebSocket после handshake. Для Spring
 WebSocket клиент дожидается, пока приложение завершит установку соединения и отправит начальные
@@ -474,8 +478,9 @@ Endpoints перечисляются списком, путь задаётся �
 `response.type` не задан. Если у ответа есть тело и не заданы ни `response.type`, ни
 распознаваемый `Content-Type`, сервер завершает запрос с `500`.
 
-`json`, `xml` и `yaml` работают без отдельного бина `ObjectMapper`: при первом использовании
-создаётся стандартный mapper. Свой mapper можно указать через `object-mapper-ref`.
+`json`, `xml` и `yaml` работают без явного бина: если `object-mapper-ref` не задан, используется
+единственный бин нужного типа (`ObjectMapper`, `XmlMapper`, `YAMLMapper`), а при его отсутствии
+создаётся стандартный mapper; если бинов несколько, укажите `object-mapper-ref`.
 
 ### form-urlencoded
 
@@ -579,9 +584,6 @@ leaf-тестов (`Part` или `Case` без частей) так же, как
 </webStubCall>
 ```
 
-Незаданные части `<request>` уже работают как wildcard: без поля оно не проверяется, а
-`anyArgs="true"` игнорирует весь `<request>` целиком.
-
 Если запрос не совпал ни с одним стабом, мок-сервер возвращает `404`. HTTP-запросы к мок-серверу
 не публикуются как outbound-сообщения: проверяется ответ приложения и его состояние.
 
@@ -636,9 +638,9 @@ Kafka и Redis. `@MethodPairAwait` для пары «отправлено/обр
 <inboundMessage type="Sse" connection="default" url="/api/stream/quotes">
     <event>quote</event>
     <id>1</id>
-    <data type="Quote">
-        <symbol>BTCUSD</symbol>
-        <price type="BigDecimal">100.00</price>
+    <data type="OrderEvent">
+        <id>order-1</id>
+        <amount type="BigDecimal">100.00</amount>
     </data>
 </inboundMessage>
 ```

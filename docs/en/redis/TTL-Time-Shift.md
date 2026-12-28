@@ -17,8 +17,8 @@ When you use virtual time (the `@MockJavaTime` annotation on the test class and 
 `DateTimeInit` initializer in XML), the framework advances the clock only inside the JVM
 of your test.
 
-However, the real Redis server (running in a Docker container or as an embedded process)
-lives outside the JVM and continues to run according to its container's real system time.
+However, the real Redis server (in a Docker container or on an external host) lives outside
+the JVM and continues to run according to real system time.
 It has no knowledge that time has moved forward in your test.
 
 To make the Docker container clock follow the virtual time, enable libfaketime in the Redis
@@ -39,7 +39,7 @@ receives no instrumentation.
 
 ### How the Framework Solves This
 
-On every time shift in your XML test (e.g., via `addDuration="PT10S"`):
+On every change of virtual time (setting `dateTime` or shifting with `addDuration`):
 
 1. The framework updates its internal virtual clock.
 2. The framework finds keys and hash fields whose relative TTL is less than or equal to zero
@@ -73,10 +73,12 @@ Used in the root container to set a single starting point for all tests.
 
 ### Option B: Relative Time Shift
 
-Used inside test steps (`TestPart`) to simulate the passage of time.
+Used to simulate the passage of time. With `applyTo="TestPart"`, the shift applies to every part of
+the case (declared in a case — only to that case's parts) and accumulates: the first part gets
+`addDuration`, the second gets the same amount again, and so on.
 
 ```xml
-<!-- Apply a 15-second time shift only for steps in the current case.
+<!-- Shift for every part of the current case: +15s, +30s, +45s...
      A base dateTime must be defined in the current or an enclosing scope. -->
 <init type="DateTimeInit" applyTo="TestPart" addDuration="PT15S"/>
 ```
@@ -108,14 +110,14 @@ rest untouched.
         <!-- Field without TTL (permanent) -->
         <entry>
             <key>username</key>
-            <value type="RedisEntry">
+            <value>
                 <data>Ivan</data>
             </value>
         </entry>
         <!-- Field with its own TTL (30 seconds) -->
         <entry>
             <key>one_time_token</key>
-            <value type="RedisEntry">
+            <value>
                 <data>token_9941</data>
                 <ttl>PT30S</ttl> <!-- Only this field will be removed after 30 seconds -->
             </value>
@@ -127,7 +129,9 @@ rest untouched.
 Complete Practical TTL Test Scenario
 -------------------------------------
 
-Below is a ready-to-use XML scenario demonstrating key expiration testing.
+Below is a ready-to-use XML scenario demonstrating key expiration testing. The scenario assumes
+`container.faketime: true` for the connection (see above): without it `pttl` returns the real
+remaining TTL, not the virtual one.
 
 ### Scenario Description
 
@@ -148,7 +152,7 @@ Below is a ready-to-use XML scenario demonstrating key expiration testing.
     <init type="KeyValueStorageInit" name="redissonConnectionFactory" />
 
     <test type="Case" name="Testing session expiration by TTL">
-        <!-- Configure a 10-second time shift on each step (Part) -->
+        <!-- Each part shifts time by another 10 seconds: +10s, +20s -->
         <init type="DateTimeInit" applyTo="TestPart" addDuration="PT10S"/>
 
         <test type="Part" name="1. Writing a session with TTL 15 seconds">
@@ -157,7 +161,6 @@ Below is a ready-to-use XML scenario demonstrating key expiration testing.
             <arg>user:session:temp</arg>
             <arg>ACTIVE_SESSION</arg>
             <arg type="Long">15</arg>
-            <result />
             
             <!-- Expect the key to appear with a TTL of 15 seconds -->
             <diff storage="redissonConnectionFactory">

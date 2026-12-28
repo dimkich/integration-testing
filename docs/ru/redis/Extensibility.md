@@ -13,12 +13,13 @@
 Собственные форматы сериализации
 --------------------------------
 
-Если стандартных core-провайдеров (`string`, `bytes`, `json`, ...) недостаточно, в качестве
+Если провайдеров ядра (`string`, `bytes`, `json`, ...) недостаточно, в качестве
 источника компонента можно использовать свой Spring Data `RedisSerializer` или Redisson `Codec`,
 либо написать собственный `TestSerdeAdapter` — см. раздел «Адаптеры источников» ниже.
 `SerdeCodec<V, C>` — общий интерфейс кодека фреймворка (сериализация и десериализация байтов), где
 `V` — тип значения, `C` — контекст. Его можно реализовать и указать через `type` или `bean-ref`;
-для стандартных источников достаточно `RedisSerializer` или Redisson `Codec`.
+для стандартных источников достаточно `RedisSerializer` или Redisson `Codec`. Кодек с состоянием
+оформляйте бином (`bean-ref`): при `type` он создаётся отдельно на каждое направление.
 
 ### Кастомный сериализатор (Spring Data `RedisSerializer`)
 
@@ -65,16 +66,19 @@ public class SnappyStringSerializer implements RedisSerializer<Object> {
 оставляем обычными строками:
 
 ```yaml
-connections:
-  redissonConnectionFactory:
-    schemas:
-      "compressed:":
-        value:
-          type: "com.example.redis.serializer.SnappyStringSerializer"
-        hash-key:
-          type: string
-        hash-value:
-          type: "com.example.redis.serializer.SnappyStringSerializer"
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          schemas:
+            "compressed:":
+              value:
+                type: "com.example.redis.serializer.SnappyStringSerializer"
+              hash-key:
+                type: string
+              hash-value:
+                type: "com.example.redis.serializer.SnappyStringSerializer"
 ```
 
 Кастомные стратегии записи данных (`RedisDataAccessor`)
@@ -82,7 +86,8 @@ connections:
 
 Если вы создали собственный тип данных, реализующий интерфейс `RedisValue` (например,
 `CustomBloomFilter`), фреймворку нужна инструкция, как записывать его в Redis. Для этого
-реализуйте `RedisDataAccessor<D>`.
+реализуйте `RedisDataAccessor<D>`. Accessor подбирается по точному классу значения
+(`getSupportedClass()`); если подходящего нет, запись падает с `No accessor registered for <класс>`.
 
 ### Пример: Accessor для кастомного типа
 
@@ -94,7 +99,7 @@ import io.github.dimkich.integration.testing.redis.client.RedisPipeline;
 import io.github.dimkich.integration.testing.redis.serde.RedisDataSchema;
 import org.springframework.stereotype.Component;
 
-@Component  // Автоматически регистрируется в RedisAccessorCoordinator
+@Component  // Подключается автоматически
 public class BloomFilterAccessor implements RedisDataAccessor<CustomBloomFilter> {
 
     @Override
@@ -110,10 +115,10 @@ public class BloomFilterAccessor implements RedisDataAccessor<CustomBloomFilter>
 }
 ```
 
-Accessor получает `RedisPipeline`: команды в него только ставятся в очередь и выполняются позже,
-одним батчем. Если для кастомного типа нужна произвольная команда, используйте
+Accessor получает `RedisPipeline`: команды в него только ставятся в очередь и отправляются
+батчами. Если для кастомного типа нужна произвольная команда, используйте
 `pipeline.execute("MYCOMMAND".getBytes(), args...)`. Не пытайтесь читать результат команды внутри
-accessor — ответы вычитываются только при завершении батча.
+accessor — ответы вычитываются при закрытии батча и в конце записи.
 
 ### Регистрация подтипа `RedisValue` в Jackson
 
@@ -121,15 +126,15 @@ accessor — ответы вычитываются только при заве�
 в `TestSetupModule`:
 
 ```java
-
 @Bean
 TestSetupModule testSetupModule() {
     return new TestSetupModule()
-            .addSubTypes(CustomBloomFilter.class, "CustomBloomFilter");
+            .addSubTypes(CustomBloomFilter.class);
 }
 ```
 
-После этого вы сможете использовать `CustomBloomFilter` в XML-тестах по короткому имени.
+Родительский тип `RedisValue` уже зарегистрирован модулем Redis, поэтому достаточно добавить сам
+подтип. После этого вы сможете использовать `CustomBloomFilter` в XML-тестах по короткому имени.
 
 Адаптеры источников (`TestSerdeAdapter`)
 ----------------------------------------
@@ -138,9 +143,9 @@ TestSetupModule testSetupModule() {
 или сторонние клиенты), которые хранят внутри себя правила сериализации. Чтобы не дублировать их
 код в тестах, напишите **адаптер**, который приводит нативный однослотовый источник (например,
 Spring Data `RedisSerializer` или Redisson `Codec`) к системному контракту serde — паре
-«объект ↔ ByteBuffer». Общие
-правила выбора адаптеров (обход иерархии классов, порядок кандидатов, `null` = «не моё») задаёт
-`io.github.dimkich.integration.testing.serde.AdapterManager`.
+«объект ↔ ByteBuffer». Общие правила выбора адаптеров (обход иерархии классов, порядок кандидатов,
+`null` = «не моё») описаны в
+[Расширяемости Serde](../serde/Extensibility.md#свой-адаптер-testserdeadapter).
 
 Адаптер реализует `TestSerdeAdapter<S, I, O, C, R, P>`
 и возвращает конвертер `input -> output`, собранный через `TestSerdeConverter.of(...)`.
@@ -162,7 +167,7 @@ public class CustomSerializer {
 package com.example.redis.adapter;
 
 import com.example.CustomSerializer;
-import io.github.dimkich.integration.testing.serde.ComponentRole;
+import io.github.dimkich.integration.testing.redis.serde.RedisComponentRole;
 import io.github.dimkich.integration.testing.serde.StandardSerdeProperties;
 import io.github.dimkich.integration.testing.serde.TestSerdeAdapter;
 import io.github.dimkich.integration.testing.serde.TestSerdeContext;
@@ -174,7 +179,7 @@ import org.springframework.stereotype.Component;
 @Component // Адаптер автоматически подхватывается менеджером адаптеров
 @Getter
 public class CustomSerializerAdapter
-        implements TestSerdeAdapter<CustomSerializer, Object, ByteBuffer, TestSerdeContext, ComponentRole,
+        implements TestSerdeAdapter<CustomSerializer, Object, ByteBuffer, TestSerdeContext, RedisComponentRole,
         StandardSerdeProperties> {
 
     private final Class<CustomSerializer> sourceClass = CustomSerializer.class;
@@ -190,47 +195,57 @@ public class CustomSerializerAdapter
     @Nullable
     public TestSerdeConverter<Object, ByteBuffer, TestSerdeContext> adapt(
             CustomSerializer source, StandardSerdeProperties properties, Class<Object> inputClass,
-            Class<ByteBuffer> outputClass, Class<TestSerdeContext> contextClass, ComponentRole role) {
+            Class<ByteBuffer> outputClass, Class<TestSerdeContext> contextClass, RedisComponentRole role) {
         if (!ByteBuffer.class.equals(outputClass)) {
             return null;
         }
         return TestSerdeConverter.of(inputClass, outputClass, contextClass,
-                (input, context) -> ByteBuffer.wrap(source.write(input)));
+                (input, context) -> TestSerdeConverter.wrap(source.write(input)));
     }
 }
 ```
 
+Роль слота для Redis — `RedisComponentRole` (`VALUE`, `HASH_KEY`, `HASH_VALUE`); она приходит в
+`adapt`. Если адаптер одинаков для всех слотов, роль можно не проверять.
+
 Симметричный адаптер `ByteBuffer -> Object` вызывает `source.read(TestSerdeConverter.toByteArray(input))`.
-После регистрации бин можно
-указывать в компоненте схемы:
+После этого бин сериализатора можно указывать в компоненте схемы (`bean-ref`); адаптер подключается
+автоматически как обычный бин:
 
 ```yaml
-connections:
-  redissonConnectionFactory:
-    defaultSchema:
-      value:
-        bean-ref: "customSerializerBean"
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          defaultSchema:
+            value:
+              bean-ref: "customSerializerBean"
 ```
 
 ### Слоты Redisson-кодека
 
-Если компонент схемы ссылается на Redisson `Codec` (напрямую или через `RedissonClient`), ядро
-передаёт адаптеру роль слота, и тот извлекает нужную пару кодирования: для `value` —
-`ValueEncoder`/`ValueDecoder`, для `hash-key` — `MapKeyEncoder`/`MapKeyDecoder`, для `hash-value` —
-`MapValueEncoder`/`MapValueDecoder`. Поэтому один и тот же бин можно указать во всех трёх
-компонентах схемы, и поля хэша будут сериализоваться своими кодеками:
+Если компонент схемы ссылается на Redisson `Codec` (напрямую, через `RedissonClient` или другой
+бин с методом `getCodec()`), ядро передаёт адаптеру роль слота, и тот извлекает нужную пару
+кодирования: для `value` — `ValueEncoder`/`ValueDecoder`, для `hash-key` —
+`MapKeyEncoder`/`MapKeyDecoder`, для `hash-value` — `MapValueEncoder`/`MapValueDecoder`. Поэтому
+один и тот же бин можно указать во всех трёх компонентах схемы, и поля хэша будут сериализоваться
+своими кодеками:
 
 ```yaml
-connections:
-  redissonConnectionFactory:
-    schemas:
-      "cache:":
-        value:
-          bean-ref: "redissonClient"
-        hash-key:
-          bean-ref: "redissonClient"
-        hash-value:
-          bean-ref: "redissonClient"
+integration:
+  testing:
+    redis:
+      connections:
+        redissonConnectionFactory:
+          schemas:
+            "cache:":
+              value:
+                bean-ref: "redissonClient"
+              hash-key:
+                bean-ref: "redissonClient"
+              hash-value:
+                bean-ref: "redissonClient"
 ```
 
 Собственные теги бинарной упаковки
@@ -241,13 +256,13 @@ connections:
 `{XORMASK(mask)}` — в
 [Расширяемости Serde](../serde/Extensibility.md#свои-теги-бинарной-упаковки-binarysegmentprovider-binarysegment).
 
-
 Кастомные обработчики команд репликации (`RedisSnapshotHandler`, `RedisStreamHandler`)
 --------------------------------------------------------------------------------------
 
 Если ваше приложение использует сложные системные команды Redis или специфические модули базы
-данных (например, RedisJSON), фоновый поток репликации при встрече таких событий будет падать
-с ошибкой `UnsupportedOperationException`.
+данных (например, RedisJSON), такое событие применить нечем: тест падает с
+`UnsupportedOperationException` при ожидании синхронизации репликации (в тексте ошибки есть
+подсказка о нужном обработчике).
 
 Вы можете научить репликатор обрабатывать эти события, написав собственные обработчики.
 
@@ -259,7 +274,6 @@ connections:
 ```java
 package com.example.redis.parser;
 
-import com.moilioncircle.redis.replicator.cmd.impl.AbstractCommand;
 import io.github.dimkich.integration.testing.redis.replication.NamedCommandParser;
 import org.springframework.stereotype.Component;
 
@@ -280,7 +294,8 @@ public class MyCustomCommandParser implements NamedCommandParser<MyCustomCommand
 }
 ```
 
-Где `MyCustomCommand` — ваш класс команды, унаследованный от `AbstractCommand`.
+Где `MyCustomCommand` — ваш класс команды, унаследованный от `AbstractCommand`, с конструктором
+`(byte[] key, byte[] value)` (например, через Lombok `@AllArgsConstructor`).
 
 ### Обработчик живого стрима репликации (`RedisStreamHandler`)
 
@@ -322,6 +337,7 @@ package com.example.redis.handler;
 
 import com.moilioncircle.redis.replicator.event.Event;
 import com.moilioncircle.redis.replicator.rdb.datatype.KeyStringValueModule;
+import com.moilioncircle.redis.replicator.rdb.datatype.Module;
 import io.github.dimkich.integration.testing.redis.replication.RedisInMemoryStore;
 import io.github.dimkich.integration.testing.redis.replication.event.listener.RedisSnapshotHandler;
 import io.github.dimkich.integration.testing.redis.model.RedisHash;
@@ -338,7 +354,7 @@ public class MyModuleSnapshotHandler implements RedisSnapshotHandler<KeyStringVa
     @Override
     public void handle(KeyStringValueModule event, RedisInMemoryStore store) {
         store.compute(event, RedisHash.class, (schema, hash) -> {
-            byte[] rawValue = event.getValue();
+            Module module = event.getValue();
             // Ваша логика распаковки модуля и наполнения хэша...
             hash.putMapEntry("status", "LOADED_FROM_MODULE");
         });
@@ -346,9 +362,8 @@ public class MyModuleSnapshotHandler implements RedisSnapshotHandler<KeyStringVa
 }
 ```
 
-Все кастомные обработчики снимков (`RedisSnapshotHandler`) и стримов (`RedisStreamHandler`)
-автоматически собираются диспетчерами событий `snapshotDispatcher` и `streamDispatcher`, полностью
-устраняя проблему неподдерживаемых типов данных во время тестов.
+Кастомные обработчики снимков (`RedisSnapshotHandler`) и стримов (`RedisStreamHandler`) — обычные
+Spring-бины: после регистрации они подключаются к обработке событий репликации автоматически.
 
 ---
 [← На главную](../README.md)

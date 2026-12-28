@@ -1,6 +1,8 @@
 @MockJavaTime Documentation
 ===========================
 
+[Russian version](../ru/MockJavaTime.md)
+
 Overview
 --------
 
@@ -25,6 +27,8 @@ public class MyTimeSensitiveTest {
 
 ```
 
+The annotation is meta-annotated with `@IntegrationTesting`, so a separate `@IntegrationTesting` on the class is not needed.
+
 ### Time Setup
 
 Time is set in the test XML file inside the `<init>` element with the attribute `type="DateTimeInit"`. There are two
@@ -43,10 +47,13 @@ Annotation Attributes
 
 ### Details of the `value()` Attribute
 
-Each value is interpreted as a "starts with" pattern for the fully qualified class name:
+Each value is a prefix of the fully qualified class name; matching is by the start of the name. So
+`"com.example"` also catches `com.example2.Foo`; to match a package boundary, include the dot: `"com.example."`.
 
-* `"com.example"` --- mocks all classes in the `com.example` package tree
-* `"com.example.service.TimeService"` --- mocks that class and its inner classes
+* `"com.example."` --- all classes in the `com.example` package tree
+* `"com.example.service.TimeService"` --- that class and its inner classes
+
+Among classes with a matching name, only those whose bytecode directly calls `System.currentTimeMillis()` are instrumented.
 
 **Usage Example:**
 
@@ -89,10 +96,10 @@ integration:
             faketime: true
 ```
 
-The framework starts a shared `libfaketime-server` container, mounts libfaketime into containers
-with `faketime: true` and synchronizes their system time with the test's virtual time. The server
-acknowledges an update only after the shared timestamp file has been replaced, so once
-`DateTimeInit` returns the containers already observe the new time.
+The framework starts a shared `libfaketime-server` container on the first container with `faketime: true`
+(it is stopped at the end of the session), copies the libfaketime library into such containers and synchronizes
+their system time with the test's virtual time. The server acknowledges an update only after the shared timestamp
+file has been atomically replaced, so once `DateTimeInit` returns the containers already observe the new time.
 
 Time setters are applied before storage setters: a Redis TTL purge runs with the container already
 at the new time and publishes `expired`/`hexpired`. See
@@ -127,15 +134,6 @@ Standard Usage Scenario
 </test>  
 
 ```
-
-**Advantages of this approach:**
-
-| Advantage          | Description                                              |
-|--------------------|----------------------------------------------------------|
-| **Predictability** | All tests work with the same time                        |
-| **Isolation**      | Each `TestCase` gets state reset, but time remains fixed |
-| **Simplicity**     | No need to duplicate `<init>` in every test              |
-| **Performance**    | Minimal initialization overhead                          |
 
 **When to deviate from the standard scenario:**
 
@@ -202,26 +200,28 @@ new value. A full example with an override is in [Test Initialization](Initializ
 Supported Java Time Classes
 ---------------------------
 
-The following classes are mocked when using `@MockJavaTime`:
+With `@MockJavaTime` the following classes return virtual time:
 
-| Class                     | Description               |
-|---------------------------|---------------------------|
-| `java.time.Clock`         | All Clock implementations |
-| `java.time.Instant`       | Instants of time          |
-| `java.time.LocalDateTime` | Local date-time           |
-| `java.time.ZonedDateTime` | Date-time with time zone  |
-| `java.util.Date`          | Legacy date class         |
-| `java.util.Calendar`      | Calendar                  |
-| `java.util.TimeZone`      | Time zone                 |
+| Class                     | Description                                                       |
+|---------------------------|-------------------------------------------------------------------|
+| `java.time.Clock`         | System `Clock` implementations (`systemUTC`, `systemDefaultZone`) |
+| `java.time.Instant`       | `Instant.now()`                                                   |
+| `java.time.LocalDateTime` | `LocalDateTime.now()`                                             |
+| `java.time.ZonedDateTime` | `ZonedDateTime.now()`                                             |
+| `java.util.Date`          | `new Date()`                                                      |
+| `java.util.Calendar`      | `Calendar.getInstance()`                                          |
+| `java.util.TimeZone`      | Default time zone (offset from `dateTime`)                        |
 
 Lifecycle
 ---------
 
-* **Initialization:** Mocking is activated before tests run in the class annotated with `@MockJavaTime`.
-* **Reset:** After all tests in the class complete, time is reset to system time.
-* **Isolation:** Time settings specified in `<init>` are applied according to the test hierarchy (Container → Case →
-  Part). Time state resets between `TestCase`, but is preserved between `TestPart` within one `TestCase` (unless
-  specified otherwise).
+* **Initialization:** instrumentation is installed before the Spring context is created; mocking applies while a
+  test is running (method call, message send) and in `<before>` hooks. `BeforeTest`/`AfterTest` beans, `TestConverter`
+  and result comparison see real time.
+* **Reset:** after all tests in the class finish, mocking is removed and classes return to their original behaviour.
+* **Isolation:** time settings from `<init>` are applied by the test hierarchy (Container → Case → Part). Leaving a
+  `Case` restores the time of the enclosing scope (usually the `Container`); declarations in a `Part` accumulate until
+  the end of the case.
 
 Duration Format
 ---------------
@@ -236,37 +236,26 @@ The `addDuration` attribute uses the standard ISO-8601 format:
 Troubleshooting
 ---------------
 
-### Time is not mocked in a third-party library
-
-**Cause:** `System.currentTimeMillis()` calls in third-party code are not intercepted by default.  
-**Solution:** Specify the library package in the `value()` attribute:
-
-```java  
-@MockJavaTime({"org.thirdparty.lib"})  
-public class MyTest {  
-    // ...  
-}  
-
-```
-
-### Conflict between tests
-
-**Cause:** Time is not resetting between tests.  
-**Solution:** Ensure `@MockJavaTime` is at the class level, not the method level. Reset happens automatically after all
-tests in the class.
-
 ### `System.currentTimeMillis()` is not mocked
 
-**Cause:** By default, only Java Time API classes are mocked.  
-**Solution:** To mock `System.currentTimeMillis()`, specify packages in `value()`:
+**Cause:** by default only JDK classes are intercepted; in your code and third-party libraries
+`System.currentTimeMillis()` uses the real clock.
+**Solution:** list packages or classes in `value()`:
 
 ```java  
-@MockJavaTime({"com.myapp.service"})  
+@MockJavaTime({"com.myapp.service", "org.thirdparty.lib"})  
 public class MyTest {  
     // ...  
 }  
 
 ```
+
+### `NullPointerException` when accessing time
+
+**Cause:** the class has `@MockJavaTime` but no virtual time is set: there is no `DateTimeInit` with `dateTime`
+in the current or enclosing scope.
+**Solution:** add `<init type="DateTimeInit" dateTime="..."/>` to the root `Container` (or to a container that
+groups the tests).
 
 Recommendations
 ---------------
@@ -276,5 +265,6 @@ Recommendations
 3. **Use `value()` only when necessary** for mocking `System.currentTimeMillis()` in your code or third-party libraries.
 4. **Use `addDuration` for time progression** inside multistep tests (`TestPart`).
 5. **Enable `container.faketime` for container-dependent tests** — synchronizes container system clocks with the JVM virtual time.
-6. **Check package name uniqueness** in `value()` --- use fully qualified names.
+6. **Remember that `value()` is a name prefix:** `com.app` also intercepts `com.app2`; include the dot
+   (`com.app.`) for a package boundary.
 7. **Do not use `<stubCall>` for time** --- use `@MockJavaTime` and `DateTimeInit` for time management.

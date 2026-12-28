@@ -1,32 +1,33 @@
-*** ** * ** ***
+# Reusable Iterator — `ResettableIterator`
 
-### ResettableIterator Mechanism
+[Russian version](../ru/ResettableIterator.md)
 
-In standard Java, an `Iterator` is a "one-time use" object. In integration testing, this poses a challenge: if the
-library logs an object (serializes it) before the test execution, the iterator becomes exhausted, and the application
-code receives no data.  
-The `ResettableIterator` mechanism within this library addresses this issue by enabling **multiple serializations** of
-the same data.
+A Java `Iterator` is single-use: once fully traversed it is empty. The framework serialises objects several times
+(assertion snapshots, diff, logging), and without protection the first pass would drain the iterator before the
+application or the next assertion sees it. `ResettableIterator` solves this: traversal can restart as many times as
+needed.
 
-### 1. Key Features
+## Where it appears
 
-* **Automatic Wrapping** : When deserializing (reading XML) data into an `Iterator` type, the library stores the
-  elements in an internal list and returns a `ResettableIterator` implementation.
-* **Automatic Reset** : The serializer automatically invokes the `.reset()` method before and after writing data to the
-  stream.
-* **Data Persistence**: You can serialize the same object containing an iterator as many times as needed (e.g., for
-  logging, passing to MockMvc, and using in test assertions) --- the data will always be available from the beginning.
+* **Reading XML.** If a field has type `Iterator` (or `@JsonMapAsEntries` builds an iterator from entries), a
+  `ResettableIterator` over a list is created instead of a plain iterator.
+* **Writing XML.** Every `Iterator` uses a custom serializer that resets a `ResettableIterator` before and after
+  writing, so the same object can be written several times.
 
-### 2. Usage Example
+## What it guarantees
 
-If your DTO contains an iterator:  
-java
+* Traversal always starts from the first element: the serializer and the `@JsonMapAsEntries` entry converter call
+  `reset()`, and `reset()` is available manually.
+* A plain `Iterator` (for example, from application code) stays single-use — the mechanism only works for
+  `ResettableIterator`.
 
-    public class MyTestDto {
-        private Iterator<String> data;
-    }
+## Example
 
-When this object is processed by the library's infrastructure, the `data` field will hold an iterator that does not "
-expire" after its first traversal.
+```java
+public class MyTestDto {
+    private Iterator<String> data;
+}
+```
 
-*** ** * ** ***
+When the object is created from XML, the `data` field returns its elements from the beginning after any number of
+serialisations.

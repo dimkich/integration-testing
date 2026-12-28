@@ -50,8 +50,7 @@ public final class HexSerdeCodec implements SerdeCodec<Object, TestSerdeContext>
 
 * обрабатывать `null`;
 * не менять входной массив;
-* быть безопасным для конкурентного использования;
-* быть stateless, если он задаётся через FQCN.
+* быть безопасным для конкурентного использования.
 
 ### Подключение через `type`
 
@@ -81,14 +80,14 @@ keys:
     bean-ref: prefixSerdeCodec
 ```
 
-`bean-ref` возвращает готовый бин как есть; `target-class` и `object-mapper-ref` к нему не
-применяются. `binary-envelope` работает и с `bean-ref`.
+`bean-ref` возвращает готовый бин как есть; `target-class` и `object-mapper-ref` с ним не
+применяются — такая конфигурация отклоняется при старте. `binary-envelope` работает и с
+`bean-ref`.
 
 ### Контекст и бинарный конверт
 
-S3 вызывает кодек со стандартным `TestSerdeContext`. Если ваш кодек объявляет собственный контекст,
-он должен явно поддерживать context-free методы `serialize(Object)` и `deserialize(byte[])` —
-иначе вызов из S3 завершится ошибкой.
+S3 вызывает кодек со стандартным `TestSerdeContext`: объявляйте кодек как
+`SerdeCodec<Object, TestSerdeContext>`. Кодек с собственным типом контекста в S3 не поддерживается.
 
 `binary-envelope` накладывается ядром serde поверх готового кодека. Отдельно реализовывать
 упаковку не нужно:

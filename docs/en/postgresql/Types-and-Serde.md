@@ -8,57 +8,60 @@ The module converts PostgreSQL values into regular Java/XML values, so they can 
 
 ## Built-in Conversions
 
-| PostgreSQL                                            | Diff / XML representation                 |
-|-------------------------------------------------------|-------------------------------------------|
-| `text`, `varchar`, `char`                             | `String`                                  |
-| `uuid`, `inet`, `xml`, `interval`, ranges, `tsvector` | `String`                                  |
-| enums                                                 | `String`                                  |
-| `bit`, `varbit`                                       | `String` of `0` and `1`                   |
-| `bool`                                                | `Boolean`                                 |
-| `int2`, `smallint`, `smallserial`                     | `Short`                                   |
-| `int4`, `integer`, `serial`                           | `Integer`                                 |
-| `int8`, `bigint`, `bigserial`                         | `Long`                                    |
-| `float4`, `real`                                      | `Float`                                   |
-| `float8`, `double precision`                          | `Double`                                  |
-| `numeric`, `decimal`                                  | `BigDecimal`; `NaN`/`Infinity` as strings |
-| `date`                                                | `LocalDate`                               |
-| `time`                                                | `LocalTime`                               |
-| `timestamp`                                           | `LocalDateTime`                           |
-| `timestamptz`                                         | `LocalDateTime` in the test zone          |
-| `timetz`                                              | `OffsetTime`                              |
-| `json`, `jsonb`                                       | object, array, or scalar                  |
-| `hstore`                                              | `Map`                                     |
-| `point`                                               | `Map` `{x, y}` of `Double`                |
-| `line`                                                | `Map` `{a, b, c}` of `Double`             |
-| `lseg`                                                | `List` of two `{x, y}` maps               |
-| `box`                                                 | `Map` `{x1, y1, x2, y2}` of `Double`      |
-| `path`, `polygon`                                     | `List` of `{x, y}` point maps             |
-| `circle`                                              | `Map` `{x, y, radius}` of `Double`        |
-| arrays                                                | `List`, including nested arrays           |
-| composite types                                       | `Map`                                     |
-| `bytea`                                               | `byte[]`; Base64 in XML                   |
+| PostgreSQL                                            | Diff / XML representation                  |
+|-------------------------------------------------------|--------------------------------------------|
+| `text`, `varchar`, `char`                             | `String`                                   |
+| `uuid`, `inet`, `xml`, `interval`, ranges, `tsvector` | `String`                                   |
+| enums                                                 | `String`                                   |
+| `bit`, `varbit`                                       | `String` of `0` and `1`                    |
+| `bool`                                                | `Boolean`                                  |
+| `int2`, `smallint`, `smallserial`                     | `Short`                                    |
+| `int4`, `integer`, `serial`                           | `Integer`                                  |
+| `int8`, `bigint`, `bigserial`                         | `Long`                                     |
+| `float4`, `real`                                      | `Float`                                    |
+| `float8`, `double precision`                          | `Double`                                   |
+| `numeric`, `decimal`                                  | `BigDecimal`; `NaN`/`Infinity` as strings  |
+| `date`                                                | `LocalDate`                                |
+| `time`                                                | `LocalTime`                                |
+| `timestamp`                                           | `LocalDateTime`                            |
+| `timestamptz`                                         | `LocalDateTime` in the `DateTimeInit` zone |
+| `timetz`                                              | `OffsetTime`                               |
+| `json`, `jsonb`                                       | object, array, or scalar                   |
+| `hstore`                                              | `Map`                                      |
+| `point`                                               | `Map` `{x, y}` of `Double`                 |
+| `line`                                                | `Map` `{a, b, c}` of `Double`              |
+| `lseg`                                                | `List` of two `{x, y}` maps                |
+| `box`                                                 | `Map` `{x1, y1, x2, y2}` of `Double`       |
+| `path`, `polygon`                                     | `List` of `{x, y}` point maps              |
+| `circle`                                              | `Map` `{x, y, radius}` of `Double`         |
+| arrays                                                | `List`, including nested arrays            |
+| composite types                                       | `Map`                                      |
+| `bytea`                                               | `byte[]`; Base64 in XML                    |
 
 Domains are resolved to their base type. If a type has no dedicated converter, the value remains a
 string.
 
 ### Time
 
-`timestamptz` is converted to the zone used by `@MockJavaTime`, or to UTC when time is not mocked. In
-XML the value has type `LocalDateTime`:
+`timestamptz` is converted to the zone from `<init type="DateTimeInit">`, or to UTC when the test
+does not set time. In XML the value has type `LocalDateTime`:
 
 ```xml
 <ts_tz type="LocalDateTime">2026-01-01T10:15:30.123456</ts_tz>
 ```
 
-`timetz` preserves the offset and has type `OffsetTime`. In DBUnit fixtures, prefer an explicit offset
-for time values.
+`timetz` preserves the offset and has type `OffsetTime` (`+04` is normalized to `+04:00`). In DBUnit
+fixtures, a `timestamptz` without an offset is read in the JVM time zone; for `timestamptz` and
+`timetz`, specify the offset explicitly (`2026-01-01 10:15:30+03:00`, `10:15:30+03:00`): a `timetz`
+without an offset cannot be loaded. `infinity` and `-infinity` values stay strings.
 
 ### JSON and JSONB
 
 `json`/`jsonb` are parsed by Jackson. An object becomes a map, an array becomes a list, and a scalar
-stays a regular value. Floating-point numbers are parsed as `BigDecimal`.
+stays a regular value: integers become `Integer`/`Long`, floating-point numbers become `BigDecimal`.
 
-Use `target-class` when a specific DTO is needed:
+Use `target-class` when a specific DTO is needed: values are assembled into that class, and the
+number types are determined by the DTO fields:
 
 ```yaml
 columns:
@@ -126,7 +129,7 @@ Nested fields can be excluded with `excludedFields`, for example `excludedFields
 An empty byte array is an empty tag:
 
 ```xml
-<bin type="byte[]"></bin>
+<bin type="byte[]"/>
 ```
 
 The module expects the standard `bytea_output = 'hex'`. With the escape format, the value is not
@@ -155,13 +158,14 @@ integration:
               binary-envelope: "{VER(1)}{LEN(INT, BE)}{CONTENT}"
 ```
 
-Source options:
+Source options (mutually exclusive):
 
 * `type` without a dot — a registered provider name, for example `my-normalizer`;
 * `type` with a dot — a fully qualified class name;
 * `bean-ref` — a ready Spring bean name.
 
-`target-class` and `object-mapper-ref` work with Jackson providers (`json`, `xml`, `yaml`).
+`target-class` and `object-mapper-ref` work with Jackson providers (`json`, `xml`, `yaml`) and only
+with a named provider in `type`: they are not allowed with `bean-ref` or a fully qualified class name.
 `binary-envelope` wraps the selected source; see [Binary Envelopes](../serde/Binary-Envelopes.md).
 
 For `bytea`, PostgreSQL decoding runs first and then your converter is called. A custom `bytea`
@@ -195,14 +199,16 @@ public class PointSerdeProvider implements TestSerdeProviderFactory<ByteBuffer, 
 }
 ```
 
-If the role is not needed, use `ComponentRole` as in the general
+If the PostgreSQL type is not needed in `create`, use the `ComponentRole` role as in the general
 [Serde extensibility](../serde/Extensibility.md) examples. `PostgresColumnSerdeContext` exposes the table
 name, column name, SQL type, and time zone.
 
 ### Converter Priority
 
 If a column has a custom converter, it is authoritative: there is no fallback to the built-in
-converter. If the custom converter returns `null`, the value is treated as `null`.
+converter. If the custom converter returns `null`, the value is treated as `null`. A `columns` entry
+that sets only `ignore` or `excludedFields` is not a converter override: the column uses the built-in
+converter.
 
 A conversion failure reports the table, column, and SQL type:
 
@@ -215,7 +221,9 @@ Check the `columns` entry for that column and make sure `target-class` matches t
 ## Exclusions and Serde
 
 `ignore: true` excludes a column from the diff before conversion. `excludedFields` is applied after
-conversion and removes only the listed nested fields. Audit and revert still use the complete value.
+conversion and removes only the listed nested fields: in maps the key is removed, in DTO objects the
+field becomes `null`. Audit and revert still use the complete value. Primary-key columns cannot be
+excluded either way — metadata preparation fails with an error.
 
 ---
 [← Back to documentation](../README.md)

@@ -23,7 +23,7 @@ The `partition`, `offset` and `timestamp` fields are filled in by the sniffer wh
 are usually excluded from comparison via `excluded-fields` (see [Configuration](Configuration.md)).
 
 Sending messages from the test (`<inboundMessage>`)
---------------------------------------------------
+---------------------------------------------------
 
 An `<inboundMessage>` block publishes a message to a topic and thereby triggers the case. This is one of
 two mutually exclusive ways to start it: if a test has both `<inboundMessage>` and a method call
@@ -47,9 +47,10 @@ both actions, split them into separate cases or `Part`s.
 How it works:
 
 * the message is serialized by the serializer configured for the topic (strings by default);
-* if the message time is not set, the "virtual" time from initialization
-  (`<init type="DateTimeInit" .../>`) is used — handy for deterministic assertions;
-* sending is synchronous: the message is already in the topic when the case starts;
+* if the message time is not set and the virtual time is set (`<init type="DateTimeInit" .../>`),
+  it is used — handy for deterministic assertions;
+* sending is synchronous: the framework waits for the broker acknowledgement, so the message is
+  already in the topic when waiting starts;
 * the message offset is remembered, so it can be told apart from application messages
   (see `ignore-inbound` in [Configuration](Configuration.md)).
 
@@ -70,7 +71,7 @@ even when the topic serializer is configured for JSON or another format: neither
 conversion nor `binary-envelope` applies to them.
 
 Verifying application messages (`<outboundMessage>`)
----------------------------------------------------
+----------------------------------------------------
 
 The background consumer reads all user topics and picks up everything the application sends.
 Expectations are described by `<outboundMessage>` blocks:
@@ -89,13 +90,13 @@ Rules:
   `excluded-fields` into account; any mismatch is shown as a visual Diff;
 * use the main connection to assert application responses — messages sent by the test itself are
   excluded from the results (`ignore-inbound: true` by default);
-* if you need the whole stream, add a separate "monitor" connection with `ignoreInbound: false` (see
+* if you need the whole stream, add a separate "monitor" connection with `ignore-inbound: false` (see
   [Configuration](Configuration.md));
 * several `<outboundMessage>` blocks are checked independently — their number does not have to match
   the number of calls in the case.
 
 Verifying application state (`<diff>`)
--------------------------------------------------
+--------------------------------------
 
 `<outboundMessage>` shows what the application **sent**. If you need to verify what it **received** or
 how its state changed, use the regular `<diff>` — for example, over a storage maintained by
@@ -142,19 +143,23 @@ Notes:
 * in XML, repeated tags with the same name accumulate into a list;
 * during serialization, headers are written "as is" (plain format) or through the Spring mapper —
   this depends on the record base and the `headers` setting (see [Serde](Serde.md));
-* Spring formats may add service headers (`__TypeId__`, `spring_json_header_types`) and Kafka
-  technical headers (`kafka_offset`, `kafka_receivedTimestamp`, etc.) — they are usually excluded via
-  `excluded-fields`.
+* Spring formats (`spring-json`/`spring-xml`) write the service headers `__TypeId__` and
+  `spring_json_header_types`. The Spring deserializer removes `__TypeId__` when reading — it will not
+  be present on the main connection, but it is visible on the monitor connection;
+* the technical headers `kafka_offset`, `kafka_receivedTimestamp`, `id`, `timestamp` appear only in the
+  Spring message headers at the application listener: if the listener stores them in its storage
+  as a whole, the test fixture filters these headers out.
 
 Tombstone, partitions and time
 ------------------------------
 
-* **Tombstone** — an empty `<value>` or an empty element entirely: assert it like a regular message,
-  leaving `<value>` empty.
+* **Tombstone** — a message without a value: do not specify `<value>` in `<inboundMessage>`, and leave
+  it empty in the `<outboundMessage>` expectation (the key may also be absent).
 * **Partition** — specify `<partition>` in `<inboundMessage>` if the application cares about a specific
   partition. When reading, the field is filled in automatically.
-* **Time** — the virtual test time is substituted on send; the real broker time is used on read. To
-  keep comparisons stable, `timestamp` is usually added to `excluded-fields`.
+* **Time** — the virtual test time is substituted on send (if `DateTimeInit` is set); on read the
+  field receives the record timestamp from the broker — for application messages this is the actual
+  time, so `timestamp` is usually added to `excluded-fields`.
 
 Deserialization errors
 ----------------------

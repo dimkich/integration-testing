@@ -19,6 +19,9 @@ polled). When the time is up, the case fails:
 Kafka wait completion timeout. Unprocessed messages remaining on broker.
 ```
 
+If the sniffer or the `expected-groups` are not ready, the message lists the reasons instead —
+see [Troubleshooting](Troubleshooting.md).
+
 If the application handles the failure but does not commit the offset of the skipped message
 (`AckMode.MANUAL` without `acknowledge()`, manual commit on error, a test of the rollback logic, and
 so on), the lag never clears by itself. There are two ways out.
@@ -32,7 +35,6 @@ consumer never moves on and the broker keeps showing lag for it.
 Spring Kafka, regular listener:
 
 ```java
-
 @Bean
 DefaultErrorHandler errorHandler(KafkaTemplate<Object, Object> template) {
     DefaultErrorHandler handler = new DefaultErrorHandler(new DeadLetterPublishingRecoverer(template));
@@ -49,7 +51,6 @@ the lag persists.
 Spring Kafka, transactional (EOS) listener:
 
 ```java
-
 @Bean
 DefaultAfterRollbackProcessor<Object, Object> rollbackProcessor(KafkaTemplate<Object, Object> template) {
     return new DefaultAfterRollbackProcessor<>(
@@ -137,7 +138,6 @@ first record is not enough: a later message in the same partition keeps lag non-
 ### 2. Annotation
 
 ```java
-
 @EnableTestKafka
 @SpringBootTest
 @OnMethodExit(
@@ -168,8 +168,8 @@ public abstract class BaseKafkaIntegrationTest {
 * For batch listeners the interception point is `handleBatch`, and `args[1]` is
   `ConsumerRecords<?, ?>`, not a record list.
 * Action errors do not fail the application: `MethodHookAdvice` logs them at `FINE`.
-* If the hook does not fire because the error handler class was loaded earlier, add
-  `@RepeatInstrumentation({"org.springframework.kafka"})` — see
+* If the hook does not fire because another tool later reloaded or redefined the error handler
+  class, add `@RepeatInstrumentation({"org.springframework.kafka"})` — see
   [Method Hooks](../Method-Hooks.md#troubleshooting).
 
 Runnable example
@@ -182,7 +182,7 @@ The module tests contain a complete scenario:
 * `integration-testing-kafka/src/test/java/io/github/dimkich/integration/testing/kafka/uncommitted/SutErrorHandlingExamples.java`
   — the Path 1 configuration (compile-checked, not part of the test context)
 * `integration-testing-kafka/src/test/java/io/github/dimkich/integration/testing/kafka/KafkaInFlightTest.java`
-  and `KafkaAdminTest.java` — the `@OnMethodExit` declaration; both run `kafka.xml`
+  and `KafkaAdminTest.java` — both declare `@OnMethodExit`; both run `kafka.xml`
 * `integration-testing-kafka/src/test/resources/kafka.xml` — the cases "Poison message: offset is
   force-committed by the hook" and "Next case is not blocked by leftover lag"
 

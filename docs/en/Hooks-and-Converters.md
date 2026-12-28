@@ -1,598 +1,481 @@
-Hooks and Converters (BeforeTest, AfterTest, TestConverter)
-===========================================================
+# Hooks and Converters (BeforeTest, AfterTest, TestConverter)
+
+[Russian version](../ru/Hooks-and-Converters.md)
 
 > **Scope:** this page covers test lifecycle hooks (`BeforeTest`, `AfterTest`, `TestConverter`). Bytecode-level hooks on
-> application methods (`@OnMethodEnter`, `@OnMethodExit`) are described in [Method Hooks](Method-Hooks.md).
+> application methods (`@OnMethodEnter`, `@OnMethodExit`) are described in [Method Hooks](Method-Hooks.md), declarative
+> XML hooks `<before>` and `<after>` — in [Initialization](Initialization.md).
 
-Overview
---------
+## Overview
 
 The framework provides three functional interfaces for extending test behavior:
 
-| Interface       | When Called                            | Purpose                                         | Executed for Container |
-|-----------------|----------------------------------------|-------------------------------------------------|------------------------|
-| `BeforeTest`    | Before each test execution             | Initialization, state setup, logging            | **Yes**                |
-| `AfterTest`     | After each test execution              | Cleanup, resource deallocation, post-processing | **Yes**                |
-| `TestConverter` | After test execution, before assertion | Transform test data for comparison              | **No**                 |
+| Interface       | When called                              | Purpose                                          | Container |
+|-----------------|------------------------------------------|--------------------------------------------------|-----------|
+| `BeforeTest`    | Before test execution                    | Initialization, state setup, logging             | Yes       |
+| `AfterTest`     | After test execution                     | Cleanup, resource release, post-processing       | Yes       |
+| `TestConverter` | After test execution, before comparison  | Transform test data for comparison               | No        |
 
-Important Features
-------------------
+`BeforeTest`, `AfterTest` and `TestConverter` are Spring beans. They are called for every tree node (`Container`,
+`TestCase`, `TestPart`) except disabled ones (`disabled`).
 
-### Hooks Are Not Inherited
+`TestConverter` is called only for executable leaves — a `TestCase` without parts and every `TestPart`. A `TestCase`
+with parts is treated as a container, so the converter runs for each of its `Part`s.
 
-`BeforeTest`, `AfterTest`, and `TestConverter` are **Spring beans** that:
+Hooks are not inherited from parent nodes (unlike `init`). Execution order is set by `@Order` (`Ordered`), or by the
+order of bean registration in the context when absent.
 
-* Execute **for every `Test`** (Container, Case, Part)
-* **Do not participate in settings inheritance** (unlike `init`)
-* Are called **always** , if the test is not disabled (`disabled`)
-* Execution order is determined by the order of bean registration in Spring context
+Hooks do not change the expected result: `assertion.setExpected()` runs before `BeforeTest`, and comparison runs before
+`AfterTest`. Use `TestConverter` to normalize data.
 
-```
-TestExecutor.before()  
-    └── BeforeTest.before() ← called for each Container/Case/Part  
+## BeforeTest
 
-TestExecutor.runTest()  
-    └── TestConverter.convert() ← called only for Case/Part  
+Functional interface for executing code before a test:
 
-TestExecutor.after()  
-    └── AfterTest.after() ← called for each Container/Case/Part  
-
-```
-
-### TestConverter Executes Only for Non-Containers
-
-Important difference for `TestConverter`:
-
-| Test Type   | BeforeTest | AfterTest | TestConverter |
-|-------------|------------|-----------|---------------|
-| `Container` | **Yes**    | **Yes**   | **No**        |
-| `TestCase`  | **Yes**    | **Yes**   | **Yes**       |
-| `TestPart`  | **Yes**    | **Yes**   | **Yes**       |
-
-**Reason:** `TestConverter` is designed to transform test data (`result`, `args`, etc.), but `Container` has no
-such data --- it only groups child tests.
-
-BeforeTest
-----------
-
-### Description
-
-Functional interface for executing code **before** each test.
-
-```
-java  
-@FunctionalInterface  
-public interface BeforeTest {  
-    void before(Test test) throws Exception;  
-}  
-
+```java
+@FunctionalInterface
+public interface BeforeTest {
+    void before(Test test) throws Exception;
+}
 ```
 
-### When Called
+Example:
 
-```
-TestExecutor.before()  
-    └── beforeConsumer()  
-        ├── initializationService.beforeTest()  
-        └── BeforeTest.before() ← called here (for Container, Case, Part)  
+```java
+@Configuration
+static class Config {
 
-```
+    @Bean
+    BeforeTest logTestStart() {
+        return test -> log.info("Before: {}", test.getFullName());
+    }
 
-### Usage Example
-
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    BeforeTest logTestStart() {  
-        return test -> System.out.println("Before: " + test.getName());  
-    }  
-    
-    @Bean  
-    BeforeTest clearDatabase() {  
-        return test -> {  
-            // Clear DB before each test (including containers)  
-            jdbcTemplate.update("DELETE FROM users");  
-            jdbcTemplate.update("DELETE FROM orders");  
-        };  
-    }  
-    
-    @Bean  
-    BeforeTest setupTestData() {  
-        return test -> {  
-            // Setup test data  
-            testDataStorage.insert("test_user", Map.of("id", 1, "name", "Test"));  
-        };  
-    }  
-}  
-
+    @Bean
+    BeforeTest clearTables() {
+        return test -> {
+            jdbcTemplate.update("DELETE FROM users");
+            jdbcTemplate.update("DELETE FROM orders");
+        };
+    }
+}
 ```
 
-### Execution Order
+Multiple `BeforeTest` beans execute sequentially; the order is set by `@Order`:
 
-If multiple `BeforeTest` beans are registered, they execute **sequentially** in registration order:
+```java
+@Configuration
+static class OrderedConfig {
 
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    @Order(1)  
-    BeforeTest first() {  
-        return test -> System.out.println("First: " + test.getName());  
-    }  
-    
-    @Bean  
-    @Order(2)  
-    BeforeTest second() {  
-        return test -> System.out.println("Second: " + test.getName());  
-    }  
-}  
-// Output: First → Second  
+    @Bean
+    @Order(1)
+    BeforeTest first() {
+        return test -> System.out.println("First: " + test.getFullName());
+    }
 
+    @Bean
+    @Order(2)
+    BeforeTest second() {
+        return test -> System.out.println("Second: " + test.getFullName());
+    }
+}
 ```
 
-AfterTest
----------
+## AfterTest
 
-### Description
+Functional interface for executing code after a test:
 
-Functional interface for executing code **after** each test.
-
-```
-java  
-@FunctionalInterface  
-public interface AfterTest {  
-    void after(Test test) throws Exception;  
-}  
-
+```java
+@FunctionalInterface
+public interface AfterTest {
+    void after(Test test) throws Exception;
+}
 ```
 
-### When Called
+Example:
 
-```
-TestExecutor.after()  
-    └── afterConsumer()  
-        ├── initializationService.afterTest()  
-        └── AfterTest.after() ← called here (for Container, Case, Part)  
+```java
+@Configuration
+static class Config {
 
-```
+    @Bean
+    AfterTest logTestEnd() {
+        return test -> log.info("After: {}", test.getFullName());
+    }
 
-### Usage Example
-
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    AfterTest logTestEnd() {  
-        return test -> System.out.println("After: " + test.getName());  
-    }  
-    
-    @Bean  
-    AfterTest logExecutionTime() {  
-        return test -> {  
-            long duration = test.getExecutionTime();  
-            log.info("Test {} executed in {} ms", test.getName(), duration);  
-        };  
-    }  
-    
-    @Bean  
-    AfterTest cleanupResources() {  
-        return test -> {  
-            // Cleanup temp files  
-            Files.deleteIfExists(Path.of("/tmp/test-" + test.getName()));  
-        };  
-    }  
-}  
-
+    @Bean
+    AfterTest cleanupResources() {
+        return test -> Files.deleteIfExists(Path.of("/tmp/test-" + test.getFullName()));
+    }
+}
 ```
 
-### Execution Order
+## TestConverter
 
-```
-Test executed  
-    ↓  
-TestConverter applied  
-    ↓  
-Assertion.assertTestsEquals()  
-    ↓  
-AfterTest.after() ← here (for each Container/Case/Part)  
+Functional interface for transforming test data before comparison:
 
+```java
+@FunctionalInterface
+public interface TestConverter {
+    void convert(Test test) throws Exception;
+}
 ```
 
-TestConverter
--------------
+Example:
 
-### Description
+```java
+@Configuration
+static class Config {
 
-Functional interface for **transforming test data** before assertion.
+    @Bean
+    TestConverter trimStrings() {
+        return test -> {
+            if (test.getResult() instanceof String) {
+                test.setResult(((String) test.getResult()).trim());
+            }
+        };
+    }
 
-```
-java  
-@FunctionalInterface  
-public interface TestConverter {  
-    void convert(Test test) throws Exception;  
-}  
+    @Bean
+    TestConverter normalizeBigDecimal() {
+        return test -> {
+            if (test.getResult() instanceof BigDecimal) {
+                test.setResult(((BigDecimal) test.getResult()).stripTrailingZeros());
+            }
+        };
+    }
 
-```
-
-### When Called
-
-```
-TestExecutor.runTest()  
-    ├── test.executeMethod() or sendInboundMessage()  
-    ├── waitCompletion.waitCompletion()  
-    ├── pollMessages()  
-    ├── testDataStorages.getDiff()  
-    ├── TestConverter.convert() ← called here (only for Case/Part)  
-    └── assertion.assertTestsEquals()  
-
-```
-
-### Usage Example
-
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    TestConverter trimStrings() {  
-        return test -> {  
-            // Trim whitespace from string results  
-            if (test.getResult() instanceof String) {  
-                test.setResult(((String) test.getResult()).trim());  
-            }  
-        };  
-    }  
-    
-    @Bean  
-    TestConverter normalizeBigDecimal() {  
-        return test -> {  
-            // Normalize BigDecimal (remove trailing zeros)  
-            if (test.getResult() instanceof BigDecimal) {  
-                test.setResult(((BigDecimal) test.getResult()).stripTrailingZeros());  
-            }  
-        };  
-    }  
-    
-    @Bean  
-    TestConverter sortCollections() {  
-        return test -> {  
-            // Sort collections for stable comparison  
-            if (test.getResult() instanceof List) {  
-                List<?> list = (List<?>) test.getResult();  
-                if (!list.isEmpty() && list.get(0) instanceof Comparable) {  
-                    list.sort(Comparator.naturalOrder());  
-                }  
-            }  
-        };  
-    }  
-}  
-
+    @Bean
+    TestConverter sortStrings() {
+        return test -> {
+            if (test.getResult() instanceof List<?> list) {
+                test.setResult(list.stream()
+                        .sorted(Comparator.comparing(Object::toString))
+                        .toList());
+            }
+        };
+    }
+}
 ```
 
-### Using `Test.custom`
+### Test.custom
 
-The `Test.custom` field is designed to store **additional readable data** about the test. This is especially useful
-with `TestConverter`:
+The `Test.custom` field stores additional readable data about the test. Add entries with `test.addCustom(key, value)`;
+keys are kept in a `TreeMap`, so they are written to XML in alphabetical order.
 
-```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    TestConverter addReadableCustomData() {  
-        return test -> {  
-            // Add readable representation of complex data  
-            if (test.getResult() instanceof ComplexObject) {  
-                ComplexObject obj = (ComplexObject) test.getResult();  
-                test.addCustom("readableSummary", obj.toSummaryString());  
-                test.addCustom("itemCount", obj.getItems().size());  
-            }  
-        };  
-    }  
-}  
+| Problem                                                | Solution via `custom`         |
+|--------------------------------------------------------|-------------------------------|
+| Complex objects in `result` are hard to read in XML    | Add a brief description       |
+| Need metadata for debugging                            | Store it in `custom`          |
+| Additional information needed for a report             | Add it to `custom`            |
 
+```java
+@Bean
+TestConverter addReadableCustomData() {
+    return test -> {
+        if (test.getResult() instanceof ComplexObject obj) {
+            test.addCustom("readableSummary", obj.toSummaryString());
+            test.addCustom("itemCount", obj.getItems().size());
+        }
+    };
+}
 ```
 
-**Why this is useful:**
+The XML form looks like this (`Integer` values carry a type; strings have none):
 
-| Problem                                             | Solution via `custom`               |
-|-----------------------------------------------------|-------------------------------------|
-| Complex objects in `result` are hard to read in XML | Add `custom` with brief description |
-| Need to store metadata for debugging                | Store in `custom`                   |
-| Additional information needed for report            | Add to `custom`                     |
-
-**XML example with custom:**
-
-```
-xml  
-<test type="Case" name="complexTest">  
-    <bean>service</bean>  
-    <method>run</method>  
-    <custom>  
-        <readableSummary>Order created with 5 items</readableSummary>  
-        <itemCount>5</itemCount>  
-    </custom>  
-    <result type="ComplexObject">  
-        <!-- complex structure -->  
-    </result>  
-</test>  
-
+```xml
+<test type="Case" name="complexTest">
+    <bean>service</bean>
+    <method>run</method>
+    <result type="ComplexObject">
+        ...
+    </result>
+    <custom>
+        <itemCount type="Integer">5</itemCount>
+        <readableSummary>Order created with 5 items</readableSummary>
+    </custom>
+</test>
 ```
 
 ### Converter Execution Order
 
-If multiple `TestConverter` beans are registered, they execute **sequentially** :
+If multiple `TestConverter` beans are registered, they execute sequentially; the order is set by `@Order`:
+
+```java
+@Configuration
+static class Config {
+
+    @Bean
+    @Order(1)
+    TestConverter trim() {
+        return test -> test.setResult(((String) test.getResult()).trim());
+    }
+
+    @Bean
+    @Order(2)
+    TestConverter lowerCase() {
+        return test -> test.setResult(((String) test.getResult()).toLowerCase());
+    }
+}
+```
+
+Result: `trim()` → `toLowerCase()`.
+
+## Complete Test Lifecycle Diagram
 
 ```
-java  
-@Configuration  
-static class Config {  
-    
-    @Bean  
-    TestConverter first() {  
-        return test -> test.setResult(((String) test.getResult()).trim());  
-    }  
-    
-    @Bean  
-    TestConverter second() {  
-        return test -> test.setResult(((String) test.getResult()).toLowerCase());  
-    }  
-}  
-// trim() → toLowerCase()  
-
-```
-
-Complete Test Lifecycle Diagram
--------------------------------
-
-```
-┌─────────────────────────────────────────────────────────────┐  
-│                    TestExecutor.before()                    │  
-│  ├── test = expectedTest                                    │  
-│  ├── assertion.setExpected(test)                            │  
-│  ├── waitCompletion.start()                                 │  
-│  ├── test.before()                                          │  
-│  │   ├── initializationService.beforeTest()                 │  
-│  │   └── BeforeTest.before() ← Hook 1 (for Container/Case/Part)│  
-│  ├── waitCompletion.waitCompletion()                        │  
+┌─────────────────────────────────────────────────────────────┐
+│                    TestExecutor.before()                    │
+│  ├── assertion.setExpected(test)                            │
+│  ├── testMessages.reset(), waitCompletion.start()           │
+│  ├── test.before()                                          │
+│  │   ├── initializationService.beforeTest()                 │
+│  │   └── BeforeTest.before() ← Container, Case, Part        │
+│  ├── waitCompletion.waitCompletion()                        │
 │  └── testDataStorages.prepareForTest()                      │
-└─────────────────────────────────────────────────────────────┘  
-                            ↓  
-┌─────────────────────────────────────────────────────────────┐  
-│              TestExecutor.runTest() (only Case/Part)        │  
-│  ├── waitCompletion.start()                                 │  
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│        TestExecutor.runTest() (executable leaves)           │
+│  ├── waitCompletion.start()                                 │
 │  ├── StubAnswer.enable()                                    │
-│  │   ├── sendInboundMessage() or executeMethod()            │  
-│  │   └── waitCompletion.waitCompletion()                    │  
-│  ├── pollMessages()                                         │  
-│  ├── testDataStorages.getDiff()                              │  
-│  ├── TestConverter.convert() ← Hook 2 (only for Case/Part)  │  
-│  └── assertion.assertTestsEquals()                          │  
-└─────────────────────────────────────────────────────────────┘  
-                            ↓  
-┌─────────────────────────────────────────────────────────────┐  
-│                    TestExecutor.after()                     │  
-│  ├── test.after()                                           │  
-│  │   ├── initializationService.afterTest()                  │  
-│  │   └── AfterTest.after() ← Hook 3 (for Container/Case/Part)│  
-└─────────────────────────────────────────────────────────────┘  
-
+│  │   ├── testMessages.send() or executeMethod()             │
+│  │   └── waitCompletion.waitCompletion()                    │
+│  ├── testMessages.pollMessages()                            │
+│  ├── testDataStorages.getDiff()                             │
+│  ├── TestConverter.convert() ← leaves only                  │
+│  └── assertion.assertTestsEquals()                          │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│                    TestExecutor.after()                     │
+│  ├── test.after()                                           │
+│  │   ├── initializationService.afterTest()                  │
+│  │   ├── AfterTest.after() ← Container, Case, Part          │
+│  │   └── assertion.afterTests() ← root only                 │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-Hooks vs Settings Comparison
-----------------------------
+## Hook Execution Order
 
-| Characteristic              | BeforeTest/AfterTest/TestConverter | init (TestInit)                    |
-|-----------------------------|------------------------------------|------------------------------------|
-| **Type**                    | Spring beans                       | XML configuration                  |
-| **Inheritance**             | **No** (executed for all)          | **Yes** (inherited top-down)       |
-| **Execution for Container** | Yes                                | Yes                                |
-| **Execution for Case**      | Yes                                | Yes                                |
-| **Execution for Part**      | Yes                                | Yes                                |
-| **State reset**             | No (depends on code)               | Yes (before each Case)             |
-| **When to use**             | Logging, cleanup, transformation   | Data initialization, table cleanup |
+For the tree:
 
-Practical Example
------------------
+```xml
+<test type="Container">
+    <test type="Container" name="#2">
+        <test type="Case" name="#2#2">
+            <test type="Part" name="#2#2#1">...</test>
+            <test type="Part" name="#2#2#2">...</test>
+        </test>
+    </test>
+</test>
+```
+
+hooks are called in this order:
+
+```
+before root          ← Container (root)
+before #2            ← Container (nested)
+before #2#2          ← TestCase
+before #2#2#1        ← TestPart
+#2#2#1               ← test execution (Case/Part only)
+after #2#2#1         ← TestPart
+before #2#2#2        ← TestPart
+#2#2#2               ← test execution (Case/Part only)
+after #2#2#2         ← TestPart
+after #2#2           ← TestCase
+after #2             ← Container (nested)
+after root           ← Container (root)
+afterTests root      ← Assertion (root only)
+```
+
+## Hooks vs init
+
+| Characteristic               | BeforeTest/AfterTest/TestConverter | init (TestInit)                    |
+|------------------------------|------------------------------------|------------------------------------|
+| **Type**                     | Spring beans                       | XML configuration                  |
+| **Inheritance**              | **No** (executed for all)          | **Yes** (inherited top-down)       |
+| **Execution for Container**  | Yes                                | Yes                                |
+| **Execution for Case**       | Yes                                | Yes                                |
+| **Execution for Part**       | Yes                                | Yes                                |
+| **State reset**              | No (depends on code)               | Yes (before each Case)             |
+| **When to use**              | Logging, cleanup, transformation   | Data initialization, table cleanup |
+
+## Practical Example
 
 ### Configuration with Hooks and Converters
 
-```
-java  
-package com.example.config;  
+```java
+package com.example.config;
 
-import io.github.dimkich.integration.testing.*;  
-import org.springframework.context.annotation.Bean;  
-import org.springframework.context.annotation.Configuration;  
-import org.springframework.jdbc.core.JdbcTemplate;  
+import io.github.dimkich.integration.testing.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 
-@Configuration  
-public class TestHooksConfig {  
-    
-    private final JdbcTemplate jdbcTemplate;  
-    
-    public TestHooksConfig(JdbcTemplate jdbcTemplate) {  
-        this.jdbcTemplate = jdbcTemplate;  
-    }  
-    
-    @Bean  
-    BeforeTest logAllTests() {  
-        // Executed for Container, Case, Part  
-        return test -> System.out.println("Before: " + test.getName() +  
-                                          " (type=" + test.getScope() + ")");  
-    }  
-    
-    @Bean  
-    BeforeTest clearTables() {  
-        // Executed for Container, Case, Part  
-        return test -> {  
-            jdbcTemplate.update("DELETE FROM orders");  
-            jdbcTemplate.update("DELETE FROM users");  
-        };  
-    }  
-    
-    @Bean  
-    AfterTest logAllTestsEnd() {  
-        // Executed for Container, Case, Part  
-        return test -> System.out.println("After: " + test.getName());  
-    }  
-    
-    @Bean  
-    TestConverter normalizeResult() {  
-        // Executed ONLY for Case/Part  
-        return test -> {  
-            // Normalize result for stable comparison  
-            if (test.getResult() instanceof String) {  
-                test.setResult(((String) test.getResult())  
-                    .trim()  
-                    .replaceAll("\\s+", " "));  
-            }  
-            
-            // Add readable representation to custom  
-            if (test.getResult() instanceof Order) {  
-                Order order = (Order) test.getResult();  
-                test.addCustom("orderId", order.getId());  
-                test.addCustom("itemCount", order.getItems().size());  
-            }  
-        };  
-    }  
-}  
+@Configuration
+public class TestHooksConfig {
 
+    private final JdbcTemplate jdbcTemplate;
+
+    public TestHooksConfig(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Bean
+    BeforeTest logAllTests() {
+        // Executed for Container, Case, Part
+        return test -> System.out.println("Before: " + test.getFullName()
+                + " (type=" + test.getScope() + ")");
+    }
+
+    @Bean
+    BeforeTest clearTables() {
+        return test -> {
+            jdbcTemplate.update("DELETE FROM orders");
+            jdbcTemplate.update("DELETE FROM users");
+        };
+    }
+
+    @Bean
+    AfterTest logAllTestsEnd() {
+        return test -> System.out.println("After: " + test.getFullName());
+    }
+
+    @Bean
+    TestConverter normalizeResult() {
+        // Executed only for executable leaves
+        return test -> {
+            if (test.getResult() instanceof String) {
+                test.setResult(((String) test.getResult()).trim().replaceAll("\\s+", " "));
+            }
+            if (test.getResult() instanceof Order order) {
+                test.addCustom("orderId", order.getId());
+                test.addCustom("itemCount", order.getItems().size());
+            }
+        };
+    }
+}
 ```
 
 ### XML Test
 
-```
-xml  
-<?xml version='1.0' encoding='UTF-8'?>  
-<test type="Container">  
-    <test type="Case" name="createOrder">  
-        <bean>orderService</bean>  
-        <method>create</method>  
-        <arg type="String">ORDER-123</arg>  
-        <custom>  
-            <description>Order creation test</description>  
-        </custom>  
-        <result type="Order">  
-            <id>ORDER-123</id>  
-            <status>CREATED</status>  
-        </result>  
-    </test>  
-</test>  
-
+```xml
+<?xml version='1.1' encoding='UTF-8'?>
+<test type="Container">
+    <test type="Case" name="createOrder">
+        <bean>orderService</bean>
+        <method>create</method>
+        <arg>ORDER-123</arg>
+        <result type="Order">
+            <id>ORDER-123</id>
+            <status>CREATED</status>
+        </result>
+        <custom>
+            <itemCount type="Integer">1</itemCount>
+            <orderId>ORDER-123</orderId>
+        </custom>
+    </test>
+</test>
 ```
 
 ### Test Class
 
-```
-java  
-package com.example;  
+```java
+package com.example;
 
-import com.example.config.TestHooksConfig;  
-import io.github.dimkich.integration.testing.*;  
-import org.junit.jupiter.api.DynamicNode;  
-import org.junit.jupiter.api.TestFactory;  
-import org.springframework.beans.factory.annotation.Autowired;  
-import org.springframework.boot.test.context.SpringBootTest;  
-import org.springframework.context.annotation.Import;  
+import com.example.config.TestHooksConfig;
+import io.github.dimkich.integration.testing.*;
+import org.junit.jupiter.api.DynamicNode;
+import org.junit.jupiter.api.TestFactory;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
-import java.util.stream.Stream;  
+import java.util.stream.Stream;
 
-@IntegrationTesting  
-@SpringBootTest  
-@Import(TestHooksConfig.class)  
-public class OrderIntegrationTest {  
-    
-    private final DynamicTestBuilder dynamicTestBuilder;  
-    
-    @Autowired  
-    public OrderIntegrationTest(DynamicTestBuilder dynamicTestBuilder) {  
-        this.dynamicTestBuilder = dynamicTestBuilder;  
-    }  
-    
-    @TestFactory  
-    Stream<DynamicNode> tests() throws Exception {  
-        return dynamicTestBuilder.build("tests/order.xml");  
-    }  
-}  
+@IntegrationTesting
+@SpringBootTest
+@Import(TestHooksConfig.class)
+public class OrderIntegrationTest {
 
+    private final DynamicTestBuilder dynamicTestBuilder;
+
+    public OrderIntegrationTest(DynamicTestBuilder dynamicTestBuilder) {
+        this.dynamicTestBuilder = dynamicTestBuilder;
+    }
+
+    @TestFactory
+    Stream<DynamicNode> tests() throws Exception {
+        return dynamicTestBuilder.build("tests/order.xml");
+    }
+}
 ```
 
-Common Problems
----------------
-
-### BeforeTest Not Called
-
-**Cause:** Bean not registered in Spring context.  
-**Solution:**
-
-* Ensure class with `@Bean` is annotated with `@Configuration`
-* Import configuration into test class via `@Import`
-
-### TestConverter Not Applied
-
-**Cause:** Converter registered after test execution.  
-**Solution:**
-
-* Ensure `TestConverter` is registered as `@Bean` before tests run
-* Check execution order via `@Order`
+## Common Problems
 
 ### Hooks Executed for Container
 
-**Cause:** Expected that hooks are not executed for containers.  
+**Cause:** hooks are expected not to run for containers.
+
 **Solution:**
 
-* This is **normal behavior** --- `BeforeTest` and `AfterTest` execute for **all** test types, including `Container`
-* If hook is not called, check bean registration in Spring context
+* This is normal behavior: `BeforeTest` and `AfterTest` run for all node types, including `Container`.
+* If a hook is not called, check bean registration in the Spring context.
 
-### TestConverter Called for Container
+### TestConverter Not Called for Container
 
-**Cause:** Expected that converter executes for all tests.  
+**Cause:** the converter is expected to run for all tests.
+
 **Solution:**
 
-* `TestConverter` is **not called** for `Container` by design
-* Containers have no data (`result`, `args`) to transform
-* Use `BeforeTest`/`AfterTest` for container-level logic
+* `TestConverter` is not called for `Container` by design.
+* Containers have no data (`result`, `args`) to transform.
+* Use `BeforeTest`/`AfterTest` for container-level logic.
+
+### Hooks Executed in the Wrong Order
+
+**Cause:** bean order is not specified.
+
+**Solution:**
+
+* Use `@Order` to set the execution order explicitly.
+* Without `@Order`, the order is the bean registration order.
+
+### TestConverter Not Applied
+
+**Cause:** the converter is registered incorrectly or runs for a container.
+
+**Solution:**
+
+* Make sure `TestConverter` is a bean in the Spring context.
+* Check that the node is an executable leaf (a `TestCase` without parts or a `TestPart`).
 
 ### Settings Not Inherited in Hooks
 
-**Cause:** Hooks do not participate in settings inheritance system.  
+**Cause:** hooks do not participate in settings inheritance.
+
 **Solution:**
 
-* For inheritable settings, use `init` in XML
-* Hooks execute the same way for all tests regardless of hierarchy
+* For inheritable settings, use `init` in XML.
+* Hooks execute the same way for all tree nodes regardless of hierarchy.
 
-Recommendations
----------------
+## Recommendations
 
-1. **BeforeTest** --- use for:
-    * State cleanup (DB, files, cache) --- executes for Container, Case, Part
-    * Test data setup
-    * Test start logging (including containers)
-2. **AfterTest** --- use for:
-    * Resource cleanup --- executes for Container, Case, Part
-    * Result logging (including containers)
-    * Sending metrics/notifications
-3. **TestConverter** --- use for:
-    * Data normalization before comparison --- **only Case/Part**
-    * Removing unstable fields (timestamp, id)
-    * Masking sensitive data
-    * **Adding readable data to `Test.custom`**
+1. **BeforeTest** — use for:
+   * state cleanup (DB, files, cache) — runs for Container, Case, Part;
+   * test data setup;
+   * test start logging (including containers).
+2. **AfterTest** — use for:
+   * resource cleanup — runs for Container, Case, Part;
+   * result logging (including containers);
+   * sending metrics and notifications.
+3. **TestConverter** — use for:
+   * data normalization before comparison — executable leaves only;
+   * removing unstable fields (timestamp, id);
+   * masking sensitive data;
+   * adding readable data to `Test.custom`.
 4. **Avoid** in hooks:
-    * Complex business logic
-    * Network calls
-    * Long-running operations
-5. **Remember:**
-    * `BeforeTest` and `AfterTest` execute for **all** test types (Container, Case, Part)
-    * `TestConverter` executes **only** for `TestCase` and `TestPart`
-
-* Hooks are Spring beans, they are **not inherited** , but execute for every test  
+   * complex business logic;
+   * network calls;
+   * long-running operations.
+5. **Remember:** `BeforeTest` and `AfterTest` run for **all** nodes (Container, Case, Part), `TestConverter` — only
+   for `TestCase` without parts and `TestPart`. Hooks are Spring beans; they are **not inherited**.
