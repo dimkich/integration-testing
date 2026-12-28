@@ -39,10 +39,11 @@ standalone case or a part) and after it. Delta storages (for example, PostgreSQL
 journal) report their own changes. In both cases only the difference is written; if nothing
 changed, the block must not be present.
 
-The diff is calculated from the last recorded state: inside a case each part is compared with the
-state after the previous part, and between cases — with the state left by the previous case (unless
-the module clears the storage itself). A case that leaves data behind therefore affects the next
-case's expectation.
+For each executable leaf the diff is calculated from the state immediately before its action ---
+after the leaf's `init` is applied. Inside a case each part is compared with the state after the
+previous part. Before a new case, the storage `init` restores the declared state, so changes from
+the previous case normally do not appear in its diff; if there is no storage `init` in the file at
+all, the data left in storages becomes the baseline for the next test.
 
 ### Computing the diff
 

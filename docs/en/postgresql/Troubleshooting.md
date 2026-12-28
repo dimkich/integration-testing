@@ -14,7 +14,8 @@ Check the following:
 3. **`defaultSchema`.** For unqualified table names, the module looks in `defaultSchema`.
 4. **Triggers.** Changes made under `session_replication_role = 'replica'` or with disabled triggers
    are not captured.
-5. **Initial state.** The diff is relative to the previous case or part, not to an empty database.
+5. **Initial state.** The diff is relative to the state immediately before the test action (after its
+   `init`), not to an empty database.
 
 If there are no errors and the diff is still empty, check that the table existed in the database
 when `SqlStorageSetup` was applied: the table list and the triggers on them are fixed at that moment

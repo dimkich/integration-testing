@@ -116,10 +116,11 @@ Here `receivedMessages` is an example storage: in the module tests this is the b
 stores the messages it received. In your project it can be any storage (a database, a cache, a bean
 collection). See [Storage Changes](../Storage-Diff.md) for more about diffs.
 
-`<diff>` is a diff against the **previous case**, not the absolute state of the storage. If the
-previous case left a record in the storage, the next case describes only the changes relative to it
-(deleted fields are written with a `delete` tag). A case that leaves data behind therefore affects the
-next case's expectation.
+`<diff>` is a change relative to the storage state immediately before the test action (after its
+`init` is applied), not the absolute state of the storage. If the storage already had records (for
+example, `receivedMessages` without a clearing `init`), the diff describes only the differences from
+them (deleted fields are written with a `delete` tag). When a storage `init` clears the storage at a
+case boundary, records from the previous case do not leak into the next one.
 
 Headers
 -------

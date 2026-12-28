@@ -165,7 +165,7 @@ State and Inheritance
 
 ### What Happens Between Tests
 
-* Storage data is not cleared between `Case` nodes: the next case sees what the previous one left. So `diff` is calculated relative to the state after the previous case or part, and storage `init` declares the required state explicitly.
+* Before each `Case`, the declared storage state is restored: the case's `init` and inherited container `init` declarations apply, and application changes from the previous case do not leak into the next one. If there is no storage `init` in the file at all, the framework leaves storages untouched. Within one `Case`, parts share state: changes from previous `Part` nodes are visible to the following ones. `diff` is calculated from the state after `init` is applied.
 * At the start of every `Case`, `stubCall` and `webStubCall` counters are reset: the case starts again from the first result. `Part` nodes of one `Case` continue the shared sequence.
 * `init` can be declared in any test and is inherited top-down: in a `Container` it applies to the whole subtree, in a `Case` --- to all its `Part`, in a `Part` --- accumulates until the end of the case. See [Initialization](Initialization.md) for details.
 
@@ -219,7 +219,7 @@ xml
     
     <test type="Case" name="payOrder">  
         <!-- Settings from parent applied -->  
-        <!-- Data left by the previous case is not cleared: declare the required state via init -->  
+        <!-- Data from the previous case does not leak: the state is set via init -->  
         <bean>paymentService</bean>  
         <method>pay</method>  
     </test>  
@@ -269,12 +269,12 @@ xml
 
 ### `Case` vs `Part` Comparison
 
-| Characteristic                 | `TestCase`                    | `TestPart`                                          |
-|--------------------------------|-------------------------------|-----------------------------------------------------|
-| `init` settings inheritance    | From all parents              | From all parents (own `init` --- until end of case) |
-| Stub counter reset             | **Yes** (before each case)    | **No** (continue the case sequence)                 |
-| Sees results of previous tests | **Yes** (data is not cleared) | **Yes** (from previous `Part` in same `Case`)       |
-| When to use                    | Standalone scenarios          | Multi-step scenarios with dependencies              |
+| Characteristic                    | `TestCase`                  | `TestPart`                                          |
+|-----------------------------------|-----------------------------|-----------------------------------------------------|
+| `init` settings inheritance       | From all parents            | From all parents (own `init` --- until end of case) |
+| Stub counter reset                | **Yes** (before each case)  | **No** (continue the case sequence)                 |
+| Storage state from previous tests | **No** (restored by `init`) | **Yes** (from previous `Part` in the same `Case`)   |
+| When to use                       | Standalone scenarios        | Multi-step scenarios with dependencies              |
 
 ### Example: When to Use `Case`, When to Use `Part`
 
@@ -294,13 +294,13 @@ xml
     </test>  
     
     <test type="Case" name="deleteOrder">  
-        <!-- Data from the previous case is not cleared; declare the required state via init -->  
+        <!-- Data from the previous case does not leak; set the state via init -->  
         <bean>orderService</bean>  
         <method>delete</method>  
     </test>  
     
     <test type="Case" name="findOrder">  
-        <!-- Data from the previous case is not cleared; declare the required state via init -->  
+        <!-- Data from the previous case does not leak; set the state via init -->  
         <bean>orderService</bean>  
         <method>find</method>  
     </test>  
