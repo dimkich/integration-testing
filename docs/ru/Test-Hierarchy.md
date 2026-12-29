@@ -1,157 +1,139 @@
 Иерархия тестов
 ===============
 
+[English version](../en/Test-Hierarchy.md)
+
 Структура тестов
 ----------------
 
-Фреймворк использует трёхуровневую иерархию тестов для организации тестовых сценариев:
+Тесты организуются в дерево из контейнеров, кейсов и шагов:
 
+```text
+<test type="Container">                  корень файла, name можно не указывать
+├── <test type="Container" name="...">   вложенный контейнер
+│   └── <test type="Case" name="...">    тест-кейс
+│       └── <test type="Part" name="..."> шаг кейса
+└── <test type="Case" name="...">
+    └── <test type="Part" name="...">
 ```
-test type="Container" (корень, обязателен, name не требуется)  
-├── test type="Container" (вложенный контейнер, name обязателен)  
-│   ├── test type="Container" (можно вкладывать глубже, name обязателен)  
-│   └── test type="Case" (тест-кейс, name обязателен)  
-│       └── test type="Part" (часть кейса, name обязателен)  
-└── test type="Case" (тест-кейс, name обязателен)  
-    └── test type="Part" (часть кейса, name обязателен)  
 
-```
+Контейнеры можно вкладывать на любую глубину. Исполняемый лист дерева --- это `Case`
+без `Part` или любой `Part`.
 
 Типы тестов
 -----------
 
-| Тип         | Описание                       | Может быть родителем | Может быть ребёнком           | Запускает тест                            | `name`                                             |
-|-------------|--------------------------------|----------------------|-------------------------------|-------------------------------------------|----------------------------------------------------|
-| `Container` | Группирует тесты логически     | `Container`, `Case`  | Только корень или `Container` | **Нет** (только группирует)               | Необязательно для корня, обязательно для вложенных |
-| `Case`      | Отдельный тест или шаги `Part` | `Part`               | Только `Container`            | **Да**, либо вместо этого содержит `Part` | **Обязательно**                                    |
-| `Part`      | Шаг многошагового теста        | Нет                  | Только `Case`                 | **Да** (обязан)                           | **Обязательно**                                    |
+| Тип         | Где находится                 | Что содержит                            | Что выполняет                                                                                   |
+|-------------|-------------------------------|-----------------------------------------|-------------------------------------------------------------------------------------------------|
+| `Container` | корень или внутри `Container` | вложенные `Container` и `Case`          | ничего: группирует тесты и задаёт общие настройки                                               |
+| `Case`      | только внутри `Container`     | действие или `Part`                     | действие; если есть `Part`, только группирует шаги, а собственное действие кейса игнорируется   |
+| `Part`      | только внутри `Case`          | действие, дочерних тестов нет           | всегда выполняет действие                                                                       |
 
 Правила иерархии
 ----------------
 
-### Обязательные правила
+1. **Корень файла --- `Container`.**
 
-1. **Корень всегда `Container`**
+   ```xml
+   <!-- ✅ Корень — Container -->
+   <test type="Container">
+       <test type="Case" name="создание заказа">
+           <bean>orderService</bean>
+           <method>create</method>
+       </test>
+   </test>
 
-   ```
-   xml  
-   <!-- ✅ Правильно: корень без name -->  
-   <test type="Container">  
-       <test type="Case" name="test1">...</test>  
-   </test>  
-
-   <!-- ❌ Ошибка: корень должен быть Container -->  
-   <test type="Case" name="root">  
-       <bean>service</bean>  
-   </test>  
-
-   ```
-
-2. **`name` обязателен для всех кроме корня**
-
-   ```
-   xml  
-   <!-- ✅ Правильно -->  
-   <test type="Container">  
-       <test type="Case" name="сценарий1">...</test>  
-       <test type="Container" name="группа">  
-           <test type="Case" name="сценарий2">...</test>  
-       </test>  
-   </test>  
-
-   <!-- ❌ Ошибка: Case без name -->  
-   <test type="Container">  
-       <test type="Case">...</test>  
-   </test>  
-
+   <!-- ❌ Корень должен быть Container -->
+   <test type="Case" name="создание заказа">
+       <bean>orderService</bean>
+       <method>create</method>
+   </test>
    ```
 
-3. **`Case` только внутри `Container`**
+2. **`name` указывается у всех тестов, кроме корня.** По имени тест отображается в отчёте JUnit,
+   выбирается фильтром и входит в полное имя.
 
-   ```
-   xml  
-   <!-- ✅ Правильно -->  
-   <test type="Container">  
-       <test type="Case" name="test1">...</test>  
-   </test>  
+   ```xml
+   <!-- ✅ name у контейнера и кейса -->
+   <test type="Container">
+       <test type="Container" name="заказы">
+           <test type="Case" name="создание заказа">
+               <bean>orderService</bean>
+               <method>create</method>
+           </test>
+       </test>
+   </test>
 
-   <!-- ❌ Ошибка: Case не может быть ребёнком Case -->  
-   <test type="Case" name="parent">  
-       <test type="Case" name="child">...</test>  
-   </test>  
-
-   ```
-
-4. **`Part` только внутри `Case`**
-
-   ```
-   xml  
-   <!-- ✅ Правильно -->  
-   <test type="Case" name="multiStep">  
-       <test type="Part" name="step1">...</test>  
-       <test type="Part" name="step2">...</test>  
-   </test>  
-
-   <!-- ❌ Ошибка: Part не может быть ребёнком Container -->  
-   <test type="Container" name="root">  
-       <test type="Part" name="step1">...</test>  
-   </test>  
-
+   <!-- ❌ У кейса нет name -->
+   <test type="Container">
+       <test type="Case">
+           <bean>orderService</bean>
+           <method>create</method>
+       </test>
+   </test>
    ```
 
-Способы запуска теста
----------------------
+3. **`Case` может быть только внутри `Container`.**
 
-Тест выполняет действие одним из двух способов:
+   ```xml
+   <!-- ✅ Case внутри Container -->
+   <test type="Container">
+       <test type="Case" name="создание заказа">
+           <bean>orderService</bean>
+           <method>create</method>
+       </test>
+   </test>
 
-1. **Вызов метода Spring-бина** --- `<bean>` и `<method>` (с аргументами `<arg>` и ожидаемым результатом `<result>`).
-2. **Отправка входящего сообщения** --- `<inboundMessage type="...">`.
+   <!-- ❌ Case внутри Case -->
+   <test type="Container">
+       <test type="Case" name="оформление заказа">
+           <test type="Case" name="создание заказа">
+               <bean>orderService</bean>
+               <method>create</method>
+           </test>
+       </test>
+   </test>
+   ```
 
-```
-xml  
-<!-- 1. Вызов метода бина -->  
-<test type="Case" name="вызовМетода">  
-    <bean>greetingService</bean>  
-    <method>greet</method>  
-    <arg>Мир</arg>  
-    <result>Привет, Мир!</result>  
-</test>  
+4. **`Part` может быть только внутри `Case`.**
 
-<!-- 2. Отправка входящего сообщения -->  
-<test type="Case" name="входящееСообщение">  
-    <inboundMessage type="KafkaRecord" connection="kafka1" topic="order-in">  
-        <key>order-1</key>  
-        <value>{"orderId": 1}</value>  
-    </inboundMessage>  
-    <outboundMessage type="KafkaRecord" connection="kafka1" topic="order-out">  
-        <key>order-1</key>  
-        <value>{"orderId": 1, "status": "PROCESSED"}</value>  
-    </outboundMessage>  
-</test>  
+   ```xml
+   <!-- ✅ Part внутри Case -->
+   <test type="Container">
+       <test type="Case" name="оформление заказа">
+           <test type="Part" name="создание">
+               <bean>orderService</bean>
+               <method>create</method>
+           </test>
+           <test type="Part" name="оплата">
+               <bean>paymentService</bean>
+               <method>pay</method>
+           </test>
+       </test>
+   </test>
 
-```
+   <!-- ❌ Part внутри Container -->
+   <test type="Container">
+       <test type="Part" name="создание">
+           <bean>orderService</bean>
+           <method>create</method>
+       </test>
+   </test>
+   ```
 
-⚠️ **Важно:** `bean`/`method` и `inboundMessage` --- **взаимоисключающие** способы запуска. Если
-указан `inboundMessage`, фреймворк только отправляет сообщение, а `bean`/`method` не вызывает. Результат
-отправки проверяется через `<outboundMessage>` и `<diff>`; тип сообщения и его атрибуты описаны в
-документации соответствующего модуля (Kafka, Redis, Web).
+5. **У исполняемого листа должно быть действие.** `Case` без `Part` и любой `Part` обязаны
+   вызывать метод бина или отправлять входящее сообщение.
 
-Правила выполнения по типам
----------------------------
+   ```xml
+   <!-- ❌ У кейса без Part нет действия -->
+   <test type="Container">
+       <test type="Case" name="пустой кейс"/>
+   </test>
+   ```
 
-| Тип         | Что делает                                                                                                               |
-|-------------|--------------------------------------------------------------------------------------------------------------------------|
-| `Container` | Ничего не выполняет, только группирует дочерние тесты и наследство `init`                                                |
-| `Case`      | Выполняет тест или, если содержит `Part`, только группирует шаги (свой `bean`/`method`/`inboundMessage` не используется) |
-| `Part`      | Всегда выполняет тест; дочерних тестов иметь не может                                                                    |
+### Проверка структуры
 
-`Case` без `Part` и любой `Part` обязаны иметь `bean`/`method` или `inboundMessage`. Иначе тест падает с ошибкой
-`Test "<полное имя>" has no bean method call`.
-
-Валидация структуры
--------------------
-
-Фреймворк проверяет иерархию при запуске:
+При выполнении фреймворк проверяет иерархию и сообщает о нарушении понятной ошибкой:
 
 | Нарушение                    | Текст ошибки                                                        |
 |------------------------------|---------------------------------------------------------------------|
@@ -160,205 +142,202 @@ xml
 | `Part` не внутри `Case`      | `<test type="Part"> can only be a child of <test type="Case">`      |
 | Лист без действия            | `Test "<полное имя>" has no bean method call`                       |
 
+Способы запуска теста
+---------------------
+
+Тест запускает действие одним из двух способов:
+
+1. **Вызов метода Spring-бина** --- `<bean>` и `<method>` с аргументами `<arg>` и ожидаемым
+   результатом `<result>`.
+2. **Отправка входящего сообщения** --- `<inboundMessage type="...">`.
+
+```xml
+<!-- 1. Вызов метода бина -->
+<test type="Container">
+    <test type="Case" name="приветствие">
+        <bean>greetingService</bean>
+        <method>greet</method>
+        <arg>Мир</arg>
+        <result>Привет, Мир!</result>
+    </test>
+</test>
+
+<!-- 2. Отправка входящего сообщения -->
+<test type="Container">
+    <test type="Case" name="обработка заказа">
+        <inboundMessage type="KafkaRecord" connection="kafka1" topic="order-in">
+            <key>order-1</key>
+            <value>{"orderId": 1}</value>
+        </inboundMessage>
+        <outboundMessage type="KafkaRecord" connection="kafka1" topic="order-out">
+            <key>order-1</key>
+            <value>{"orderId": 1, "status": "PROCESSED"}</value>
+        </outboundMessage>
+    </test>
+</test>
+```
+
+⚠️ **Важно:** `bean`/`method` и `inboundMessage` --- взаимоисключающие способы запуска. Если
+указан `inboundMessage`, фреймворк только отправляет сообщение и не вызывает `bean`/`method`.
+Результат проверяется через `<outboundMessage>` и `<diff>`; описание типа сообщения и его
+атрибутов --- в документации соответствующего модуля (Kafka, Redis, Web).
+
 Состояние и наследование
 ------------------------
 
-### Что происходит между тестами
+`init` задаёт **целевое состояние** окружения: данные в БД, ключи кэша, время, свойства бинов
+и т.п. Это не разовое действие перед одним тестом: фреймворк приводит окружение к объявленному
+состоянию и восстанавливает его, даже если тест успел его изменить. По умолчанию состояние
+восстанавливается перед каждым `Case` в поддереве объявления; атрибут `applyTo` позволяет
+выбрать другой уровень.
 
-* Перед каждым `Case` объявленное состояние хранилищ восстанавливается: действуют `init` кейса и унаследованные `init` контейнеров, а изменения приложения из предыдущего кейса в следующий не переходят. Если в файле нет ни одного `init` хранилищ, фреймворк их не трогает. Внутри одного `Case` части делят состояние: изменения предыдущих `Part` видны следующим. `diff` считается от состояния после применения `init`.
-* В начале каждого `Case` сбрасываются счётчики `stubCall` и `webStubCall`: кейс снова начинает с первого результата. `Part` одного `Case` продолжают общую последовательность.
-* `init` объявляется в любом тесте и наследуется сверху вниз: в `Container` действует на всё поддерево, в `Case` --- на все его `Part`, в `Part` --- накапливается до конца кейса. Подробнее --- в [Инициализации](Initialization.md).
+### Как наследуется `init`
 
-### Как работает наследование
+* В `Container` объявление действует на всё поддерево: состояние восстанавливается перед
+  каждым `Case` этого поддерева, включая вложенные контейнеры.
+* В `Case` объявление дополняет унаследованное от контейнеров и действует на этот кейс и все его `Part`.
+* В `Part` объявление дополняет состояние начиная с этой части до конца кейса и не переходит
+  в следующий `Case`.
+* Более вложенное объявление дополняет или перекрывает унаследованное для тех же настроек.
+* `applyTo` задаёт уровень явно: `TestCase` --- перед каждым кейсом, `TestPart` --- перед
+  каждой частью, `TestLeaf` --- перед каждым исполняемым листом (отдельным `Case` и каждым
+  `Part`). Полный список и правила слияния --- в [Инициализации](Initialization.md).
 
-Настройки наследуются **сверху вниз** по иерархии:
+В начале каждого `Case` также сбрасываются счётчики `stubCall` и `webStubCall`: кейс снова
+начинает с первого результата, а `Part` одного кейса продолжают общую последовательность.
 
-```
-xml  
-<test type="Container" name="модуль">  
-    <!-- Настройки этого контейнера применятся ко всем кейсам внутри -->  
-    <init>  
-        <!-- Конкретные действия инициализации описаны в отдельном разделе -->  
-    </init>  
-    
-    <test type="Case" name="кейс1">  
-        <!-- Настройки из parent применены; кейс объявляет своё состояние через init -->  
-        <bean>service</bean>  
-        <method>test1</method>  
-    </test>  
-    
-    <test type="Case" name="кейс2">  
-        <!-- Настройки из parent применены; кейс объявляет своё состояние через init -->  
-        <bean>service</bean>  
-        <method>test2</method>  
-    </test>  
-</test>  
+### Хранилища и `diff`
 
-```
+* `SqlStorageInit` управляет только перечисленными таблицами.
+* `KeyValueStorageInit` и `S3StorageInit` на уровне контейнера или кейса задают полное
+  содержимое хранилища (лишние ключи и объекты удаляются), а в `Part` только добавляют или
+  обновляют объявленное.
+* Если в файле нет ни одного `init` данного вида хранилищ, фреймворк это хранилище не трогает.
+* `diff` исполняемого листа считается от состояния после применения его `init` и до действия.
+  Внутри кейса каждая часть сравнивается с состоянием после предыдущей части.
 
-### Поведение `TestCase`
+### Пример: состояние восстанавливается между кейсами
 
-Каждый `TestCase`:
+```xml
+<test type="Container">
+    <!-- Состояние действует на все вложенные кейсы и восстанавливается перед каждым -->
+    <init type="SqlStorageInit" name="dataSource">
+        <tablesToClear>orders</tablesToClear>
+    </init>
 
-1. **Наследует настройки** от всех родительских `Container` (цепочка до корня)
-2. **Сбрасывает счётчики стабов** перед выполнением
-3. **Выполняет тест или группирует `Part`** --- свои `bean`/`method` и `inboundMessage` кейс с `Part` не использует
+    <test type="Case" name="создание заказа">
+        <bean>orderService</bean>
+        <method>create</method>
+        <arg>ORDER-1</arg>
+        <diff storage="dataSource">
+            <insert key="orders/ORDER-1">
+                <id>ORDER-1</id>
+                <status>NEW</status>
+            </insert>
+        </diff>
+    </test>
 
-```
-xml  
-<test type="Container" name="группа">  
-    <init>  
-        <!-- Настройки инициализации, применяемые ко всем кейсам -->  
-    </init>  
-    
-    <test type="Case" name="созданиеЗаказа">  
-        <!-- Настройки из parent применены -->  
-        <bean>orderService</bean>  
-        <method>create</method>  
-    </test>  
-    
-    <test type="Case" name="оплатаЗаказа">  
-        <!-- Настройки из parent применены -->  
-        <!-- Данные предыдущего кейса не переходят: состояние задаётся через init -->  
-        <bean>paymentService</bean>  
-        <method>pay</method>  
-    </test>  
-</test>  
-
-```
-
-### Поведение `TestPart`
-
-`TestPart` внутри одного `TestCase`:
-
-1. **Наследуют настройки** от родительского `Case` и всех `Container`; своё объявление `init` в `Part` накапливается до конца кейса
-2. **Не получают сброс состояния** --- делят окружение с другими `Part`
-3. **Выполняются последовательно** --- каждый `Part` видит изменения от предыдущих
-
-```
-xml  
-<test type="Case" name="многошаговыйСценарий">  
-    <!-- Настройки кейса применяются один раз перед всеми Part -->  
-    <init>  
-        <!-- Настройки инициализации -->  
-    </init>  
-    
-    <test type="Part" name="шаг1">  
-        <!-- Таблица очищена перед шагом 1 (из init) -->  
-        <bean>orderService</bean>  
-        <method>create</method>  
-        <!-- После выполнения: в таблице есть новый заказ -->  
-    </test>  
-    
-    <test type="Part" name="шаг2">  
-        <!-- Таблица НЕ очищается между шагами -->  
-        <!-- Видит заказ, созданный в шаге 1 -->  
-        <bean>paymentService</bean>  
-        <method>pay</method>  
-    </test>  
-    
-    <test type="Part" name="шаг3">  
-        <!-- Таблица НЕ очищается между шагами -->  
-        <!-- Видит заказ и оплату из предыдущих шагов -->  
-        <bean>deliveryService</bean>  
-        <method>ship</method>  
-    </test>  
-</test>  
-
+    <test type="Case" name="повторное создание с тем же номером">
+        <!-- Таблица снова очищена, хотя предыдущий кейс добавил заказ -->
+        <bean>orderService</bean>
+        <method>create</method>
+        <arg>ORDER-1</arg>
+        <diff storage="dataSource">
+            <insert key="orders/ORDER-1">
+                <id>ORDER-1</id>
+                <status>NEW</status>
+            </insert>
+        </diff>
+    </test>
+</test>
 ```
 
-### Сравнение `Case` vs `Part`
+Оба кейса начинают с пустой таблицы `orders` и поэтому видят одинаковый `diff`: заказ,
+созданный в первом кейсе, не остаётся во втором. Если убрать `SqlStorageInit`, таблица не
+будет очищаться и повторное создание `ORDER-1` упрётся в существующую запись.
 
-| Характеристика                       | `TestCase`                            | `TestPart`                                         |
-|--------------------------------------|---------------------------------------|----------------------------------------------------|
-| Наследование настроек `init`         | От всех родителей                     | От всех родителей (свой `init` --- до конца кейса) |
-| Сброс счётчиков стабов               | **Да** (перед каждым кейсом)          | **Нет** (продолжают последовательность кейса)      |
-| Состояние хранилищ от прошлых тестов | **Нет** (восстанавливается по `init`) | **Да** (от предыдущих `Part` того же `Case`)       |
-| Когда использовать                   | Самостоятельные сценарии              | Многошаговые сценарии с зависимостями              |
+### Пример: шаги внутри кейса
 
-### Пример: когда использовать `Case`, когда `Part`
+```xml
+<test type="Container">
+    <test type="Case" name="полный цикл заказа">
+        <!-- Очистка выполняется один раз перед первой частью кейса -->
+        <init type="SqlStorageInit" name="dataSource">
+            <tablesToClear>orders</tablesToClear>
+        </init>
 
-**Используйте отдельные `Case`** для самостоятельных сценариев; нужное состояние объявляйте в `init`:
+        <test type="Part" name="создание">
+            <bean>orderService</bean>
+            <method>create</method>
+            <arg>ORDER-1</arg>
+            <diff storage="dataSource">
+                <insert key="orders/ORDER-1">
+                    <id>ORDER-1</id>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
 
+        <test type="Part" name="оплата">
+            <!-- Заказ из предыдущей части на месте: между частями таблица не очищается -->
+            <bean>paymentService</bean>
+            <method>pay</method>
+            <arg>ORDER-1</arg>
+            <diff storage="dataSource">
+                <update key="orders/ORDER-1">
+                    <status>PAID</status>
+                </update>
+            </diff>
+        </test>
+    </test>
+</test>
 ```
-xml  
-<test type="Container" name="orderTests">  
-    <init>  
-        <!-- Настройки, применяемые ко всем кейсам -->  
-    </init>  
-    
-    <!-- Кейс объявляет нужное состояние через init -->  
-    <test type="Case" name="созданиеЗаказа">  
-        <bean>orderService</bean>  
-        <method>create</method>  
-    </test>  
-    
-    <test type="Case" name="удалениеЗаказа">  
-        <!-- Данные предыдущего кейса не переходят; состояние --- через init -->  
-        <bean>orderService</bean>  
-        <method>delete</method>  
-    </test>  
-    
-    <test type="Case" name="поискЗаказа">  
-        <!-- Данные предыдущего кейса не переходят; состояние --- через init -->  
-        <bean>orderService</bean>  
-        <method>find</method>  
-    </test>  
-</test>  
 
-```
+Здесь `init` кейса применяется перед первой частью, а состояние хранилища переходит от
+`создание` к `оплата` без сброса. `diff` второй части считается от состояния после первой,
+поэтому в нём только изменение статуса. Этот `init` объявлен в самом кейсе, поэтому в
+следующий `Case` он не переходит: если следующему кейсу нужна та же очистка, объявите её в
+контейнере.
 
-**Используйте `Part`** для зависимых шагов одного сценария:
+### Сравнение `Case` и `Part`
 
-```
-xml  
-<test type="Case" name="полныйЦиклЗаказа">  
-    <init>  
-        <!-- Настройки применяются один раз перед всеми Part -->  
-    </init>  
-    
-    <!-- Шаг 1: создаёт заказ -->  
-    <test type="Part" name="создание">  
-        <bean>orderService</bean>  
-        <method>create</method>  
-    </test>  
-    
-    <!-- Шаг 2: использует результат шага 1 -->  
-    <test type="Part" name="оплата">  
-        <bean>paymentService</bean>  
-        <method>pay</method>  
-    </test>  
-    
-    <!-- Шаг 3: использует результаты шагов 1-2 -->  
-    <test type="Part" name="доставка">  
-        <bean>deliveryService</bean>  
-        <method>ship</method>  
-    </test>  
-</test>  
+| Характеристика             | `Case`                                            | `Part`                                                |
+|----------------------------|---------------------------------------------------|-------------------------------------------------------|
+| Роль                       | самостоятельный тест или группа шагов             | один шаг многошагового сценария                       |
+| Где находится              | только в `Container`                              | только в `Case`                                       |
+| `init`                     | задаёт состояние кейса и дополняет унаследованное | дополняет состояние кейса с этой части до конца кейса |
+| Состояние от других тестов | перед каждым кейсом восстанавливается по `init`   | сохраняется от предыдущих частей этого же кейса       |
+| Счётчики стабов            | сбрасываются в начале кейса                       | продолжают последовательность кейса                   |
+| Когда использовать         | независимые сценарии                              | зависимые шаги одного сценария                        |
 
-```
+Отдельные `Case` выбирайте, когда сценарии независимы и каждый сам объявляет нужное
+состояние. `Part` выбирайте, когда шаги одного сценария должны видеть изменения друг друга.
 
 Атрибуты теста
 --------------
 
-| Атрибут    | Тип     | Обязательный         | Описание                                                             |
-|------------|---------|----------------------|----------------------------------------------------------------------|
-| `type`     | String  | **Да**               | Тип теста: `Container`, `Case`, `Part`                               |
-| `name`     | String  | **Да** (кроме корня) | Имя теста (отображается в отчёте JUnit, используется для фильтрации) |
-| `disabled` | Boolean | Нет                  | Отключить тест (`true`/`false`, по умолчанию `false`)                |
+| Атрибут    | Тип     | Обязательный     | Описание                                                            |
+|------------|---------|------------------|---------------------------------------------------------------------|
+| `type`     | String  | Да               | Тип теста: `Container`, `Case`, `Part`                              |
+| `name`     | String  | Да (кроме корня) | Имя теста: отображается в отчёте JUnit, используется для фильтрации |
+| `disabled` | Boolean | Нет              | Отключить тест (`true`/`false`, по умолчанию `false`)               |
 
 ### Наследование `disabled`
 
-Если родитель отключен, все дочерние тесты также пропускаются:
+Если родитель отключён, все дочерние тесты также пропускаются:
 
-```
-xml  
-<test type="Container" name="группа" disabled="true">  
-    <!-- Все тесты внутри будут пропущены -->  
-    <test type="Case" name="тест1">...</test>  
-    <test type="Case" name="тест2">...</test>  
-</test>  
-
+```xml
+<test type="Container" name="заказы" disabled="true">
+    <!-- Оба кейса будут пропущены -->
+    <test type="Case" name="создание заказа">
+        <bean>orderService</bean>
+        <method>create</method>
+    </test>
+    <test type="Case" name="оплата заказа">
+        <bean>paymentService</bean>
+        <method>pay</method>
+    </test>
+</test>
 ```
 
 Поля теста
@@ -379,162 +358,127 @@ xml
 | `init`            | List<TestInit>        | Инициализация перед тестом (`<init>`)                          |
 | `before`/`after`  | List<TestHook>        | Хуки до/после теста (`<before>`/`<after>`)                     |
 
-💡 **Примечание:** Детальное описание полей `init`, `before`/`after`, `stubCall` и `diff` представлено в
-[Инициализации](Initialization.md), [Стабах](Stubs.md) и [Изменениях хранилищ](Storage-Diff.md).
+💡 **Примечание:** Детальное описание полей `init`, `before`/`after`, `stubCall` и `diff`
+представлено в [Инициализации](Initialization.md), [Стабах](Stubs.md) и
+[Изменениях хранилищ](Storage-Diff.md).
 
 Примеры
 -------
 
-### Минимальный тест
+### Минимальный файл
 
-```
-xml  
-<?xml version='1.1' encoding='UTF-8'?>  
-<test type="Container">  
-    <test type="Case" name="минимальный">  
-        <bean>service</bean>  
-        <method>run</method>  
-        <result>ok</result>  
-    </test>  
-</test>  
-
-```
-
-### Вложенные контейнеры
-
-```
-xml  
-<?xml version='1.1' encoding='UTF-8'?>  
-<test type="Container">  
-    <test type="Container" name="модульА">  
-        <test type="Case" name="сценарий1">  
-            <bean>serviceA</bean>  
-            <method>method1</method>  
-        </test>  
-        <test type="Case" name="сценарий2">  
-            <bean>serviceA</bean>  
-            <method>method2</method>  
-        </test>  
-    </test>  
-    <test type="Container" name="модульБ">  
-        <test type="Case" name="сценарий1">  
-            <bean>serviceB</bean>  
-            <method>method1</method>  
-        </test>  
-    </test>  
-</test>  
-
+```xml
+<?xml version='1.1' encoding='UTF-8'?>
+<test type="Container">
+    <test type="Case" name="создание заказа">
+        <bean>orderService</bean>
+        <method>create</method>
+        <arg>ORDER-1</arg>
+        <result>CR-42</result>
+    </test>
+</test>
 ```
 
-### Смешанная структура
+### Вложенные контейнеры и многошаговый кейс
 
-```
-xml  
-<?xml version='1.1' encoding='UTF-8'?>  
-<test type="Container">  
-    <!-- Простой тест-кейс -->  
-    <test type="Case" name="простойТест">  
-        <bean>service</bean>  
-        <method>simple</method>  
-        <result>result</result>  
-    </test>  
-    
-    <!-- Контейнер с группой тестов -->  
-    <test type="Container" name="группаСложных">  
-        <test type="Case" name="многошаговый">  
-            <test type="Part" name="шаг1">  
-                <bean>service</bean>  
-                <method>step1</method>  
-            </test>  
-            <test type="Part" name="шаг2">  
-                <bean>service</bean>  
-                <method>step2</method>  
-            </test>  
-        </test>  
-        <test type="Case" name="ещёОдинПростой">  
-            <bean>service</bean>  
-            <method>another</method>  
-        </test>  
-    </test>  
-</test>  
-
+```xml
+<?xml version='1.1' encoding='UTF-8'?>
+<test type="Container">
+    <test type="Container" name="заказы">
+        <test type="Case" name="создание заказа">
+            <bean>orderService</bean>
+            <method>create</method>
+            <arg>ORDER-1</arg>
+        </test>
+        <test type="Case" name="оплата заказа">
+            <test type="Part" name="списание">
+                <bean>paymentService</bean>
+                <method>pay</method>
+                <arg>ORDER-1</arg>
+            </test>
+            <test type="Part" name="проверка статуса">
+                <bean>orderService</bean>
+                <method>getStatus</method>
+                <arg>ORDER-1</arg>
+                <result>PAID</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="доставка">
+        <test type="Case" name="отгрузка заказа">
+            <bean>deliveryService</bean>
+            <method>ship</method>
+            <arg>ORDER-1</arg>
+        </test>
+    </test>
+</test>
 ```
 
 Фильтрация тестов
 -----------------
 
-Можно запускать только определённые тесты по пути имён от корня:
+Можно запускать только определённые ветки дерева по пути имён от корня:
 
-```
-java  
-@TestFactory  
-Stream<DynamicNode> tests() throws Exception {  
-    // Запустить только: Container → "модульА" → "сценарий1"  
-    return dynamicTestBuilder.build("tests/all.xml", List.of("модульА", "сценарий1"));  
-}  
-
+```java
+@TestFactory
+Stream<DynamicNode> tests() throws Exception {
+    // Запустить только «заказы» → «создание заказа»
+    return dynamicTestBuilder.build("tests/all.xml", List.of("заказы", "создание заказа"));
+}
 ```
 
 ### Как работает фильтр
 
-Фильтр выбирает **путь от корня** по именам тестов:
+Фильтр выбирает **путь от корня** по именам тестов. Корень в путь не входит; вложенный
+контейнер и кейс указываются в порядке вложенности. Если список имён заканчивается раньше
+листа, запускается всё поддерево выбранного теста.
 
-```
-xml  
-<test type="Container">  
-    <test type="Container" name="модульА">  
-        <test type="Case" name="сценарий1">...</test>  
-        <test type="Case" name="сценарий2">...</test>  
-    </test>  
-    <test type="Container" name="модульБ">  
-        <test type="Case" name="сценарий1">...</test>  
-    </test>  
-</test>  
+Для файла из примера «Вложенные контейнеры и многошаговый кейс»:
 
-```
+```java
+// Только «заказы» → «создание заказа»
+dynamicTestBuilder.build("tests/all.xml", List.of("заказы", "создание заказа"));
 
-```
-java  
-// Запустит только "модульА" → "сценарий1"  
-dynamicTestBuilder.build("tests/all.xml", List.of("модульА", "сценарий1"));  
+// Всё поддерево «заказы»
+dynamicTestBuilder.build("tests/all.xml", List.of("заказы"));
 
-// Запустит только "модульБ" → "сценарий1"  
-dynamicTestBuilder.build("tests/all.xml", List.of("модульБ", "сценарий1"));  
+// Только «доставка» → «отгрузка заказа»
+dynamicTestBuilder.build("tests/all.xml", List.of("доставка", "отгрузка заказа"));
 
-// Запустит всё поддерево "модульА" (список имён можно не доводить до листа)  
-dynamicTestBuilder.build("tests/all.xml", List.of("модульА"));  
-
-// Запустит всё (пустой фильтр = все тесты)  
-dynamicTestBuilder.build("tests/all.xml");  
-
+// Все тесты файла
+dynamicTestBuilder.build("tests/all.xml");
 ```
 
 ### Полное имя теста
 
-Фреймворк формирует полное имя теста из всех родителей:
+Фреймворк формирует полное имя из имён всех родителей и самого теста:
 
+```xml
+<test type="Container">
+    <test type="Container" name="заказы">
+        <test type="Case" name="оплата заказа">
+            <test type="Part" name="списание">
+                <bean>paymentService</bean>
+                <method>pay</method>
+            </test>
+        </test>
+    </test>
+</test>
 ```
-xml  
-<test type="Container" name="модульА">  
-    <test type="Case" name="сценарий1">  
-        <test type="Part" name="шаг1">...</test>  
-    </test>  
-</test>  
 
-```
-
-Полное имя: `"модульА", "сценарий1", "шаг1"`  
-Это имя отображается в отчётах JUnit и используется для фильтрации.
+Полное имя: `"заказы", "оплата заказа", "списание"`. Оно отображается в отчётах JUnit и
+используется для фильтрации.
 
 Зачем такая иерархия?
 ---------------------
 
-| Причина                    | Объяснение                                                                                           |
-|----------------------------|------------------------------------------------------------------------------------------------------|
-| **Логическая группировка** | `Container` позволяет объединять связанные сценарии (по модулю, функциональности, API)               |
-| **Частичное выполнение**   | Можно запускать отдельные ветки через фильтр имён в `DynamicTestBuilder.build(path, allowedNames)`   |
-| **Сброс стабов**           | Каждый `Case` начинает с первого результата `stubCall`; `Part` одного кейса делят последовательность |
-| **Зависимые шаги**         | `Part` внутри `Case` делят состояние --- удобно для многошаговых сценариев                           |
-| **Наследование настроек**  | `init` и другие настройки наследуются сверху вниз, уменьшая дублирование                             |
-| **Читаемость**             | Иерархия отражает структуру бизнес-сценариев (группа → сценарий → шаг)                               |
-| **Отчётность**             | JUnit отображает иерархию в отчётах, упрощая навигацию по результатам                                |
+| Причина                      | Объяснение                                                                                                               |
+|------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| **Логическая группировка**   | `Container` объединяет связанные сценарии по модулю, функциональности или API                                            |
+| **Частичное выполнение**     | Можно запускать отдельные ветки через фильтр имён в `DynamicTestBuilder.build(path, allowedNames)`                       |
+| **Общие настройки**          | `init` в контейнере объявляется один раз и действует на всё поддерево без копирования                                    |
+| **Восстановление состояния** | `init` задаёт состояние, которое восстанавливается перед каждым кейсом или на уровне `applyTo`, даже если тест его менял |
+| **Зависимые шаги**           | `Part` внутри `Case` делят состояние --- удобно для многошаговых сценариев                                               |
+| **Сброс стабов**             | Каждый `Case` начинает с первого результата `stubCall`; `Part` одного кейса делят последовательность                     |
+| **Читаемость**               | Иерархия отражает структуру бизнес-сценариев (группа → сценарий → шаг)                                                   |
+| **Отчётность**               | JUnit отображает иерархию в отчётах, упрощая навигацию по результатам                                                    |

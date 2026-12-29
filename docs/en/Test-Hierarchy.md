@@ -1,157 +1,140 @@
 Test Hierarchy
 ==============
 
+[Russian version](../ru/Test-Hierarchy.md)
+
 Test Structure
 --------------
 
-The framework uses a three-level test hierarchy to organize test scenarios:
+Tests form a tree of containers, cases and parts:
 
+```text
+<test type="Container">                  file root, name may be omitted
+├── <test type="Container" name="...">   nested container
+│   └── <test type="Case" name="...">    test case
+│       └── <test type="Part" name="..."> part of the case
+└── <test type="Case" name="...">
+    └── <test type="Part" name="...">
 ```
-test type="Container" (root, required, name not required)  
-├── test type="Container" (nested container, name required)  
-│   ├── test type="Container" (can nest deeper, name required)  
-│   └── test type="Case" (test case, name required)  
-│       └── test type="Part" (test part, name required)  
-└── test type="Case" (test case, name required)  
-    └── test type="Part" (test part, name required)  
 
-```
+Containers can be nested to any depth. An executable leaf is either a `Case` without `Part`
+or any `Part`.
 
 Test Types
 ----------
 
-| Type        | Description                     | Can Be Parent       | Can Be Child             | Runs a Test                               | `name`                                     |
-|-------------|---------------------------------|---------------------|--------------------------|-------------------------------------------|--------------------------------------------|
-| `Container` | Logically groups tests          | `Container`, `Case` | Root or `Container` only | **No** (only groups)                      | Not required for root, required for nested |
-| `Case`      | Standalone test or `Part` steps | `Part`              | `Container` only         | **Yes**, or holds `Part` instead          | **Required**                               |
-| `Part`      | Step of multistep test          | No                  | `Case` only              | **Yes** (required)                        | **Required**                               |
+| Type        | Where It Lives               | What It Contains                    | What It Runs                                                                                         |
+|-------------|------------------------------|-------------------------------------|------------------------------------------------------------------------------------------------------|
+| `Container` | root or inside a `Container` | nested `Container` and `Case`       | nothing: groups tests and declares shared settings                                                   |
+| `Case`      | only inside a `Container`    | an action or `Part`                 | an action; when it holds `Part`, it only groups steps and its own action is ignored                  |
+| `Part`      | only inside a `Case`         | an action, no child tests           | always runs an action                                                                                |
 
 Hierarchy Rules
 ---------------
 
-### Mandatory Rules
+1. **The file root is a `Container`.**
 
-1. **Root is always `Container`**
+   ```xml
+   <!-- ✅ Root is Container -->
+   <test type="Container">
+       <test type="Case" name="create order">
+           <bean>orderService</bean>
+           <method>create</method>
+       </test>
+   </test>
 
-   ```
-   xml  
-   <!-- ✅ Correct: root without name -->  
-   <test type="Container">  
-       <test type="Case" name="test1">...</test>  
-   </test>  
-
-   <!-- ❌ Error: root must be Container -->  
-   <test type="Case" name="root">  
-       <bean>service</bean>  
-   </test>  
-
-   ```
-
-2. **`name` is required for all except root**
-
-   ```
-   xml  
-   <!-- ✅ Correct -->  
-   <test type="Container">  
-       <test type="Case" name="scenario1">...</test>  
-       <test type="Container" name="group">  
-           <test type="Case" name="scenario2">...</test>  
-       </test>  
-   </test>  
-
-   <!-- ❌ Error: Case without name -->  
-   <test type="Container">  
-       <test type="Case">...</test>  
-   </test>  
-
+   <!-- ❌ Root must be Container -->
+   <test type="Case" name="create order">
+       <bean>orderService</bean>
+       <method>create</method>
+   </test>
    ```
 
-3. **`Case` only inside `Container`**
+2. **`name` is set on every test except the root.** The name is shown in the JUnit report,
+   used for filtering and included in the full test name.
 
-   ```
-   xml  
-   <!-- ✅ Correct -->  
-   <test type="Container">  
-       <test type="Case" name="test1">...</test>  
-   </test>  
+   ```xml
+   <!-- ✅ name on the container and the case -->
+   <test type="Container">
+       <test type="Container" name="orders">
+           <test type="Case" name="create order">
+               <bean>orderService</bean>
+               <method>create</method>
+           </test>
+       </test>
+   </test>
 
-   <!-- ❌ Error: Case cannot be child of Case -->  
-   <test type="Case" name="parent">  
-       <test type="Case" name="child">...</test>  
-   </test>  
-
-   ```
-
-4. **`Part` only inside `Case`**
-
-   ```
-   xml  
-   <!-- ✅ Correct -->  
-   <test type="Case" name="multiStep">  
-       <test type="Part" name="step1">...</test>  
-       <test type="Part" name="step2">...</test>  
-   </test>  
-
-   <!-- ❌ Error: Part cannot be child of Container -->  
-   <test type="Container" name="root">  
-       <test type="Part" name="step1">...</test>  
-   </test>  
-
+   <!-- ❌ The case has no name -->
+   <test type="Container">
+       <test type="Case">
+           <bean>orderService</bean>
+           <method>create</method>
+       </test>
+   </test>
    ```
 
-Test Start Modes
-----------------
+3. **A `Case` can only be inside a `Container`.**
 
-A test performs its action in one of two ways:
+   ```xml
+   <!-- ✅ Case inside Container -->
+   <test type="Container">
+       <test type="Case" name="create order">
+           <bean>orderService</bean>
+           <method>create</method>
+       </test>
+   </test>
 
-1. **Spring bean method call** --- `<bean>` and `<method>` (with `<arg>` arguments and expected `<result>`).
-2. **Inbound message** --- `<inboundMessage type="...">`.
+   <!-- ❌ Case inside Case -->
+   <test type="Container">
+       <test type="Case" name="place order">
+           <test type="Case" name="create order">
+               <bean>orderService</bean>
+               <method>create</method>
+           </test>
+       </test>
+   </test>
+   ```
 
-```
-xml  
-<!-- 1. Bean method call -->  
-<test type="Case" name="methodCall">  
-    <bean>greetingService</bean>  
-    <method>greet</method>  
-    <arg>World</arg>  
-    <result>Hello, World!</result>  
-</test>  
+4. **A `Part` can only be inside a `Case`.**
 
-<!-- 2. Inbound message -->  
-<test type="Case" name="inboundMessage">  
-    <inboundMessage type="KafkaRecord" connection="kafka1" topic="order-in">  
-        <key>order-1</key>  
-        <value>{"orderId": 1}</value>  
-    </inboundMessage>  
-    <outboundMessage type="KafkaRecord" connection="kafka1" topic="order-out">  
-        <key>order-1</key>  
-        <value>{"orderId": 1, "status": "PROCESSED"}</value>  
-    </outboundMessage>  
-</test>  
+   ```xml
+   <!-- ✅ Part inside Case -->
+   <test type="Container">
+       <test type="Case" name="place order">
+           <test type="Part" name="create">
+               <bean>orderService</bean>
+               <method>create</method>
+           </test>
+           <test type="Part" name="pay">
+               <bean>paymentService</bean>
+               <method>pay</method>
+           </test>
+       </test>
+   </test>
 
-```
+   <!-- ❌ Part inside Container -->
+   <test type="Container">
+       <test type="Part" name="create">
+           <bean>orderService</bean>
+           <method>create</method>
+       </test>
+   </test>
+   ```
 
-⚠️ **Important:** `bean`/`method` and `inboundMessage` are **mutually exclusive** start modes. When
-`inboundMessage` is present, the framework only sends the message and does not call `bean`/`method`.
-The outcome is verified via `<outboundMessage>` and `<diff>`; the message type and its attributes are
-described in the corresponding module documentation (Kafka, Redis, Web).
+5. **An executable leaf must have an action.** A `Case` without `Part` and any `Part` must call
+   a bean method or send an inbound message.
 
-Type Execution Rules
---------------------
+   ```xml
+   <!-- ❌ The case without Part has no action -->
+   <test type="Container">
+       <test type="Case" name="empty case"/>
+   </test>
+   ```
 
-| Type        | What it does                                                                                                     |
-|-------------|------------------------------------------------------------------------------------------------------------------|
-| `Container` | Does nothing; only groups child tests and inherited `init`                                                       |
-| `Case`      | Runs the test, or, when it holds `Part`, only groups steps (its own `bean`/`method`/`inboundMessage` is ignored) |
-| `Part`      | Always runs the test; cannot have child tests                                                                    |
+### Structure Validation
 
-A `Case` without `Part` and any `Part` must have `bean`/`method` or `inboundMessage`. Otherwise, the test fails with
-`Test "<full name>" has no bean method call`.
-
-Structure Validation
---------------------
-
-The framework validates the hierarchy on startup:
+During execution the framework validates the hierarchy and reports a violation with a clear
+error:
 
 | Violation                  | Error text                                                          |
 |----------------------------|---------------------------------------------------------------------|
@@ -160,205 +143,203 @@ The framework validates the hierarchy on startup:
 | `Part` outside `Case`      | `<test type="Part"> can only be a child of <test type="Case">`      |
 | Leaf without an action     | `Test "<full name>" has no bean method call`                        |
 
+Test Start Modes
+----------------
+
+A test starts an action in one of two ways:
+
+1. **Spring bean method call** --- `<bean>` and `<method>` with `<arg>` arguments and the expected
+   `<result>`.
+2. **Inbound message** --- `<inboundMessage type="...">`.
+
+```xml
+<!-- 1. Bean method call -->
+<test type="Container">
+    <test type="Case" name="greeting">
+        <bean>greetingService</bean>
+        <method>greet</method>
+        <arg>World</arg>
+        <result>Hello, World!</result>
+    </test>
+</test>
+
+<!-- 2. Inbound message -->
+<test type="Container">
+    <test type="Case" name="process order">
+        <inboundMessage type="KafkaRecord" connection="kafka1" topic="order-in">
+            <key>order-1</key>
+            <value>{"orderId": 1}</value>
+        </inboundMessage>
+        <outboundMessage type="KafkaRecord" connection="kafka1" topic="order-out">
+            <key>order-1</key>
+            <value>{"orderId": 1, "status": "PROCESSED"}</value>
+        </outboundMessage>
+    </test>
+</test>
+```
+
+⚠️ **Important:** `bean`/`method` and `inboundMessage` are mutually exclusive start modes. When
+`inboundMessage` is set, the framework only sends the message and does not call `bean`/`method`.
+The outcome is verified via `<outboundMessage>` and `<diff>`; message types and attributes are
+described in the documentation of the corresponding module (Kafka, Redis, Web).
+
 State and Inheritance
 ---------------------
 
-### What Happens Between Tests
+`init` declares the **target state** of the environment: data in the database, cache keys, time,
+bean properties and so on. It is not a one-off action before a single test: the framework brings
+the environment to the declared state and restores it even if a test has changed it. By default,
+the state is restored before every `Case` in the declaring test's subtree; the `applyTo` attribute
+selects another level.
 
-* Before each `Case`, the declared storage state is restored: the case's `init` and inherited container `init` declarations apply, and application changes from the previous case do not leak into the next one. If there is no storage `init` in the file at all, the framework leaves storages untouched. Within one `Case`, parts share state: changes from previous `Part` nodes are visible to the following ones. `diff` is calculated from the state after `init` is applied.
-* At the start of every `Case`, `stubCall` and `webStubCall` counters are reset: the case starts again from the first result. `Part` nodes of one `Case` continue the shared sequence.
-* `init` can be declared in any test and is inherited top-down: in a `Container` it applies to the whole subtree, in a `Case` --- to all its `Part`, in a `Part` --- accumulates until the end of the case. See [Initialization](Initialization.md) for details.
+### How `init` Is Inherited
 
-### How Inheritance Works
+* In a `Container` the declaration applies to the whole subtree: the state is restored before
+  every `Case` in that subtree, including nested containers.
+* In a `Case` the declaration supplements the inherited one and applies to the case itself and all
+  its `Part`.
+* In a `Part` the declaration supplements the state from this part until the end of the case and
+  does not leak into the next `Case`.
+* A nested declaration supplements or overrides the inherited one for the same settings.
+* `applyTo` selects the level explicitly: `TestCase` --- before every case, `TestPart` --- before
+  every part, `TestLeaf` --- before every executable leaf (a standalone `Case` and every `Part`).
+  See [Initialization](Initialization.md) for the full list and merge rules.
 
-Settings are inherited **top-down** through the hierarchy:
+At the start of every `Case`, `stubCall` and `webStubCall` counters are also reset: the case
+starts again from the first result, while `Part` nodes of one case continue the shared sequence.
 
+### Storages and `diff`
+
+* `SqlStorageInit` manages only the listed tables.
+* `KeyValueStorageInit` and `S3StorageInit` at the container or case level declare the complete
+  storage content (extra keys and objects are removed), while inside a `Part` they only add or
+  update the declared entries.
+* If a file has no `init` of a storage kind at all, the framework leaves that storage untouched.
+* A leaf's `diff` is calculated from the state after its `init` is applied and before the action.
+  Within a case, each part is compared against the state after the previous part.
+
+### Example: State Is Restored Between Cases
+
+```xml
+<test type="Container">
+    <!-- Applies to all nested cases and is restored before each of them -->
+    <init type="SqlStorageInit" name="dataSource">
+        <tablesToClear>orders</tablesToClear>
+    </init>
+
+    <test type="Case" name="create order">
+        <bean>orderService</bean>
+        <method>create</method>
+        <arg>ORDER-1</arg>
+        <diff storage="dataSource">
+            <insert key="orders/ORDER-1">
+                <id>ORDER-1</id>
+                <status>NEW</status>
+            </insert>
+        </diff>
+    </test>
+
+    <test type="Case" name="create the same order again">
+        <!-- The table is cleared again even though the previous case inserted an order -->
+        <bean>orderService</bean>
+        <method>create</method>
+        <arg>ORDER-1</arg>
+        <diff storage="dataSource">
+            <insert key="orders/ORDER-1">
+                <id>ORDER-1</id>
+                <status>NEW</status>
+            </insert>
+        </diff>
+    </test>
+</test>
 ```
-xml  
-<test type="Container" name="module">  
-    <!-- Settings from this container apply to all cases inside -->  
-    <init>  
-        <!-- Initialization actions -->  
-    </init>  
-    
-    <test type="Case" name="case1">  
-        <!-- Settings from parent applied; the case declares its state via init -->  
-        <bean>service</bean>  
-        <method>test1</method>  
-    </test>  
-    
-    <test type="Case" name="case2">  
-        <!-- Settings from parent applied; the case declares its state via init -->  
-        <bean>service</bean>  
-        <method>test2</method>  
-    </test>  
-</test>  
 
+Both cases start with an empty `orders` table and therefore see the same `diff`: the order
+created in the first case does not remain in the second one. Without `SqlStorageInit`, the table
+would not be cleared and creating `ORDER-1` again would conflict with the existing row.
+
+### Example: Steps Within a Case
+
+```xml
+<test type="Container">
+    <test type="Case" name="full order cycle">
+        <!-- Cleared once before the first part of the case -->
+        <init type="SqlStorageInit" name="dataSource">
+            <tablesToClear>orders</tablesToClear>
+        </init>
+
+        <test type="Part" name="create">
+            <bean>orderService</bean>
+            <method>create</method>
+            <arg>ORDER-1</arg>
+            <diff storage="dataSource">
+                <insert key="orders/ORDER-1">
+                    <id>ORDER-1</id>
+                    <status>NEW</status>
+                </insert>
+            </diff>
+        </test>
+
+        <test type="Part" name="pay">
+            <!-- The order from the previous part is still there: no reset between parts -->
+            <bean>paymentService</bean>
+            <method>pay</method>
+            <arg>ORDER-1</arg>
+            <diff storage="dataSource">
+                <update key="orders/ORDER-1">
+                    <status>PAID</status>
+                </update>
+            </diff>
+        </test>
+    </test>
+</test>
 ```
 
-### `TestCase` Behavior
-
-Each `TestCase`:
-
-1. **Inherits settings** from all parent `Container` (chain to root)
-2. **Resets stub counters** before execution
-3. **Runs the test or groups `Part`** --- a case with `Part` does not use its own `bean`/`method`/`inboundMessage`
-
-```
-xml  
-<test type="Container" name="group">  
-    <init>  
-        <!-- Initialization settings applied to all cases -->  
-    </init>  
-    
-    <test type="Case" name="createOrder">  
-        <!-- Settings from parent applied -->  
-        <bean>orderService</bean>  
-        <method>create</method>  
-    </test>  
-    
-    <test type="Case" name="payOrder">  
-        <!-- Settings from parent applied -->  
-        <!-- Data from the previous case does not leak: the state is set via init -->  
-        <bean>paymentService</bean>  
-        <method>pay</method>  
-    </test>  
-</test>  
-
-```
-
-### `TestPart` Behavior
-
-`TestPart` inside one `TestCase`:
-
-1. **Inherit settings** from parent `Case` and all `Container`; an `init` declared in a `Part` accumulates until the end of the case
-2. **Do not get state reset** --- share environment with other `Part`
-3. **Execute sequentially** --- each `Part` sees changes from previous ones
-
-```
-xml  
-<test type="Case" name="multiStepScenario">  
-    <!-- Case settings applied once before all Part -->  
-    <init>  
-        <!-- Initialization settings -->  
-    </init>  
-    
-    <test type="Part" name="step1">  
-        <!-- Table cleared before step 1 (from init) -->  
-        <bean>orderService</bean>  
-        <method>create</method>  
-        <!-- After execution: new order exists in table -->  
-    </test>  
-    
-    <test type="Part" name="step2">  
-        <!-- Table NOT cleared between steps -->  
-        <!-- Sees order created in step 1 -->  
-        <bean>paymentService</bean>  
-        <method>pay</method>  
-    </test>  
-    
-    <test type="Part" name="step3">  
-        <!-- Table NOT cleared between steps -->  
-        <!-- Sees order and payment from previous steps -->  
-        <bean>deliveryService</bean>  
-        <method>ship</method>  
-    </test>  
-</test>  
-
-```
+Here the case's `init` is applied before the first part, and the storage state passes from
+`create` to `pay` without a reset. The `diff` of the second part is calculated from the state
+after the first part, so it contains only the status change. This `init` is declared in the case
+itself, so it does not pass to the next `Case`: if the next case needs the same clearing, declare
+it in a container.
 
 ### `Case` vs `Part` Comparison
 
-| Characteristic                    | `TestCase`                  | `TestPart`                                          |
-|-----------------------------------|-----------------------------|-----------------------------------------------------|
-| `init` settings inheritance       | From all parents            | From all parents (own `init` --- until end of case) |
-| Stub counter reset                | **Yes** (before each case)  | **No** (continue the case sequence)                 |
-| Storage state from previous tests | **No** (restored by `init`) | **Yes** (from previous `Part` in the same `Case`)   |
-| When to use                       | Standalone scenarios        | Multi-step scenarios with dependencies              |
+| Characteristic             | `Case`                                                         | `Part`                                                              |
+|----------------------------|----------------------------------------------------------------|---------------------------------------------------------------------|
+| Role                       | standalone test or group of steps                              | one step of a multistep scenario                                    |
+| Where it lives             | only in a `Container`                                          | only in a `Case`                                                    |
+| `init`                     | declares the case state and supplements the inherited one      | supplements the case state from this part until the end of the case |
+| State from other tests     | restored before every case according to `init`                 | kept from the previous parts of the same case                       |
+| Stub counters              | reset at the start of the case                                 | continue the case sequence                                          |
+| When to use                | independent scenarios                                          | dependent steps of one scenario                                     |
 
-### Example: When to Use `Case`, When to Use `Part`
-
-**Use separate `Case`** for standalone scenarios; declare the required state in `init`:
-
-```
-xml  
-<test type="Container" name="orderTests">  
-    <init>  
-        <!-- Settings applied to all cases -->  
-    </init>  
-    
-    <!-- The case declares the required state via init -->  
-    <test type="Case" name="createOrder">  
-        <bean>orderService</bean>  
-        <method>create</method>  
-    </test>  
-    
-    <test type="Case" name="deleteOrder">  
-        <!-- Data from the previous case does not leak; set the state via init -->  
-        <bean>orderService</bean>  
-        <method>delete</method>  
-    </test>  
-    
-    <test type="Case" name="findOrder">  
-        <!-- Data from the previous case does not leak; set the state via init -->  
-        <bean>orderService</bean>  
-        <method>find</method>  
-    </test>  
-</test>  
-
-```
-
-**Use `Part`** for dependent steps of one scenario:
-
-```
-xml  
-<test type="Case" name="fullOrderCycle">  
-    <init>  
-        <!-- Settings applied once before all Part -->  
-    </init>  
-    
-    <!-- Step 1: creates order -->  
-    <test type="Part" name="create">  
-        <bean>orderService</bean>  
-        <method>create</method>  
-    </test>  
-    
-    <!-- Step 2: uses result from step 1 -->  
-    <test type="Part" name="pay">  
-        <bean>paymentService</bean>  
-        <method>pay</method>  
-    </test>  
-    
-    <!-- Step 3: uses results from steps 1-2 -->  
-    <test type="Part" name="ship">  
-        <bean>deliveryService</bean>  
-        <method>ship</method>  
-    </test>  
-</test>  
-
-```
+Use separate `Case` nodes when scenarios are independent and each declares its required state.
+Use `Part` when steps of one scenario must see each other's changes.
 
 Test Attributes
 ---------------
 
-| Attribute  | Type    | Required              | Description                                               |
-|------------|---------|-----------------------|-----------------------------------------------------------|
-| `type`     | String  | **Yes**               | Test type: `Container`, `Case`, `Part`                    |
-| `name`     | String  | **Yes** (except root) | Test name (displayed in JUnit report, used for filtering) |
-| `disabled` | Boolean | No                    | Disable test (`true`/`false`, default `false`)            |
+| Attribute  | Type    | Required              | Description                                                          |
+|------------|---------|-----------------------|----------------------------------------------------------------------|
+| `type`     | String  | Yes                   | Test type: `Container`, `Case`, `Part`                               |
+| `name`     | String  | Yes (except root)     | Test name: shown in the JUnit report, used for filtering             |
+| `disabled` | Boolean | No                    | Disables the test (`true`/`false`, default `false`)                  |
 
 ### `disabled` Inheritance
 
-If parent is disabled, all child tests are also skipped:
+If a parent is disabled, all child tests are skipped as well:
 
-```
-xml  
-<test type="Container" name="group" disabled="true">  
-    <!-- All tests inside will be skipped -->  
-    <test type="Case" name="test1">...</test>  
-    <test type="Case" name="test2">...</test>  
-</test>  
-
+```xml
+<test type="Container" name="orders" disabled="true">
+    <!-- Both cases are skipped -->
+    <test type="Case" name="create order">
+        <bean>orderService</bean>
+        <method>create</method>
+    </test>
+    <test type="Case" name="pay order">
+        <bean>paymentService</bean>
+        <method>pay</method>
+    </test>
+</test>
 ```
 
 Test Fields
@@ -379,162 +360,125 @@ Test Fields
 | `init`            | List<TestInit>        | Initialization before the test (`<init>`)                         |
 | `before`/`after`  | List<TestHook>        | Hooks before/after the test (`<before>`/`<after>`)                |
 
-💡 **Note:** `init`, `before`/`after`, `stubCall` and `diff` are described in [Initialization](Initialization.md),
-[Stubs](Stubs.md) and [Storage Changes](Storage-Diff.md).
+💡 **Note:** `init`, `before`/`after`, `stubCall` and `diff` are described in
+[Initialization](Initialization.md), [Stubs](Stubs.md) and [Storage Changes](Storage-Diff.md).
 
 Examples
 --------
 
-### Minimal Test
+### Minimal File
 
-```
-xml  
-<?xml version='1.1' encoding='UTF-8'?>  
-<test type="Container">  
-    <test type="Case" name="minimal">  
-        <bean>service</bean>  
-        <method>run</method>  
-        <result>ok</result>  
-    </test>  
-</test>  
-
-```
-
-### Nested Containers
-
-```
-xml  
-<?xml version='1.1' encoding='UTF-8'?>  
-<test type="Container">  
-    <test type="Container" name="moduleA">  
-        <test type="Case" name="scenario1">  
-            <bean>serviceA</bean>  
-            <method>method1</method>  
-        </test>  
-        <test type="Case" name="scenario2">  
-            <bean>serviceA</bean>  
-            <method>method2</method>  
-        </test>  
-    </test>  
-    <test type="Container" name="moduleB">  
-        <test type="Case" name="scenario1">  
-            <bean>serviceB</bean>  
-            <method>method1</method>  
-        </test>  
-    </test>  
-</test>  
-
+```xml
+<?xml version='1.1' encoding='UTF-8'?>
+<test type="Container">
+    <test type="Case" name="create order">
+        <bean>orderService</bean>
+        <method>create</method>
+        <arg>ORDER-1</arg>
+        <result>CR-42</result>
+    </test>
+</test>
 ```
 
-### Mixed Structure
+### Nested Containers and a Multistep Case
 
-```
-xml  
-<?xml version='1.1' encoding='UTF-8'?>  
-<test type="Container">  
-    <!-- Simple test case -->  
-    <test type="Case" name="simpleTest">  
-        <bean>service</bean>  
-        <method>simple</method>  
-        <result>result</result>  
-    </test>  
-    
-    <!-- Container with test group -->  
-    <test type="Container" name="complexGroup">  
-        <test type="Case" name="multiStep">  
-            <test type="Part" name="step1">  
-                <bean>service</bean>  
-                <method>step1</method>  
-            </test>  
-            <test type="Part" name="step2">  
-                <bean>service</bean>  
-                <method>step2</method>  
-            </test>  
-        </test>  
-        <test type="Case" name="anotherSimple">  
-            <bean>service</bean>  
-            <method>another</method>  
-        </test>  
-    </test>  
-</test>  
-
+```xml
+<?xml version='1.1' encoding='UTF-8'?>
+<test type="Container">
+    <test type="Container" name="orders">
+        <test type="Case" name="create order">
+            <bean>orderService</bean>
+            <method>create</method>
+            <arg>ORDER-1</arg>
+        </test>
+        <test type="Case" name="pay order">
+            <test type="Part" name="charge">
+                <bean>paymentService</bean>
+                <method>pay</method>
+                <arg>ORDER-1</arg>
+            </test>
+            <test type="Part" name="check status">
+                <bean>orderService</bean>
+                <method>getStatus</method>
+                <arg>ORDER-1</arg>
+                <result>PAID</result>
+            </test>
+        </test>
+    </test>
+    <test type="Container" name="delivery">
+        <test type="Case" name="ship order">
+            <bean>deliveryService</bean>
+            <method>ship</method>
+            <arg>ORDER-1</arg>
+        </test>
+    </test>
+</test>
 ```
 
 Test Filtering
 --------------
 
-You can run only specific tests by name path from root:
+You can run only specific branches of the tree by a name path from the root:
 
-```
-java  
-@TestFactory  
-Stream<DynamicNode> tests() throws Exception {  
-    // Run only: Container → "moduleA" → "scenario1"  
-    return dynamicTestBuilder.build("tests/all.xml", List.of("moduleA", "scenario1"));  
-}  
-
+```java
+@TestFactory
+Stream<DynamicNode> tests() throws Exception {
+    // Run only "orders" → "create order"
+    return dynamicTestBuilder.build("tests/all.xml", List.of("orders", "create order"));
+}
 ```
 
-### How Filter Works
+### How the Filter Works
 
-Filter selects **path from root** by test names:
+The filter selects a **path from the root** by test names. The root is not part of the path;
+a nested container and a case are listed in nesting order. If the list ends before a leaf, the
+whole subtree of the selected test is run.
 
-```
-xml  
-<test type="Container">  
-    <test type="Container" name="moduleA">  
-        <test type="Case" name="scenario1">...</test>  
-        <test type="Case" name="scenario2">...</test>  
-    </test>  
-    <test type="Container" name="moduleB">  
-        <test type="Case" name="scenario1">...</test>  
-    </test>  
-</test>  
+For the file from the example "Nested Containers and a Multistep Case":
 
-```
+```java
+// Only "orders" → "create order"
+dynamicTestBuilder.build("tests/all.xml", List.of("orders", "create order"));
 
-```
-java  
-// Run only "moduleA" → "scenario1"  
-dynamicTestBuilder.build("tests/all.xml", List.of("moduleA", "scenario1"));  
+// The whole "orders" subtree
+dynamicTestBuilder.build("tests/all.xml", List.of("orders"));
 
-// Run only "moduleB" → "scenario1"  
-dynamicTestBuilder.build("tests/all.xml", List.of("moduleB", "scenario1"));  
+// Only "delivery" → "ship order"
+dynamicTestBuilder.build("tests/all.xml", List.of("delivery", "ship order"));
 
-// Run the whole "moduleA" subtree (the name list does not have to reach the leaf)  
-dynamicTestBuilder.build("tests/all.xml", List.of("moduleA"));  
-
-// Run all (empty filter = all tests)  
-dynamicTestBuilder.build("tests/all.xml");  
-
+// All tests in the file
+dynamicTestBuilder.build("tests/all.xml");
 ```
 
 ### Full Test Name
 
-The framework forms full test name from all parents:
+The framework builds the full name from the names of all parents and the test itself:
 
+```xml
+<test type="Container">
+    <test type="Container" name="orders">
+        <test type="Case" name="pay order">
+            <test type="Part" name="charge">
+                <bean>paymentService</bean>
+                <method>pay</method>
+            </test>
+        </test>
+    </test>
+</test>
 ```
-xml  
-<test type="Container" name="moduleA">  
-    <test type="Case" name="scenario1">  
-        <test type="Part" name="step1">...</test>  
-    </test>  
-</test>  
 
-```
-
-Full name: `"moduleA", "scenario1", "step1"`  
-This name is displayed in JUnit reports and used for filtering.
+Full name: `"orders", "pay order", "charge"`. It is shown in JUnit reports and used for filtering.
 
 Why This Hierarchy?
 -------------------
 
-| Reason                   | Explanation                                                                                   |
-|--------------------------|-----------------------------------------------------------------------------------------------|
-| **Logical grouping**     | `Container` allows combining related scenarios (by module, functionality, API)                |
-| **Partial execution**    | Can run individual branches via name filter in `DynamicTestBuilder.build(path, allowedNames)` |
-| **Stub reset**           | Each `Case` starts from the first `stubCall` result; `Part` of one case share the sequence    |
-| **Dependent steps**      | `Part` inside `Case` share state --- convenient for multistep scenarios                       |
-| **Settings inheritance** | `init` and other settings inherited top-down, reducing duplication                            |
-| **Readability**          | Hierarchy reflects business scenario structure (group → scenario → step)                      |
-| **Reporting**            | JUnit displays hierarchy in reports, simplifying navigation through results                   |
+| Reason                       | Explanation                                                                                                                               |
+|------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| **Logical grouping**         | `Container` combines related scenarios by module, feature or API                                                                          |
+| **Partial execution**        | You can run individual branches via the name filter in `DynamicTestBuilder.build(path, allowedNames)`                                     |
+| **Shared settings**          | `init` in a container is declared once and applies to the whole subtree without copying                                                   |
+| **State restoration**        | `init` declares a state that is restored before every case or at the `applyTo` level, even if a test changed it                           |
+| **Dependent steps**          | `Part` nodes inside a `Case` share state --- convenient for multistep scenarios                                                           |
+| **Stub reset**               | Each `Case` starts from the first `stubCall` result; `Part` nodes of one case share the sequence                                          |
+| **Readability**              | The hierarchy reflects the business scenario structure (group → scenario → step)                                                          |
+| **Reporting**                | JUnit displays the hierarchy in reports, simplifying navigation through results                                                           |
