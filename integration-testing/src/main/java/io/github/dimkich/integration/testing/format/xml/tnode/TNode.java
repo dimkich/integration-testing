@@ -1,20 +1,14 @@
 package io.github.dimkich.integration.testing.format.xml.tnode;
 
 import lombok.AccessLevel;
-import lombok.Cleanup;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
-import org.dom4j.*;
-import org.dom4j.io.OutputFormat;
-import org.dom4j.io.SAXReader;
-import org.dom4j.io.XMLWriter;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Collection;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -23,18 +17,12 @@ import java.util.stream.Stream;
 public class TNode {
     private final Node node;
 
-    @SneakyThrows
     public static TNode create(File file) {
-        SAXReader reader = new CustomSAXReader();
-        Document document = reader.read(file);
-        return new TNode(document);
+        return new TNode(TNodeReader.read(file));
     }
 
-    @SneakyThrows
     public static TNode create(InputStream stream) {
-        SAXReader reader = new CustomSAXReader();
-        Document document = reader.read(stream);
-        return new TNode(document);
+        return new TNode(TNodeReader.read(stream));
     }
 
     public TNode findChildNode(String name) {
@@ -49,18 +37,18 @@ public class TNode {
     }
 
     public TNode addChild(String name) {
-        return new TNode(((Element) node).addElement(name));
+        return new TNode(((ElementNode) node).addElement(name));
     }
 
     @SuppressWarnings("UnusedReturnValue")
     public TNode addChild(String tag, String value) {
-        Element element = ((Element) node).addElement(tag);
+        ElementNode element = ((ElementNode) node).addElement(tag);
         element.setText(value);
         return new TNode(element);
     }
 
     public TNode addNamespace(String prefix, String uri) {
-        ((Element) node).addNamespace(prefix, uri);
+        ((ElementNode) node).addNamespace(prefix, uri);
         return this;
     }
 
@@ -73,34 +61,31 @@ public class TNode {
     }
 
     public TNode setName(String newName) {
-        node.setName(newName);
+        ((ElementNode) node).setName(newName);
         return this;
     }
 
     public String getValue() {
-        return node.getText().isEmpty() ? null : node.getText();
+        String text = node.getText();
+        return text.isEmpty() ? null : text;
     }
 
     public TNode setValue(String value) {
         if (value == null) {
-            for (Iterator<Node> iterator = ((Branch) node).nodeIterator(); iterator.hasNext(); ) {
-                Node node = iterator.next();
-                if (node.getNodeType() == Node.TEXT_NODE || node.getNodeType() == Node.CDATA_SECTION_NODE) {
-                    iterator.remove();
-                }
+            if (node instanceof Branch branch) {
+                branch.content.removeIf(n -> n instanceof TextNode || n instanceof CDataNode);
             }
             return this;
         }
-        node.setText(value);
+        ((ElementNode) node).setText(value);
         return this;
     }
 
     public String getAttributeValue(String name) {
-        if (node instanceof Element element) {
-            for (Attribute attribute : element.attributes()) {
-                if (attribute.getName().equals(name)) {
-                    return attribute.getValue();
-                }
+        if (node instanceof ElementNode element) {
+            Attribute attribute = element.findAttribute(name);
+            if (attribute != null) {
+                return attribute.getValue();
             }
         }
         return null;
@@ -112,9 +97,9 @@ public class TNode {
      * @return the attributes of the node, empty if the node cannot have attributes
      */
     public Map<String, String> getAttributes() {
-        if (node instanceof Element element) {
+        if (node instanceof ElementNode element) {
             Map<String, String> attributes = new LinkedHashMap<>();
-            for (Attribute attribute : element.attributes()) {
+            for (Attribute attribute : element.getAttributes()) {
                 attributes.put(attribute.getName(), attribute.getValue());
             }
             return attributes;
@@ -124,7 +109,7 @@ public class TNode {
 
     @SuppressWarnings("UnusedReturnValue")
     public TNode setAttributeValue(String name, String value) {
-        ((Element) node).addAttribute(name, value);
+        ((ElementNode) node).setAttribute(name, value);
         return this;
     }
 
@@ -136,10 +121,10 @@ public class TNode {
      */
     @SuppressWarnings("UnusedReturnValue")
     public TNode removeAttribute(String name) {
-        if (node instanceof Element element) {
-            Attribute attribute = element.attribute(name);
+        if (node instanceof ElementNode element) {
+            Attribute attribute = element.findAttribute(name);
             if (attribute != null) {
-                element.remove(attribute);
+                element.removeAttribute(attribute);
             }
         }
         return this;
@@ -147,8 +132,8 @@ public class TNode {
 
     public Stream<TNode> getChildNodes() {
         if (node instanceof Branch branch) {
-            return branch.content().stream()
-                    .filter(n -> n instanceof Element)
+            return branch.content.stream()
+                    .filter(n -> n instanceof ElementNode)
                     .map(TNode::new);
         }
         return Stream.of();
@@ -162,8 +147,8 @@ public class TNode {
 
     public Stream<TNode> findNodes() {
         if (node instanceof Branch branch) {
-            return branch.content().stream()
-                    .filter(n -> n instanceof Element)
+            return branch.content.stream()
+                    .filter(n -> n instanceof ElementNode)
                     .map(TNode::new)
                     .flatMap(n -> Stream.concat(Stream.of(n), n.findNodes()));
         }
@@ -181,23 +166,6 @@ public class TNode {
 
     @SneakyThrows
     public void save(OutputStream stream) {
-        OutputFormat format = new OutputFormat();
-        format.setIndentSize(4);
-        format.setNewlines(true);
-        format.setTrimText(true);
-        format.setNewLineAfterDeclaration(false);
-        format.setLineSeparator(System.lineSeparator());
-        format.setAttributesOrderComparator((a1, a2) -> {
-            if ("type".equals(a1.getName())) {
-                return -1;
-            }
-            if ("type".equals(a2.getName())) {
-                return 1;
-            }
-            return 0;
-        });
-        @Cleanup XMLWriter writer = new CustomXMLWriter(stream, format);
-        writer.write(node);
-        stream.close();
+        TNodeWriter.write(stream, node);
     }
 }

@@ -9,12 +9,14 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TNodeTest {
@@ -94,6 +96,140 @@ class TNodeTest {
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + ls + expected.replace("\n", ls) + ls,
                 toString(root)
         );
+    }
+
+    @ParameterizedTest
+    @MethodSource("declarationData")
+    void keepsDeclaration(String xml, String expected) {
+        TNode root = create(xml);
+        assertEquals(expected.replace("\n", ls), toString(root));
+    }
+
+    static Object[][] declarationData() {
+        return new Object[][]{
+                {"<?xml version='1.1' encoding='UTF-8'?><t/>",
+                        "<?xml version='1.1' encoding='UTF-8'?>\n<t/>\n"},
+                {"<?xml version=\"1.0\" encoding=\"UTF-8\"?><t/>",
+                        "<?xml version='1.0' encoding='UTF-8'?>\n<t/>\n"},
+                {"<?xml version='1.0' encoding='windows-1251'?><t/>",
+                        "<?xml version='1.0' encoding='windows-1251'?>\n<t/>\n"},
+                {"<t/>", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<t/>\n"},
+        };
+    }
+
+    @Test
+    void declarationOfPreviousDocumentIsNotReused() {
+        create("<?xml version='1.1' encoding='UTF-8'?><t/>");
+        TNode undeclared = create("<t/>");
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+
+        undeclared.save(stream);
+
+        assertEquals("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + ls + "<t/>" + ls, stream.toString());
+    }
+
+    @Test
+    void savesCommentsAndKeepsAttributeOrder() {
+        TNode root = create("<!-- top --><t b=\"2\" type=\"Type\" a=\"1\"/>");
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+
+        root.save(stream);
+
+        assertEquals("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + ls + "<!-- top -->" + ls
+                + "<t type=\"Type\" b=\"2\" a=\"1\"/>" + ls, stream.toString());
+    }
+
+    @ParameterizedTest
+    @MethodSource("layoutData")
+    void preservesLayout(String xml, String expected) {
+        TNode root = create(xml);
+        assertEquals(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + ls + expected.replace("\n", ls) + ls,
+                toString(root)
+        );
+    }
+
+    static Object[][] layoutData() {
+        return new Object[][]{
+                {"<t><![CDATA[<x>&y]]></t>", "<t><![CDATA[<x>&y]]></t>"},
+                {"<x:root xmlns:x=\"urn:x\"><x:a x:k=\"v\"/></x:root>",
+                        "<x:root xmlns:x=\"urn:x\">\n    <x:a x:k=\"v\"/>\n</x:root>"},
+                {"<root xmlns=\"urn:x\"><a/></root>",
+                        "<root xmlns=\"urn:x\">\n    <a/>\n</root>"},
+                {"<a xmlns:p=\"urn:x\"><b xmlns:p=\"urn:x\"/></a>",
+                        "<a xmlns:p=\"urn:x\">\n    <b></b>\n</a>"},
+                {"<t xml:space=\"preserve\">  a  b  </t>", "<t xml:space=\"preserve\">  a  b  </t>"},
+                {"<t><a/>  <!-- c -->  <b/></t>", "<t>\n    <a/>\n    <!-- c -->\n    <b/>\n</t>"},
+                {"<t>&#x7f; tail ></t>", "<t>&#x7f; tail ></t>"},
+                {"<t><a></a><b/></t>", "<t>\n    <a></a>\n    <b/>\n</t>"},
+        };
+    }
+
+    @Test
+    void keepsProcessingInstruction() {
+        TNode root = create("<?pi data?><t/>");
+        assertEquals("<?xml version=\"1.0\" encoding=\"UTF-8\"?><?pi data?>" + ls + ls + "<t/>" + ls,
+                toString(root));
+    }
+
+    @Test
+    void readsPrefixedAttributeByLocalName() {
+        TNode node = fc(create("<t xmlns:xsi=\"urn:xsi\" xsi:nil=\"true\"/>"));
+
+        assertEquals("true", node.getAttributeValue("nil"));
+        assertEquals(Map.of("nil", "true"), node.getAttributes());
+
+        node.removeAttribute("nil");
+
+        assertNull(node.getAttributeValue("nil"));
+        assertEquals(Map.of(), node.getAttributes());
+    }
+
+    @Test
+    void addChildResolvesDeclaredPrefix() {
+        TNode root = create("<t xmlns:x=\"urn:x\"/>");
+
+        TNode child = fc(root).addChild("x:z");
+
+        assertEquals("z", child.getName());
+        assertEquals("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + ls + "<t xmlns:x=\"urn:x\">" + ls
+                + "    <x:z/>" + ls + "</t>" + ls, toString(root));
+    }
+
+    @Test
+    void addChildRejectsUnknownPrefix() {
+        TNode root = create("<t/>");
+
+        assertThrows(IllegalArgumentException.class, () -> fc(root).addChild("y:z"));
+    }
+
+    @Test
+    void setChildNodesKeepsSourceChildren() {
+        TNode root = create("<t/>");
+        TNode source = create("<x><a/><b/></x>");
+
+        fc(root).setChildNodes(fc(source).getChildNodes().toList());
+
+        assertEquals(2, fc(source).getChildNodes().count());
+        assertEquals(2, fc(root).getChildNodes().count());
+    }
+
+    @Test
+    void rejectsMalformedXml() {
+        assertThrows(Exception.class, () -> create("<t>"));
+    }
+
+    @Test
+    void savesAndReadsFile(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("test.xml");
+        Files.writeString(file, "<t><a/></t>");
+        TNode root = TNode.create(file.toFile());
+
+        fc(root).addChild("b");
+        root.save(file.toFile());
+
+        assertEquals("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + ls + "<t>" + ls + "    <a/>" + ls
+                + "    <b/>" + ls + "</t>" + ls, Files.readString(file));
     }
 
     @Test
